@@ -12,7 +12,7 @@ metadata:
 
 ### Knowledge hooks
 
-This project's pre-flight knowledge hooks are the files `.aicore/core/knowledge/agents.md`, `.aicore/core/knowledge/agent-workflow.md`, `knowledge/skill-migration-reference.md`, `knowledge/skills.md`, and `.opencode/agents/vault.md` (Quality Checklist section). `.aicore/core/knowledge/agents.md` and `.aicore/core/knowledge/agent-workflow.md` are shared infrastructure; skip the workflow entry only when it is not present yet. `knowledge/skill-migration-reference.md` and `knowledge/skills.md` are destination-specific hooks and may be absent; the skill degrades gracefully when they are.
+This project's pre-flight knowledge hooks are the files `.aicore/core/knowledge/agent-rules.md`, `.aicore/core/knowledge/agent-workflow.md`, `knowledge/skill-migration-reference.md`, `knowledge/skills.md`, and `.opencode/agents/vault.md` (Quality Checklist section). `.aicore/core/knowledge/agent-rules.md` and `.aicore/core/knowledge/agent-workflow.md` are shared infrastructure; skip the workflow entry only when it is not present yet. `knowledge/skill-migration-reference.md` and `knowledge/skills.md` are destination-specific hooks and may be absent; the skill degrades gracefully when they are.
 
 ### Claude Code migration
 
@@ -122,7 +122,7 @@ Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent
      - **A.** Auto-update the description with a recommended addition
      - **B.** Let the user edit manually
      - **C.** Abort agent creation
-6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `.aicore/core/knowledge/agents.md` `### Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the eight-H3 and region layout defined in this skill) is authoritative; reference it for full text:
+6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the eight-H3 and region layout defined in this skill) is authoritative; reference it for full text:
 
    ```
    - [ ] File is `.opencode/agents/<name>.md` — a single markdown file, not a folder — QC-1 (adapted)

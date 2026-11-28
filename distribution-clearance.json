@@ -17,7 +17,7 @@
         }
       }
     },
-    ".aicore/core/knowledge/agents.md": {
+    ".aicore/core/knowledge/agent-rules.md": {
       "mode": "region"
     },
     ".aicore/core/knowledge/agent-workflow.md": {

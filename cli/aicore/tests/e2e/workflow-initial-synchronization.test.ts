@@ -30,7 +30,7 @@ import {
 const ROOT_FILE = "AGENTS.md";
 
 /** A shared document the registry clears as a region. */
-const SHARED_REGION_FILE = ".aicore/core/knowledge/agents.md";
+const SHARED_REGION_FILE = ".aicore/core/knowledge/agent-rules.md";
 
 /** The managed template the registry clears as a raw file, asserted literally. */
 const RAW_TEMPLATE = ".aicore/core/odd/tasks/_template.md";

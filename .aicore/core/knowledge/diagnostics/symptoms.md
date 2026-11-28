@@ -21,7 +21,7 @@ This catalog is the fixed, durable index of error-signature classes shared by in
 - A baseline class matches only when every **Required signal** is present in the ticket text; any **Exclusion** present disqualifies the class even when the required signals are present.
 - Only this catalog and the project's local catalog match a symptom class. Ticket archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill sources — they never match a class and never issue an identification verdict.
 - Every problem row MUST reference at least one class defined here or in the project's local catalog.
-- Routing is canonical — no workaround before the canonical diagnostic runs (version-first and stop-and-ask per `.aicore/core/knowledge/agents.md`).
+- Routing is canonical — no workaround before the canonical diagnostic runs (version-first and stop-and-ask per `.aicore/core/knowledge/agent-rules.md`).
 
 ## Register
 

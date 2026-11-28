@@ -209,7 +209,7 @@
   // instructions remain available. The raw workflow and specialized owners
   // are read on the action triggers in AGENTS.md. Cursor has no instructions
   // list and reads the shared rules and applicable owners through that entry.
-  "instructions": [".aicore/core/knowledge/agents.md"],
+  "instructions": [".aicore/core/knowledge/agent-rules.md"],
   "permissions": [
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },

@@ -13,7 +13,7 @@ This directory holds AICore's explanatory decisions, historical accounting and r
 
 ## Other canonical owners
 
-- **Operational rules and registers:** [knowledge/agents.md](../.aicore/core/knowledge/agents.md), [knowledge/debt.md](../.aicore/core/knowledge/debt.md), [diagnostic symptoms](../.aicore/core/knowledge/diagnostics/symptoms.md), [problem patterns](../.aicore/core/knowledge/diagnostics/problems.md) and [diagnostic guidance](../.aicore/core/knowledge/diagnostics/diagnostic-guidance.md).
+- **Operational rules and registers:** [knowledge/agent-rules.md](../.aicore/core/knowledge/agent-rules.md), [knowledge/debt.md](../.aicore/core/knowledge/debt.md), [diagnostic symptoms](../.aicore/core/knowledge/diagnostics/symptoms.md), [problem patterns](../.aicore/core/knowledge/diagnostics/problems.md) and [diagnostic guidance](../.aicore/core/knowledge/diagnostics/diagnostic-guidance.md).
 - **Architecture decision lifecycle:** [Architecture Decision Workflow](../.aicore/core/knowledge/architecture-decision-workflow.md) owns propagation and acceptance; AICore's records remain in [architecture/decisions/](architecture/decisions/).
 - **Architecture and testing definitions:** [architecture/README.md](../.aicore/core/architecture/README.md) selects common/shape/implementation guides and the separate testing contract/guides. Documentation review does not establish code conformance.
 - **Current feature scope and decisions:** `odd/tasks/<YYYY-MM-DD>-<feature-name>.md`.

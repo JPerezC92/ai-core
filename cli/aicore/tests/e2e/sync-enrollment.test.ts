@@ -108,7 +108,7 @@ describe("enrollment and update", () => {
 
 		// Native discovery locations and shipped documentation are present.
 		expect((await stat(join(destination, ".opencode", "agents"))).isDirectory()).toBeTruthy();
-		expect((await stat(join(destination, ".aicore", "core", "knowledge", "agents.md"))).isFile()).toBeTruthy();
+		expect((await stat(join(destination, ".aicore", "core", "knowledge", "agent-rules.md"))).isFile()).toBeTruthy();
 		expect((await stat(join(destination, ".aicore", "core", "architecture", "README.md"))).isFile()).toBeTruthy();
 		expect(
 			(await stat(join(destination, ".aicore", "core", "odd", "tasks", "_template.md"))).isFile(),
