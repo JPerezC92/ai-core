@@ -109,13 +109,13 @@ Region mode, raw mode, and merge mode may coexist in one bindings file; each ent
 
 A destination is enrolled for one **editor profile**, and the profile decides what that destination receives and where it receives it. The profiles are declared by the source-side clearance registry, which may name a per-editor destination for a row and may omit a row for an editor entirely; `distribution-clearance.definition.md` is the format's source of truth.
 
-| Content               | `opencode`                              | `cursor`                                       |
-| --------------------- | --------------------------------------- | ---------------------------------------------- |
-| Skills                | `.agents/skills/<name>/`                | `.agents/skills/<name>/` — identical           |
-| Shared rules          | `AGENTS.md`                             | `AGENTS.md` — identical                        |
-| Shared documents      | their canonical paths                   | their canonical paths — identical              |
-| Agents                | `.opencode/agents/<name>.md`            | `.cursor/agents/<name>.md`                     |
-| Project configuration | `.opencode/opencode.jsonc` (merge mode) | none — omitted, because no merge target exists |
+| Content               | `opencode`                              | `cursor`                                            |
+| --------------------- | --------------------------------------- | --------------------------------------------------- |
+| Skills                | `.agents/skills/<name>/`                | `.agents/skills/<name>/` — identical                |
+| Shared rules          | `.aicore/core/knowledge/agent-rules.md` | `.aicore/core/knowledge/agent-rules.md` — identical |
+| Shared documents      | their canonical paths                   | their canonical paths — identical                   |
+| Agents                | `.opencode/agents/<name>.md`            | `.cursor/agents/<name>.md`                          |
+| Project configuration | `.opencode/opencode.jsonc` (merge mode) | none — omitted, because no merge target exists      |
 
 The shared content is delivered identically under either profile: the same bytes, the same paths, and the same region rules, so a destination's own `project` region content is preserved either way. The agent documents are one shared body delivered to two different directories; the project configuration is the one row a profile does not receive.
 

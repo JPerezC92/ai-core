@@ -71,13 +71,13 @@ A cleared row may name its **per-editor destination behaviour**: what each edito
 
 **The two profiles this registry declares.**
 
-| Content               | OpenCode                                | Cursor                                         |
-| --------------------- | --------------------------------------- | ---------------------------------------------- |
-| Skills                | `.agents/skills/<name>/`                | `.agents/skills/<name>/` — identical           |
-| Shared rules          | `AGENTS.md`                             | `AGENTS.md` — identical                        |
-| Shared documents      | their canonical paths                   | their canonical paths — identical              |
-| Agents                | `.opencode/agents/<name>.md`            | `.cursor/agents/<name>.md`                     |
-| Project configuration | `.opencode/opencode.jsonc` (merge mode) | none — omitted, because no merge target exists |
+| Content               | OpenCode                                | Cursor                                              |
+| --------------------- | --------------------------------------- | --------------------------------------------------- |
+| Skills                | `.agents/skills/<name>/`                | `.agents/skills/<name>/` — identical                |
+| Shared rules          | `.aicore/core/knowledge/agent-rules.md` | `.aicore/core/knowledge/agent-rules.md` — identical |
+| Shared documents      | their canonical paths                   | their canonical paths — identical                   |
+| Agents                | `.opencode/agents/<name>.md`            | `.cursor/agents/<name>.md`                          |
+| Project configuration | `.opencode/opencode.jsonc` (merge mode) | none — omitted, because no merge target exists      |
 
 The shared content is delivered identically: the same bytes, the same paths, and the same region rules, so a destination's own content in the `project` region is preserved under either editor. The agents are the one shared body delivered to two different directories, and the project configuration is the one row an editor does not receive.
 
