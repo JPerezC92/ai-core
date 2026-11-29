@@ -19,11 +19,11 @@ Supporting evidence instances may return bounded attributed results against comp
 2. Match the error signature against the shared baseline `.aicore/core/knowledge/diagnostics/symptoms.md` and the project catalog `incidents/diagnostics/symptoms.md`. A class matches only when every **Required signal** is present and no **Exclusion** is present. Record the matching identifier, baseline `S-xx` or project `LOCAL:S-xx` (or "no class match").
 3. Filter `incidents/diagnostics/problems.md` to `Team: incident` rows whose `Symptom` references the matched identifier and whose `System` + `Module` align with the ticket. Exclude `Lifecycle: resolved` and `Lifecycle: retired` rows.
 4. Evaluate every candidate row's `Discriminators` against the current ticket and disqualify a row when any `Exclusions` condition is present.
-5. Issue exactly one verdict — `exact`, `structural`, or `no_match` — and write it to `identification_verdict` in `state.md`:
+5. If more than one incident `P-NNN` remains eligible, do not choose or return `no_match`. Keep `identification_verdict: pending`, record the candidates and evidence in this artifact, halt before the gate or investigation, and present the ambiguity for adjudication. Resume identification by repeating the matching and discriminator checks against current evidence; do not advance until the ambiguity is resolved.
+6. Only for zero or one eligible match, issue exactly one verdict — `exact`, `structural`, or `no_match` — and write it to `identification_verdict` in `state.md`:
    - `exact`: exactly one `active` incident `P-NNN` with `Allow_exact: yes` and every discriminator already evidenced in the ticket.
    - `structural`: exactly one `candidate`, `active`, or `mitigated` incident `P-NNN`.
    - `no_match`: no eligible incident `P-NNN` remains. An empty register is valid and yields `no_match` — never halt.
-6. If more than one incident `P-NNN` remains eligible, do not choose — record every candidate and return `no_match` with an ambiguity note.
 7. Verdict-source restriction: archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill only. They never issue a verdict. Consult them only after a `no_match`, and label what they return as evidence.
 
 ## Output

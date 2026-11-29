@@ -10,7 +10,7 @@ Same-query-reruns: "0/2"
 
 <!-- Query-budget is used/limit, default 6; exhausted when used equals limit. -->
 <!-- identification_verdict valid values:
-     pending    — set at scaffold; the identify step replaces it
+     pending    — set at scaffold; retained while identification is unresolved, including an ambiguous match
      exact      — exactly one active incident P-NNN with allow_exact: yes and every discriminator already evidenced
      structural — exactly one candidate, active, or mitigated incident P-NNN; its hypothesis still needs current-ticket validation
      no_match   — no eligible incident P-NNN (an empty register always yields no_match)

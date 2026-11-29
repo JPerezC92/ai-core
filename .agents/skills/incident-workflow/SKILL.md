@@ -1,11 +1,11 @@
 ---
 name: incident-workflow
-description: Scaffold a per-ticket working analysis (analysis/state.md + identify/investigate/synthesize) for an incident ticket, identify it register-first via S-xx → incident P-NNN, consume the escalation contract during synthesis without authorizing execution, and collapse to one ticket_ID.md record at close. Use when starting analysis on a new incident ticket.
+description: Identify and handle formal incidents register-first, maintain ticket analysis, apply the escalation contract and preserve evidence through authorized close-out. Use when identifying, investigating, resuming or closing a formal incident.
 license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 5.0.1
+  version: 5.0.2
   dependencies: yaml@2.9.1
 ---
 
@@ -15,12 +15,12 @@ metadata:
 
 ### What I do
 
-Scaffold a per-ticket analysis working set (see **Working-set and record schema**) from the analysis template (see **Working-set and record templates**) and run **register-first identification**: normalize the ticket, match an `S-xx` symptom class, then match at most one `Team: incident` `P-NNN` from the project's problem register (see **Register paths**) and issue a verdict of `exact`, `structural`, or `no_match`. The working analysis is always scaffolded, whatever the verdict. When the root cause is confirmed, the incident-workflow skill grows the symptom/problem registers immediately — before destructive collapse and never gated on it — preserving every executed query durably. At close, the working analysis and the project's response-draft file collapse to the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and the cited evidence; unused inbound `downloads/` files are deleted.
+Scaffold a per-ticket analysis working set (see **Working-set and record schema**) from the analysis template (see **Working-set and record templates**) and run **register-first identification**: normalize the ticket, match an `S-xx` symptom class, then match at most one `Team: incident` `P-NNN` from the project's problem register (see **Register paths**) and issue a verdict of `exact`, `structural`, or `no_match`. The working analysis is always scaffolded; ambiguous identification remains pending. When the root cause is confirmed, prepare register admission immediately; mutation requires the exact approval and destination gate in step 6, before destructive collapse. Preserve every executed query durably. At close, the working analysis and the project's response-draft file collapse to the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and the cited evidence; unused inbound `downloads/` files are deleted only with close-out authorization.
 
 ### When to use me
 
-- User provides a ticket ID for a **new** incident ticket.
-- Cipher 🔓 (Lead Orchestrator) loads this skill at the start of a new incident analysis and performs the work directly unless separate work was explicitly authorized.
+- Formal incident identification or handling, including a new ticket, resumption and close-out. An ordinary development error alone does not activate this workflow.
+- Cipher 🔓 (Lead Orchestrator) loads this skill before incident work and performs it directly unless separate work was explicitly authorized. For an existing working set, resume from its current state and evidence; never scaffold over it.
 - Keywords: `incident-workflow`, the analysis working set (see **Working-set and record schema**), ticket ID when no existing working analysis is present.
 
 ### Arguments
@@ -73,13 +73,14 @@ If this invocation carried the `scaffold` argument (see **Arguments**), run only
 
 #### 2. Identify — register-first (`S-xx` → incident `P-NNN`)
 
-Run this order. Do not skip or reorder, and do not consult any other source for a verdict.
+For a new ticket, first initialize the registers and create the working set under steps 3.0–3.3; never overwrite an existing set. Populate the ticket identity, record metadata, symptom summary and identify-step `Pre` from the evidenced ticket context. Immediately perform step 4's scaffold validation and the post-write self-verification loop before identification; a failed validation or unresolved semantic violation stops identification. Keep the identify gate unchecked and verdict pending. For an existing working set, resume from its current state and evidence without re-scaffolding. Then run the order below without skipping or reordering, and do not consult any other source for a verdict. Record a resolved identification under step 3.4; when it is ambiguous, retain the pending working set and stop as directed below.
 
 1. **Normalize the ticket** — derive system, module, country, campaign, and the raw symptom/error text from step 1.
 2. **Match `S-xx`** — match the ticket's error signature against the shared baseline catalog and this project's own catalog (see **Register paths**). A class matches only when every **Required signal** is present and no **Exclusion** is present. Record the matching identifier (or "no class match"). One class is primary; note any secondary classes.
 3. **Filter incident `P-NNN`** — read the project's problem register (see **Register paths**) and select only rows where `Team: incident`, `Symptom` references the matched identifier, `System` and `Module` align with the ticket, and `Lifecycle` is matchable (`candidate`, `active`, or `mitigated`; `resolved` and `retired` are never matched).
 4. **Evaluate discriminators and exclusions** — for each candidate row, every `Discriminators` `field=value` must be evaluated against the current ticket, and any `Exclusions` condition present disqualifies the row.
-5. **Issue the verdict** — `exact`, `structural`, or `no_match`, then write it to the identification-verdict header field in the analysis state file (see **Working-set and record schema**).
+5. **Branch on eligible matches** — if more than one remains, follow the pending ambiguity stop below before issuing any verdict. On resumption, repeat the matching and discriminator checks against current evidence; do not advance until the ambiguity is resolved.
+6. **Issue the verdict** — only for zero or one eligible match, choose `exact`, `structural`, or `no_match` under the rules below, then write it to the identification-verdict header field in the analysis state file (see **Working-set and record schema**).
 
 **Verdict rules (HARD):**
 
@@ -88,17 +89,17 @@ Run this order. Do not skip or reorder, and do not consult any other source for 
 | `exact`      | Exactly one `active` incident `P-NNN` with `Allow_exact: yes` remains, and **every** discriminator is already evidenced in the current ticket.       |
 | `structural` | Exactly one `candidate`, `active`, or `mitigated` incident `P-NNN` remains; its hypothesis still requires current-ticket validation.                 |
 | `no_match`   | No eligible incident `P-NNN` remains. **An empty problem register (see Register paths) always yields `no_match` — never halt on an empty register.** |
-| `pending`    | Initial scaffold value only; replaced in this step.                                                                                                  |
+| `pending`    | Unresolved identification: initial scaffold value, retained while an ambiguity blocks this step.                                                     |
 
-- If more than one incident `P-NNN` remains eligible after every filter, do NOT choose. Record every candidate and return `no_match` with an ambiguity note for Cipher 🔓 (Lead Orchestrator).
+- If more than one incident `P-NNN` remains eligible after every filter, do NOT choose or issue `no_match`. Keep `identification_verdict: pending`, record the candidates and evidence in the existing identify-step artifact, stop before the identify gate or investigation, and present the ambiguity for adjudication. Resume identification against current evidence after it is resolved; no new state or file is created for the ambiguity.
 - **Verdict-source restriction (HARD RULE):** only `S-xx` → incident `P-NNN` can produce `exact` or `structural`. Resolved-ticket archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill sources only — they MUST NOT issue, upgrade, or echo an identification verdict. They may be consulted only after a `no_match`, and only as labeled investigation evidence.
 - A row does not need to exist for `no_match`; an empty register is the canonical `no_match` case.
 
 #### 3. Scaffold the working analysis (always)
 
-Always scaffold, whatever the verdict — `exact`, `structural`, and `no_match` all get the same three working files.
+For a new ticket always scaffold the working set, including when identification remains pending; never overwrite an existing set. The `exact`, `structural`, and `no_match` paths all use the same working files.
 
-0. **Initialize the project's diagnostic registers** (see **Register paths**) before identification consumes them. The authorized initialization operation is `scripts/init_local_registers.ts <repo-root>`, which composes `InitializeLocalRegisters`: when `incidents/diagnostics/symptoms.md` or `incidents/diagnostics/problems.md` is absent it creates it from the matching local template (see **Working-set and record templates**) as an empty register, and when one exists it keeps it byte-for-byte and validates it instead. A malformed or incompatible existing register is reported (exit 1) and never repaired. Ordinary reads never run this operation, so they never create or modify a register, and synchronization never writes these paths.
+0. **Initialize the project's diagnostic registers** (see **Register paths**) before identification consumes them, only when creation is authorized. When a needed register is missing and creation is not authorized, stop and report; missing is not an empty register. The initialization operation is `scripts/init_local_registers.ts <repo-root>`, which composes `InitializeLocalRegisters`: when `incidents/diagnostics/symptoms.md` or `incidents/diagnostics/problems.md` is absent it creates it from the matching local template (see **Working-set and record templates**) as an empty register, and when one exists it keeps it byte-for-byte and validates it instead. A malformed or incompatible existing register is reported (exit 1) and never repaired. Ordinary reads never run this operation, so they never create or modify a register, and synchronization never writes these paths.
 1. If the ticket folder does not exist, create it first: ticket folder + the inbound `downloads/` directory + the project's screenshots directory + the project's validations directory + ticket record (from the ticket record template — see **Working-set and record templates**) + the project's response-draft file (from the response-draft template — see **Working-set and record templates**).
 2. Copy the analysis template from the analysis template directory (see **Working-set and record templates**) into the ticket folder's analysis subfolder as the project's analysis working set (see **Working-set and record schema**).
 3. Initialize the analysis state-file header (see **Working-set and record schema**): `Phase` (`identify`), `SLA-due` (from ticket), `Updated` (current timestamp), `Hypotheses-outstanding` (`3/3`), `Query-budget` (`0/6`, used/limit, default limit 6), `identification_verdict` (`pending`), `Same-query-reruns` (`0/2`). **Query-budget (HARD):** exhausted means used equals the current limit; halt-and-ask at that point unless the user already raised the denominator. Raise the denominator first (`14/14`); never write used greater than limit; never write `14/6`.
@@ -144,7 +145,7 @@ This step is not destructive and never gates on file deletion.
 
 #### 7. Close-out (two-stage: readiness gate, then authorized collapse)
 
-Register-admission preparation starts at step 6; the approved mutation must be applied before collapse. This step only confirms that earlier mutation — it never re-admits. If approval or the destination's gated tool is missing, halt before collapse. The durable set is the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and every other cited evidence file; unused inbound `downloads/` files are not durable. At close, run this order without skipping or reordering:
+Register-admission preparation starts at step 6; the approved mutation must be applied before collapse. When listing close-out actions, always name register admission before collapse. This step only confirms that earlier mutation — it never re-admits. If approval or the destination's gated tool is missing, halt before collapse. The durable set is the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and every other cited evidence file; unused inbound `downloads/` files are not durable. At close, run this order without skipping or reordering:
 
 1. Complete posted-response synchronization: the responses section (see **Working-set and record schema**) of the durable ticket record mirrors the latest response **posted by us — our own notes only** — identified from the ticket tool's author evidence and note id; never the draft and never a third-party or requester note. An edit to a selected note updates its matching response block rather than appending a duplicate. Missing authorship is reported, never inferred.
 2. Record the executed derivation in the durable ticket record before validation: set the record's `derivation` object (`application`, `group`, `assignee`) to the values actually selected and confirmed for this case, taken from the actual tool response and the accepted synthesis decision — never an intended, planned, or drafted value. When no derivation was executed, leave all three values `null`. A recorded value that contradicts the tool response is corrected to the tool response, which is authoritative over the plan.
