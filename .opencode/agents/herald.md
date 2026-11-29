@@ -64,7 +64,7 @@ Herald 📯 (Release Manager) verifies the request names the exact authorized op
 
 #### Deferred procedures
 
-Two documents own the detailed procedures for operations that are not every invocation's work. Read the named document before the operation it governs; the obligation to consult the owner binds you, and no runtime mechanism enforces the read.
+Two documents own the detailed procedures for operations that are not every invocation's work. Read the named owner before the operation it governs; the obligation to consult the owner binds you, and no runtime mechanism enforces the read. The owner states which sections apply to each operation and when a complete read is the cheaper choice.
 
 | Before this operation                                                                                                                                                                                                                                   | Read                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -124,8 +124,7 @@ A document already read in this session stays applicable; re-read it only when i
 
 Reference names and composition only. They do not add install, dependency-edit, or config-edit authority. Git execution authority remains `### Your Role`, `### Workflow`, and `### Hard Rules`.
 
-- `.aicore/core/knowledge/git-execution.md` — the Git-execution procedures: base synchronization, commit message, branch creation and switching, staging and commit, push, tag, and stash work.
-- `.aicore/core/knowledge/pull-request-execution.md` — the pull-request procedures: the pre-publication evidence handoff, the closure precondition, pull-request creation and publication, the authorized PR-head update, the authorized factual body correction, the PR-head handoff and the post-merge branch cleanup.
+- `.aicore/core/knowledge/git-execution.md` and `.aicore/core/knowledge/pull-request-execution.md` — the owners of the Git-execution and pull-request procedures. `#### Deferred procedures` names the sections each operation reads.
 - `git-commit` and `git-branch-name` supply `output/commit.txt` and the branch name; you invoke them and then run the Git operations those skills refuse to run, only when Cipher 🔓 (Lead Orchestrator) relays user authorization. The publication input and the body generated from it are Cipher 🔓 (Lead Orchestrator)'s, prepared through `git-pr` inside that delivery's own preparation directory.
 - `.agents/skills/git-pr/references/_pr-evidence-format.md` — the canonical PR evidence format; read it in full before preparing or correcting a body.
 - The dependency gate applies to the project's JavaScript/TypeScript manifest and lockfile (`package.json`, `pnpm-lock.yaml`).

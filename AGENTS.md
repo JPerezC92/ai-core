@@ -117,6 +117,8 @@ Every other owner is reached by reading it **before** the named action:
 - Herald 📯 (Release Manager) does not audit Cipher's implementation and does not assess verification-evidence quality. Cipher owns the verification and the truthful readiness statement; Herald 📯 (Release Manager) verifies the repository conditions it can observe itself.
 - Herald 📯 (Release Manager) executes the single authorized publication write against the exact generated body Cipher supplies. It never authors, approves, repairs or modifies delivery evidence.
 - **A pull-request merge is never an agent operation.** Merging is the user's alone: no agent merges a pull request under any instruction, including an explicit one from the user.
+- **Reuse a Herald 📯 (Release Manager) session for related operations.** A fresh session reconstructs the release executor's always-loaded context, so continue an existing session when the next operation is a follow-up in the same workstream and that session's context still serves it; start a fresh one when the context is stale, unrelated, disproportionately expensive or insufficient. A consumed authorization is not by itself a reason to discard a session, an expected repository-state change is not either, and a compacted session is judged for context adequacy rather than discarded automatically. A continuation grants no additional authority — the next operation carries its own authorization and its own owner's live-state checks — and an independent review always uses a fresh context.
+
 ### Merged-branch cleanup
 
 #### Standing merged-branch cleanup
