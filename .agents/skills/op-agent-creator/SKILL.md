@@ -240,7 +240,7 @@ This table names which keys gate which tools. It is a reference, not a grant. Ex
 
 ### Examples
 
-Generated agent files follow the region-delimited eight-section contract defined and authored here. Cite that source; do not treat another skill as a competing standard. No `> **Rule layout:**` marker is used.
+Generated agent files follow the region-delimited section contract defined and authored here. Cite that source; do not treat another skill as a competing standard. No `> **Rule layout:**` marker is used.
 
 Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair sits immediately after the frontmatter closing `---`. Technical framing is inside that core: an H1, then `## Mandatory core`. `### Hard Rules` carries that spec's hard prohibitions. When there is no evidenced local content, omit the project pair and end the core at EOF.
 
@@ -287,7 +287,7 @@ Use this when the user has an existing Claude Code agent spec and wants an OpenC
 
 ### Troubleshooting
 
-- **Pre-flight file autoload degraded:** the autoload step (Step 0) is conditional — reference files are loaded when present; if any are absent, proceed in degraded mode using the embedded Quality Checklist (Step 6) and note the gap in the post-edit audit section. Silent skip of a present-but-unread file is FORBIDDEN.
+- **Pre-flight file autoload degraded:** the autoload step (Step 0) is conditional — reference files are loaded when present; if any are absent, proceed in degraded mode using the embedded agent-contract checks (Step 6) and note the gap in the post-edit audit section. Silent skip of a present-but-unread file is FORBIDDEN.
 - **Agent does not show up after creation**: verify the file is at `.opencode/agents/{name}.md` (not `.opencode/agents/{name}/`), frontmatter has `description` and a valid `mode`, the file name matches the `name` convention, and `opencode.json` permissions are not set to `deny`.
 - **Name rejected**: check for uppercase letters, underscores, leading/trailing hyphens, or double hyphens.
 - **Description rejected**: ensure it is between 1 and 1024 characters.
