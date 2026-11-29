@@ -8,9 +8,9 @@
 - Researched: 2026-11-05 — prior source inspection recorded by Cipher 🔓 (Lead Orchestrator); evidence verification by Augur 🔮 (Research Analyst), T1, session `ses_e55ba41f9ffeNWGpZfLD3gMW0u`.
 - Reviewed: 2026-11-05 — accepted evidence verification in feature L20 and design resolutions by Bastion 🧱 (Backend & Scripts Architect), session `ses_e55a8d854ffeMSaxrkQcGYXjnw`, L23; independent documentary semantic acceptance recorded in L28, with owner reviews in L25. No source refetch is claimed.
 - Source versions / revisions: mutable web documentation; no pinned source revisions established for the November observations.
-- Applicability: aggregate-oriented repository design, invariant ownership, and evidence informing the accepted shared documentation convention in ADR 0007; not implementation conformance.
+- Applicability: aggregate-oriented repository design, invariant ownership, and evidence informing the shared documentation convention accepted on 2026-11-05; not implementation conformance.
 - Freshness / recheck triggers: changed sources, disputed claims, new language mappings, or adoption beyond the stated aggregate-oriented scope.
-- Related features / decisions: governing decision (ADR 0007); [accepted ADR 0007](../../../architecture/decisions/0007-domain-model-repositories-and-naming.md) (explicit acceptance L30).
+- Related features / decisions: the governing architecture decision, accepted on 2026-11-05 by explicit user approval (governing feature L30).
 - Supersedes / superseded by: none evidenced; extends [anemic-domain research](../anemic-domain-model-and-use-case-naming/README.md), without rewriting its historical observations.
 
 ## Question and boundaries
@@ -36,7 +36,7 @@ Scribe ✍️ (Docs & Problems Manager) synthesized the full feature record, esp
 | R9  | https://peps.python.org/pep-0008/#package-and-module-names                                                                   | mutable                           | 2026-11-05; L13/L20                                                  | Lowercase Python modules, underscores where useful; no domain-role suffix mandate                                            |
 | R10 | NestJS Context7 documentation examples; https://docs.nestjs.com/                                                             | exact query/revision unknown      | 2026-11-05; prior example observation attributed by dispatch and L13 | Role-suffixed filename examples inform selection, not a cross-language standard                                              |
 | R11 | [Anemic-domain research](../anemic-domain-model-and-use-case-naming/README.md), U1/U5/U8/U11/U12 and findings A1–A7          | preserved 2026-10-28 research     | original Augur units and coordinator synthesis                       | Anemia versus data records, functional rules and application orchestration; historical local paths are not current authority |
-| R12 | [ADR 0007](../../../architecture/decisions/0007-domain-model-repositories-and-naming.md)                                     | repository record read 2026-11-05 | user selections; accepted evidence and design returns                | Local proposal authority and qualifications, not external-source mandates                                                    |
+| R12 | the architecture decision accepted on 2026-11-05, archived in Git at commit `c85fbc79d2450154403bd229dd6b907c0f1251c9`       | repository record read 2026-11-05 | user selections; accepted evidence and design returns                | Local proposal authority and qualifications, not external-source mandates                                                    |
 
 ## Findings
 
@@ -59,8 +59,8 @@ The user-selected proposal uses common concept-role vocabulary with native Pytho
 - No fresh external retrieval occurred during authoring. R10's precise Context7 invocation and source revision: TODO: requires evidence if exact retrieval reproducibility is needed.
 - No automatic handwritten-fake mandate follows from repository examples; current testing guides retain doubles authority [R12 L20/L23].
 - Event delivery requires an explicit reliability strategy where needed; neither an event type nor publication after commit proves reliable delivery. No delivery mechanism is selected or implemented here.
-- Owner propagation and independent documentary semantic acceptance are recorded in feature L25/L28; explicit ADR acceptance is recorded in L30. Research itself does not make the naming standard normative; the architecture owners carry the operative rules.
+- Owner propagation and independent documentary semantic acceptance are recorded in feature L25/L28; explicit user acceptance is recorded in L30. Research itself does not make the naming standard normative; the architecture owners carry the operative rules.
 
 ## Reuse and supersession notes
 
-Reuse the bounded repository and invariant evidence with its aggregate applicability and dated provenance. Recheck mutable sources for disputed or changed claims. Reuse naming/layout material as an explicitly accepted design selection, never as an externally mandated standard. The current architecture owners, not this record or its ADR, govern implementation; feature progress remains solely in the governing feature record.
+Reuse the bounded repository and invariant evidence with its aggregate applicability and dated provenance. Recheck mutable sources for disputed or changed claims. Reuse naming/layout material as an explicitly accepted design selection, never as an externally mandated standard. The current architecture owners, not this record, govern implementation; feature progress remains solely in the governing feature record.

@@ -135,7 +135,7 @@
         // suffix guards. Cooperative scope, not a sandbox. Cleanup
         // exceptions remain ordered afterward.
         { "action": "shell", "resource": "git push origin docs/*", "effect": "allow" },
-        // Multi-segment docs branches (docs/architecture/..., docs/workflow/...):
+        // Multi-segment docs branches (docs/section/name):
         // the single-segment docs/* rule does not cross `/`.
         { "action": "shell", "resource": "git push origin docs/**", "effect": "allow" },
         { "action": "shell", "resource": "git push origin feat/*", "effect": "allow" },

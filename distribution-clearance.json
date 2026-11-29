@@ -41,9 +41,6 @@
     ".aicore/core/knowledge/diagnostics/": {
       "mode": "region"
     },
-    ".aicore/core/knowledge/architecture-decision-workflow.md": {
-      "mode": "region"
-    },
     ".aicore/core/odd/tasks/_template.md": {
       "mode": "raw"
     },

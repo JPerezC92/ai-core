@@ -9,7 +9,7 @@
 - Source versions / revisions: October 22 historical v4.2.0 study (S4); October 27 v4.3.1 target `2dba7784114fff57864519c4c0d067e952a8c98b` (S30–S38); October 28 inspected `main` snapshot `a6e371b502a24a0a0f57e8d75730150416c0d3f3` (S39–S50). Local sources are the inspected working-tree documents, not an asserted committed release (S51).
 - Applicability: source-grounded comparison and a nonbinding alignment proposal. No runtime, template, safety, execution, Git, review-mode or memory-policy change is authorized here.
 - Freshness / recheck triggers: changed upstream routing/docs/skill copies, changed local authority, or a decision to implement a proposal; no exhaustive current-release or compliance claim.
-- Related feature: [`gentle-ai-odd-blueprint-research`](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), S1–S5/S7 and T2/T4/T6. The [adoption-status page](../../../architecture/odd-adoption-status.md) is a documentary summary, not authority.
+- Related feature: [`gentle-ai-odd-blueprint-research`](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), S1–S5/S7 and T2/T4/T6. This chapter is a documentary summary, not authority.
 - Supersession: the dated October 28 comparison supplements [chapter 06](06-feature-document-blueprint.md), not a rewrite of October 22/27 findings or original feature histories. No superseding ecosystem-wide study is evidenced.
 
 ## Question and boundaries
