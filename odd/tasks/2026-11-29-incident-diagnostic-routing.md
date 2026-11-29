@@ -1,8 +1,10 @@
 # Incident and diagnostic routing
 
-> **Status:** active
+> **Status:** closed
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-11-29
+> **Closed:** 2026-11-29
+> **Disposition:** completed
 > **Objective:** Separate incident-specific procedures from universal error handling without losing diagnostic or incident safeguards.
 > **Branch:** `refactor/core/route-incident-diagnostics`
 > **Delivery:** One cohesive F1–F3 instruction change and PR; preserve distribution modes and destination-owned regions. Roll back the complete change together.
@@ -20,7 +22,7 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4, S5 | inline (shared instruction and incident workflow ownership) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S3, S4, S5 | inline (shared instruction and incident workflow ownership) — Cipher 🔓 (Lead Orchestrator) | done | commit: 3c8a262ea7fb24dfb8003215cdbdecfcceeb0823
 
 ## Log
 
@@ -37,3 +39,6 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 - L11 — Cipher restored the listing duty in `.agents/skills/incident-workflow/SKILL.md` step 7: when listing close-out actions, always name register admission before collapse. Source walkthrough: a close-out action list names admission before collapse whether the admission is completed or pending; execution still requires the approved mutation and explicit close-out authorization. This is a prose check, not an executed incident. `pnpm format:check` exited 0; `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks/2026-11-29-incident-diagnostic-routing.md` exited 0 before this Log update. Prior independently verified R1/R2 and baseline coverage remain bound to their earlier candidate; focused review of R3 remains pending.
 - L12 — Focused independent review of the uncommitted candidate based on `ebefd5ff11794c92f715baac6c785599725a9cb2` returned PASS for R3 and directly affected behavior: the skill blob was `18c96665e126358a655645f916646216858db506`, task blob `f9ac8d1e4254060454e5fa20a9404bdd6ae7b124`; R3 is fixed, R1/R2 remain fixed, and earlier baseline coverage is reused. Review did not execute an incident or rerun checks. This Log entry is author-maintained after that reviewed candidate, not part of the independent verdict. The record remains active and the local change uncommitted because commits are unauthorized; F4, F5 and Phase 2 remain pending.
 - L13 — User accepted the R1–R3 dispositions and authorized F1–F3 finalization, commit, push and PR, without merge or F4/F5 work. Herald confirmed the nine operational paths still match the reviewed identities; the sole post-review L12 addition records the verdict and changes no operational behavior. Prior review evidence and checks remain applicable; destination mutation and MCP removal remain excluded.
+- L14 — Commit `3c8a262ea7fb24dfb8003215cdbdecfcceeb0823` carries the reviewed operational bytes and this record. S1–S4 are established by the obligation accounting and normal/adverse source walkthroughs in L2–L4, L7, L9 and L11, and the independent review in L10 and L12; S5 is established by Herald's committed inventory and the authorized delivery boundary in L13. The durable capability remains `odd/features/instruction-context.md`, with no requirement change. Source walkthroughs do not prove runtime adherence or destination adoption; token savings are unmeasured.
+- L15 — `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` exited 0; `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks` exited 0 and identified ten older candidates. All remain retained: the durable-evidence safeguard and existing dispositions are recorded in `odd/tasks/2026-11-29-architecture-documentation-elimination.md` L9 and the references it names; this work supplies no new evidence to change them. No historical record is deleted.
+- L16 — Close: F1–F3 complete at `3c8a262ea7fb24dfb8003215cdbdecfcceeb0823`; all three review findings are fixed, with no open findings. Decisive accounting and verification evidence remain in this record and the committed implementation; F4, F5, final efficiency evaluation and Phase 2 remain outside this unit. PR publication and merge are separate; only the user may merge.
