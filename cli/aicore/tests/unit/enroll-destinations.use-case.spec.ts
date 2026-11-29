@@ -82,10 +82,33 @@ describe("omitted MCP servers in merge and comparison", () => {
 		expect(isMerged(source, JSON.stringify({ mcp: {} }), "destination", omitted)).toBe(false);
 	});
 
+	test("omission preserves retained JSONC numeric literals in fallback and comparison", () => {
+		const sourceWithNumber = '{"mcp":{"servers":{"hidden":{},"kept":{"value":1e400}}}}';
+		const result = mergeTopLevel(sourceWithNumber, '{"mcp":{}}', "destination", omitted);
+		expect(result).toContain("1e400");
+		expect(isMerged(sourceWithNumber, result!, "destination", omitted)).toBe(true);
+		expect(isMerged(sourceWithNumber, '{"mcp":{"servers":{"kept":{"value":null}}}}', "destination", omitted)).toBe(
+			false,
+		);
+	});
+
 	test("without omissions the qmd index is retargeted and same-name core wins", () => {
 		const result = mergeTopLevel(source, JSON.stringify({ mcp: { servers: own } }), "destination");
 		expect(JSON.parse(result!).mcp.servers.qmd.command).toEqual(["qmd", "--index", "destination"]);
 		expect(isMerged(source, result!, "destination")).toBe(true);
+	});
+
+	test.each(['"source"', '"\\u0073ource"'])("retargets only the selected JSONC command element %s", (index) => {
+		const input = `{"mcp":{"servers":{"qmd":{"label":"source",/* "source" */"command":["source","--index",${index},"source"]},"other":{"value":"source"}}}}`;
+		const result = mergeTopLevel(input, '{"mcp":{"servers":{}}}', 'dest"name');
+		expect(result).toContain('/* "source" */');
+		expect(result).toContain('"label":"source"');
+		expect(result).toContain('["source","--index","dest\\"name","source"]');
+		expect(isMerged(input, result!, 'dest"name')).toBe(true);
+		expect(mergeTopLevel(input, result!, 'dest"name')).toBe(result);
+		const omittedResult = mergeTopLevel(input, '{"mcp":{}}', "destination", new Set(["qmd"]));
+		expect(omittedResult).not.toContain('"qmd"');
+		expect(isMerged(input, omittedResult!, "destination", new Set(["qmd"]))).toBe(true);
 	});
 });
 

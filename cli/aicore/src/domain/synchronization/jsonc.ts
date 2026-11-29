@@ -176,7 +176,17 @@ function parseValue(cursor: Cursor): JsoncValue | undefined {
 	return undefined;
 }
 
-function parseArray(cursor: Cursor): readonly JsoncValue[] | undefined {
+/** Locate one array element using the same JSONC value parser as object parsing. */
+export function jsoncArrayElementSpan(text: string, index: number): { start: number; end: number } | null {
+	const cursor: Cursor = { position: 0, text, length: text.length, unterminatedComment: false };
+	const spans: { start: number; end: number }[] = [];
+	if (text.charAt(0) !== "[" || parseArray(cursor, spans) === undefined || cursor.position !== text.length) {
+		return null;
+	}
+	return spans[index] ?? null;
+}
+
+function parseArray(cursor: Cursor, spans?: { start: number; end: number }[]): readonly JsoncValue[] | undefined {
 	cursor.position += 1;
 	const items: JsoncValue[] = [];
 	skipTrivia(cursor);
@@ -186,11 +196,13 @@ function parseArray(cursor: Cursor): readonly JsoncValue[] | undefined {
 	}
 	while (true) {
 		skipTrivia(cursor);
+		const start = cursor.position;
 		const item = parseValue(cursor);
 		if (item === undefined) {
 			return undefined;
 		}
 		items.push(item);
+		spans?.push({ start, end: cursor.position });
 		skipTrivia(cursor);
 		if (cursor.text.charAt(cursor.position) === ",") {
 			cursor.position += 1;
