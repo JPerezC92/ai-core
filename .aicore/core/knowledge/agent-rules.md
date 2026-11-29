@@ -105,6 +105,7 @@ Admission: the first confirmed case admits a `candidate` row (structural only); 
 ### Instrument discipline
 
 - Recursive file-pattern search silently skips dot-directories (e.g. `.opencode/`): a bare `**/*.md` omits them entirely, and a dot-prefixed pattern (`.opencode/**/*.md`) returns nothing at all. To enumerate dot-directory content, pass the dot-directory as the search path root, or search by explicit path. An empty or short pattern result over an area that should contain dot-directory files is an instrument artifact, not evidence of absence.
+- **Smallest sufficient response.** Request the smallest sufficient tool response using the supported filtering, projection, pagination or selective processing. Prefer references over repeating an available payload; where authorized, use Code Mode to filter intermediate results. Mandatory reads, evidence and review requirements, permissions, incomplete retrieval and the query discipline above are unchanged.
 
 ### Applicable analysis tools (HARD RULE)
 
