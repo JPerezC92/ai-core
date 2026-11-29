@@ -39,7 +39,7 @@ Run every command from the project root. The validator enforces only the mechani
 - **An empty register is valid and yields `no_match`; never halt on an empty register.** _(delegated when `identification_verdict`/cited IDs are parsed)_
 - `exact`: exactly one cited `P-NNN`, `Lifecycle: active`, `Allow_exact: yes`, and every discriminator already evidenced in the current ticket. _(cited-ID/lifecycle delegated; discriminator evidence is analysis)_
 - `structural`: exactly one cited `P-NNN` with `Lifecycle: candidate`, `active`, or `mitigated`. _(delegated)_
-- `no_match`: no cited `P-NNN`. `pending` is scaffold-only and must be replaced when the identify step closes. _(delegated)_
+- `no_match`: no eligible incident `P-NNN` and no cited `P-NNN`. `pending` remains while identification is unresolved, including an ambiguity, and must be replaced before the identify step closes. _(citation delegated; eligibility and ambiguity are analysis)_
 - Lifecycle `resolved` / `retired` rows are never matched; `mitigated` is `structural` only. _(analysis)_
 
 ## analysis/01-identify.md, 02-investigate.md, 03-synthesize.md

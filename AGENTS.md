@@ -81,7 +81,7 @@ Every other owner is reached by reading it **before** the named action:
 - **Creating, revising or closing an `odd/tasks/` record or an `odd/features/` file** → the `odd-workflow` skill.
 - **Implementing application source, repository tooling, schemas or configuration** → `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)`, then `.aicore/core/architecture/README.md`.
 - **Creating, changing or replacing a formatter, linter, compiler or whitespace configuration**, or defining a rule one already states → `.aicore/core/tooling/README.md`.
-- **Identifying an incident** → `.aicore/core/knowledge/agent-rules.md` `### Register-first identification`, then the `incident-workflow` skill.
+- **Formal incident identification or handling** → load `incident-workflow` and follow `.aicore/core/knowledge/agent-rules.md` `### Register-first identification`.
 - **Creating or changing a skill, agent or agent model** → the `op-skill-creator`, `op-agent-creator` or `op-model` skill.
 - **Reviewing a change candidate** → the `code-review`, `dependency-review` or `visual-review` skill matching the surface.
 - **Preparing or publishing a pull request** → the `git-pr` and `git-pr-workflow` skills.

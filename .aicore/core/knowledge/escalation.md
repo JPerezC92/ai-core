@@ -5,7 +5,7 @@
 
 ### Purpose and authority
 
-This contract owns routing conditions, evidence references, required ticket selections, and action prerequisites. It does not own diagnosis or grant execution authority. Apply [shared rules](agent-rules.md) → Register-first identification, Evidence discipline, and User-Authority-Only rule; follow the assigned incident workflow for synthesis.
+This contract owns routing conditions, evidence references, required ticket selections, and action prerequisites. It does not own diagnosis or grant execution authority. Apply [shared rules](agent-rules.md) → Register-first identification, Evidence discipline, and User-Authority-Only rule; follow `incident-workflow` for identification and synthesis.
 
 Incident identification remains symptom → incident problem → verdict under those rules. A routing row references that result; it never issues an independent verdict, upgrades a match, or bypasses register-first identification. Generic conditions, such as missing requester information, need no invented problem ID. A receiving team's routing responsibility is not evidence that it caused a defect or owns its remediation.
 
@@ -54,7 +54,7 @@ Keep proposed routing rows distinguishable from confirmed executed routes: a pro
 
 Application assignment rows follow the same maintenance rule: a confirmed mapping names the application, the receiving group, the resolved assignee and the evidence that established the mapping, and is updated rather than duplicated when the group, the person, or the policy changes.
 
-Routing-history maintenance does not postpone diagnostic admission. The early confirmed-root-cause admission and pre-collapse obligations remain owned by [shared rules](agent-rules.md) → Register-first identification, independently of whether a route has executed or a routing-history row is ready.
+Routing-history maintenance does not postpone diagnostic admission. The early confirmed-root-cause admission and pre-collapse obligations belong to `incident-workflow`, independently of whether a route has executed or a routing-history row is ready.
 
 <!-- core:end -->
 
