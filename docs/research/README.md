@@ -8,7 +8,7 @@ Source-local reusable evidence, not runtime policy, implementation approval, or 
 2. Check its scope, provenance, source versions, dates, applicability and freshness. A recent preservation review is not a fresh source fetch or independent verification.
 3. Reuse sound evidence for the matching question. Extend the existing topic when the question still matches; do not repeat the whole study by default.
 4. Research only bounded gaps: changed, stale, disputed or missing claims. State what needs checking and preserve uncertainty; a fixed freshness interval is not a substitute for applicability.
-5. Save reusable findings and their source trail durably using [`_template.md`](_template.md). `output/research/` is temporary briefs/drafts/audits, not the only home of reusable conclusions. Cite related features/ADRs and dated supersession; research does not authorize implementation.
+5. Save reusable findings and their source trail durably using [`_template.md`](_template.md). `output/research/` is temporary briefs/drafts/audits, not the only home of reusable conclusions. Cite related features and dated supersession; research does not authorize implementation.
 6. Update this catalog's scope, dates, source identities and applicability after the durable record changes. Some repetition may remain necessary; there is no zero-repetition guarantee.
 
 ## Classification and format
@@ -54,5 +54,5 @@ Use one primary subject domain and a stable topic slug: `docs/research/<domain>/
 - Domain / aliases / tags: `architecture`; aggregate, entity, value object, repository, domain event, immutable transition, unit of work, domain folders, role filenames.
 - Scope: bounded aggregate-oriented repository and invariant evidence, plus explicit separation of source findings from selected naming/layout conventions; sources R1–R12.
 - Dates / versions: prior observations 2026-11-05 recorded in the governing feature L13; mutable Fowler, Cosmic Python, Microsoft and PEP 8 sources; NestJS Context7 example query/revision unknown.
-- Applicability / freshness: design evidence for ADR 0007, accepted on 2026-11-05 (feature L30), not itself operative policy, exhaustive inventory or runtime conformance; recheck changed/disputed sources and new language mappings.
+- Applicability / freshness: design evidence for the architecture decision accepted on 2026-11-05 (feature L30), not itself operative policy, exhaustive inventory or runtime conformance; recheck changed/disputed sources and new language mappings.
 - Prior review scope: accepted Augur 🔮 (Research Analyst) evidence verification L20 and Bastion 🧱 (Backend & Scripts Architect) design resolutions L23; Scribe ✍️ (Docs & Problems Manager) documentary synthesis, subsequently covered by independent documentary semantic acceptance L28 and owner reviews L25; no independent source refetch.
