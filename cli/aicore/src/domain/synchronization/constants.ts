@@ -114,14 +114,14 @@ export const RECONCILE_BODY_HEAD: readonly string[] = [
 /**
  * The blocker body's project-configuration section.
  *
- * It describes the merged `opencode.jsonc` and its QMD index, a file only the
+ * It describes the merged `opencode.jsonc`, a file only the
  * OpenCode profile receives. An editor whose profile omits that file must not be
  * told it was merged, so this section is selected out rather than rewritten.
  */
 export const RECONCILE_BODY_CONFIG: readonly string[] = [
 	"> **Config file (`opencode.jsonc`) — finish the migration.** A core update merges the core's top-level keys into this project's `.opencode/opencode.jsonc`. If this project is still on the OpenCode V1 layout, migrate the file to the V2 layout. The merge keeps this project's own MCP servers alongside the core-registered ones, with a same-named MCP server entry core-wins; every other key is still replaced wholesale.",
 	">",
-	"> **QMD index (`mcp.servers.qmd`).** The merge registers THIS project's own folder name as the QMD index, so no manual edit is needed after a synchronization. To use a different index name, declare that QMD server in this project's own `.opencode/opencode.jsonc`, which overrides the shipped entry; the shipped `opencode.jsonc` is merged core, so a same-named edit there is restored on the next synchronization. Then verify retrieval works. An empty result under this project's own index name may mean this project has never built that index, so populate it with this project's own retrieval tooling before treating the empty result as a synchronization defect. Never edit the core region to change the index.",
+	"> **Destination-owned MCP servers.** Servers omitted from core distribution are not managed by the merge. Existing destination entries remain destination-owned; their configuration and any reconciliation are this project's responsibility.",
 	">",
 ];
 

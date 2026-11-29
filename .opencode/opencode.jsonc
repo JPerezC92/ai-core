@@ -346,7 +346,6 @@
       "memories": {
         "type": "local",
         "command": ["npx", "-y", "@memories.sh/cli@0.7.9", "serve"],
-        "codemode": false,
         "environment": {
           "npm_config_ignore_scripts": "true",
           "MEMORIES_SKIP_POSTINSTALL": "1"
@@ -355,6 +354,7 @@
       "qmd": {
         "type": "local",
         "command": ["npx", "-y", "@tobilu/qmd@2.8.3", "--index", "ai-core", "mcp"],
+        "disabled": true,
         "codemode": false,
         "environment": {
           "npm_config_ignore_scripts": "true"

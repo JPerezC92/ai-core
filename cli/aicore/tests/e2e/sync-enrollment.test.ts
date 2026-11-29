@@ -13,7 +13,7 @@
  */
 
 import { readFile, stat, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { parseJsoncObject, type JsoncObject } from "#domain/synchronization/jsonc.ts";
@@ -140,10 +140,8 @@ describe("enrollment and update", () => {
 			expect(merged[key]).toEqual(source[key]);
 		}
 
-		// The `mcp` key merges by server name: the `qmd` index is retargeted to this
-		// destination's folder name, and the Context7 header resolves the secret
-		// against the destination's own project directory.
-		expect(at(merged, ["mcp", "servers", "qmd", "command"])).toContain(basename(destination));
+		// The Context7 header resolves the secret against the destination's own project directory.
+		expect(at(merged, ["mcp", "servers", "qmd"])).toBeUndefined();
 		expect(at(merged, ["mcp", "servers", "context7", "headers", "CONTEXT7_API_KEY"])).toBe(
 			"{file:../.secrets/context7-api-key}",
 		);
@@ -154,6 +152,7 @@ describe("enrollment and update", () => {
 		expect(servers).toEqual(expect.any(Object));
 		const serverNames = Object.keys(servers as Record<string, unknown>);
 		expect(serverNames).not.toContain("system-one");
+		expect(serverNames).not.toContain("qmd");
 		expect(serverNames).toContain("astgrep");
 		expect(serverNames).toContain("semgrep");
 		expect(at(merged, ["mcp", "servers", "astgrep", "command"])).toEqual([

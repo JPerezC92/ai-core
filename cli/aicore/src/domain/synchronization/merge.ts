@@ -9,7 +9,7 @@
  */
 
 import type { JsoncMapping, JsoncMember, JsoncObject, JsoncValue } from "./jsonc.ts";
-import { parseJsoncObject } from "./jsonc.ts";
+import { jsoncArrayElementSpan, parseJsoncObject } from "./jsonc.ts";
 
 const MEMBER_INDENT = "  ";
 const INDEX_FLAG = "--index";
@@ -72,7 +72,7 @@ export function mergeTopLevel(
 			end: existing.valueEnd,
 			text:
 				member.key === MCP_KEY
-					? retargetMcpValueText(sourceText, member, projectName)
+					? effectiveMcpValueText(sourceText, member, projectName, omitMcpServers)
 					: sourceText.slice(member.valueStart, member.valueEnd),
 		});
 	}
@@ -121,7 +121,19 @@ export function isMerged(
 		) {
 			continue;
 		}
-		const expected = key === MCP_KEY ? retargetMcpValue(value, projectName) : value;
+		const sourceMember = sourceSpans.get(key);
+		const effective =
+			key === MCP_KEY && sourceMember !== undefined
+				? parseJsoncObject(
+						`{"mcp":${effectiveMcpValueText(sourceText, sourceMember, projectName, omitMcpServers)}}`,
+					)
+				: null;
+		const expected =
+			key === MCP_KEY
+				? omitMcpServers.size === 0
+					? retargetMcpValue(value, projectName)
+					: effective?.value[MCP_KEY]
+				: value;
 		if (!jsoncEquals(destination.value[key], expected)) {
 			return false;
 		}
@@ -156,6 +168,12 @@ function mergeMcpServers(
 		}
 		if (existing === undefined) {
 			inserted.push(sourceText.slice(member.memberStart, member.valueStart) + rawValue);
+			continue;
+		}
+		if (
+			omitMcpServers.size > 0 &&
+			jsoncEquals(existing.value, retargetServerValue(member.key, member.value, projectName))
+		) {
 			continue;
 		}
 		edits.push({ start: existing.valueStart, end: existing.valueEnd, text: rawValue });
@@ -287,22 +305,36 @@ function retargetMcpMemberText(
 	omitMcpServers: ReadonlySet<string>,
 ): string {
 	const prefix = sourceText.slice(member.memberStart, member.valueStart);
+	return prefix + effectiveMcpValueText(sourceText, member, projectName, omitMcpServers);
+}
+
+function effectiveMcpValueText(
+	sourceText: string,
+	member: JsoncMember,
+	projectName: string,
+	omitMcpServers: ReadonlySet<string>,
+): string {
 	const valueText = retargetMcpValueText(sourceText, member, projectName);
 	if (omitMcpServers.size === 0) {
-		return prefix + valueText;
+		return valueText;
 	}
-	const parsed = parseJsoncObject(`{"mcp":${valueText}}`);
+	const wrapper = `{"mcp":${valueText}}`;
+	const parsed = parseJsoncObject(wrapper);
 	const mcp = parsed?.value["mcp"];
 	if (parsed === null || !isMapping(mcp) || !isMapping(mcp[SERVERS_KEY])) {
-		return prefix + valueText;
+		return valueText;
 	}
-	const kept: Record<string, JsoncValue> = {};
-	for (const [name, value] of Object.entries(mcp[SERVERS_KEY])) {
-		if (!omitMcpServers.has(name) && value !== undefined) {
-			kept[name] = value;
-		}
+	const mcpMember = parsed.members.find((entry) => entry.key === MCP_KEY);
+	const serverEntry = mcpMember?.members?.members.find((entry) => entry.key === SERVERS_KEY);
+	if (serverEntry?.members === null || serverEntry?.members === undefined) {
+		return valueText;
 	}
-	return prefix + JSON.stringify({ ...mcp, [SERVERS_KEY]: kept }, null, 2);
+	const kept = serverEntry.members.members
+		.filter((entry) => !omitMcpServers.has(entry.key))
+		.map((entry) => wrapper.slice(entry.memberStart, entry.valueEnd));
+	const start = serverEntry.valueStart - '{"mcp":'.length;
+	const end = serverEntry.valueEnd - '{"mcp":'.length;
+	return `${valueText.slice(0, start)}{${kept.join(",")}}${valueText.slice(end)}`;
 }
 
 /**
@@ -332,13 +364,22 @@ function retargetIndexLiteral(serverText: string, serverValue: JsoncValue, proje
 	if (indexName === null || indexName === projectName) {
 		return serverText;
 	}
-	const literal = JSON.stringify(indexName);
-	const replacement = JSON.stringify(projectName);
-	const at = serverText.indexOf(literal);
-	if (at === -1) {
+	const server = parseJsoncObject(serverText);
+	const command = server?.members.find((member) => member.key === "command");
+	if (command === undefined || !Array.isArray(command.value)) {
 		return serverText;
 	}
-	return serverText.slice(0, at) + replacement + serverText.slice(at + literal.length);
+	const position = indexArgumentPosition(command.value);
+	if (position === null) {
+		return serverText;
+	}
+	const span = jsoncArrayElementSpan(serverText.slice(command.valueStart, command.valueEnd), position);
+	if (span === null) {
+		return serverText;
+	}
+	const start = command.valueStart + span.start;
+	const end = command.valueStart + span.end;
+	return serverText.slice(0, start) + JSON.stringify(projectName) + serverText.slice(end);
 }
 
 /** Return one named server member under an `mcp` value, if present. */

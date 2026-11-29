@@ -96,7 +96,7 @@ Every other owner is reached by reading it **before** the named action:
 
 - Authoritative knowledge lives in repository surfaces (`.aicore/core/knowledge/`, skill Troubleshooting, `odd/tasks/`), never only in memory. Ordinary recall is a cache; ODD execution and resumption do not depend on memory availability.
 - Backend selection, scope, storage limitations and retrieval-tool bindings belong in project configuration or project extensions. Treat retrieval services as replaceable, not the sole storage of record; configuration proves neither role exposure nor permission.
-- Use a bounded, task-relevant memory lookup at session start and again before concluding that prior-session context is unavailable. Record only a deliberate, durable fact. Treat a recalled memory as a lead to verify against its cited repository owner, never as evidence on its own.
+- Use a bounded, task-relevant memory lookup when prior-session context, durable preferences, historical decisions or other relevant information could materially affect the task; self-contained work needs no startup lookup. Before concluding that relevant prior context is unavailable, use an applicable supported retrieval route when available and appropriately scoped. Record only a deliberate, durable fact. Treat a recalled memory as a lead to verify against its cited repository owner, never as evidence on its own.
 - Retrieval is discovery only: use typed sub-queries, then read and validate the authoritative file before concluding. An index is a snapshot, so files changed since the last update are absent and a miss is not evidence of absence.
 
 ### Analysis tool bindings
@@ -180,8 +180,8 @@ Running a synchronization is the _entire_ operator action for a destination: run
 
 ### Local tool and index bindings
 
-- The `memories` MCP server (`npx -y @memories.sh/cli@0.7.9 serve`) supplies this project's memory backend; `qmd` (`npx -y @tobilu/qmd@2.8.3`) supplies read-only repository retrieval. The memory database is `~/.config/memories/local.db`, outside Git, with no recorded backup procedure.
-- `qmd` indexes this repository as `ai-core`; the merge-mode server entry in `.opencode/opencode.jsonc` names that index.
+- The `memories` MCP server (`npx -y @memories.sh/cli@0.7.9 serve`) supplies this project's memory backend. The memory database is `~/.config/memories/local.db`, outside Git, with no recorded backup procedure.
+- The optional `qmd` server is disabled in this checkout and omitted from distribution. Its machine-local `ai-core` index is a snapshot; its renamed knowledge path is stale and a query previously failed to load a model. Use native repository search and authoritative reads by default.
 - Project memory scope derives from the checkout's git remote. This repository's SSH alias yields `github.com-personal/JPerezC92/ai-core`, which is not the `github.com` form, so pass `project_id` explicitly whenever a call must be unambiguous.
 - Retrieval collections are `tasks`, `knowledge`, `architecture` and `research`, rooted at `odd/tasks`, `.aicore/core/knowledge`, `.aicore/core/architecture` and `docs/research`.
 - Keep `SEMGREP_SEND_METRICS=off` and `OTEL_SDK_DISABLED=true`. The auto-config scan failed with metrics off; do not enable metrics to make it work, and do not invoke platform findings or supply-chain scanning under this binding.

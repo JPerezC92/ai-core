@@ -27,6 +27,7 @@ import { PlanSynchronizationDocument } from "#application/synchronization/plan-s
 import { PlanEnrollmentChanges } from "#application/synchronization/plan-enrollment-changes.ts";
 import { PrepareSynchronizationExecution } from "#application/synchronization/prepare-synchronization-execution.ts";
 import { CORE_BEGIN, CORE_END, PROJECT_BEGIN, PROJECT_END } from "#domain/synchronization/constants.ts";
+import { isMerged, mergeTopLevel } from "#domain/synchronization/merge.ts";
 import type {
 	BindingsStore,
 	ClearanceStore,
@@ -45,6 +46,71 @@ import {
 	makeEnrollmentRequest,
 	makeRelocatedClearanceLoad,
 } from "#support/synchronization.factory.ts";
+
+describe("omitted MCP servers in merge and comparison", () => {
+	const source = JSON.stringify({
+		mcp: {
+			servers: {
+				qmd: { command: ["qmd", "--index", "source"], disabled: true },
+				hidden: { type: "local" },
+				kept: { type: "local" },
+			},
+		},
+	});
+	const omitted = new Set(["qmd", "hidden"]);
+	const own = { qmd: { command: ["custom"] }, hidden: { command: ["previous"] }, extra: { type: "local" } };
+
+	test.each([
+		["absent mcp", {}],
+		["empty mcp", { mcp: {} }],
+		["empty servers", { mcp: { servers: {} } }],
+		["existing servers", { mcp: { servers: own } }],
+	])("honors omissions for %s and remains idempotent", (_name, destination) => {
+		const result = mergeTopLevel(source, JSON.stringify(destination), "destination", omitted);
+		expect(result).not.toBeNull();
+		const parsed = JSON.parse(result!) as { mcp: { servers: Record<string, unknown> } };
+		expect(parsed.mcp.servers).toEqual(
+			_name === "existing servers" ? { ...own, kept: { type: "local" } } : { kept: { type: "local" } },
+		);
+		expect(isMerged(source, result!, "destination", omitted)).toBe(true);
+		expect(mergeTopLevel(source, result!, "destination", omitted)).toBe(result);
+	});
+
+	test("fallback comparison uses the filtered source rather than requiring omissions", () => {
+		const onlyOmitted = JSON.stringify({ mcp: { servers: { qmd: {}, hidden: {} } } });
+		expect(isMerged(onlyOmitted, JSON.stringify({ mcp: { servers: {} } }), "destination", omitted)).toBe(true);
+		expect(isMerged(source, JSON.stringify({ mcp: {} }), "destination", omitted)).toBe(false);
+	});
+
+	test("omission preserves retained JSONC numeric literals in fallback and comparison", () => {
+		const sourceWithNumber = '{"mcp":{"servers":{"hidden":{},"kept":{"value":1e400}}}}';
+		const result = mergeTopLevel(sourceWithNumber, '{"mcp":{}}', "destination", omitted);
+		expect(result).toContain("1e400");
+		expect(isMerged(sourceWithNumber, result!, "destination", omitted)).toBe(true);
+		expect(isMerged(sourceWithNumber, '{"mcp":{"servers":{"kept":{"value":null}}}}', "destination", omitted)).toBe(
+			false,
+		);
+	});
+
+	test("without omissions the qmd index is retargeted and same-name core wins", () => {
+		const result = mergeTopLevel(source, JSON.stringify({ mcp: { servers: own } }), "destination");
+		expect(JSON.parse(result!).mcp.servers.qmd.command).toEqual(["qmd", "--index", "destination"]);
+		expect(isMerged(source, result!, "destination")).toBe(true);
+	});
+
+	test.each(['"source"', '"\\u0073ource"'])("retargets only the selected JSONC command element %s", (index) => {
+		const input = `{"mcp":{"servers":{"qmd":{"label":"source",/* "source" */"command":["source","--index",${index},"source"]},"other":{"value":"source"}}}}`;
+		const result = mergeTopLevel(input, '{"mcp":{"servers":{}}}', 'dest"name');
+		expect(result).toContain('/* "source" */');
+		expect(result).toContain('"label":"source"');
+		expect(result).toContain('["source","--index","dest\\"name","source"]');
+		expect(isMerged(input, result!, 'dest"name')).toBe(true);
+		expect(mergeTopLevel(input, result!, 'dest"name')).toBe(result);
+		const omittedResult = mergeTopLevel(input, '{"mcp":{}}', "destination", new Set(["qmd"]));
+		expect(omittedResult).not.toContain('"qmd"');
+		expect(isMerged(input, omittedResult!, "destination", new Set(["qmd"]))).toBe(true);
+	});
+});
 
 /** An optional skill directory root, as a clearance expansion names its files. */
 const SKILL_ROOT = ".agents/skills/op-model/";
