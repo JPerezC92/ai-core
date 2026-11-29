@@ -27,7 +27,7 @@ const ROOT_FILE = "AGENTS.md";
 const ROOT_TEXT = "# Destination\n";
 
 /** The section only an editor whose delivery includes the config file receives. */
-const CONFIG_SECTION = /opencode\.jsonc|QMD index/u;
+const CONFIG_SECTION = /opencode\.jsonc|Destination-owned MCP servers/u;
 
 /** Paragraph openings the block shares with every enrolled editor. */
 const SHARED_ANCHORS = [

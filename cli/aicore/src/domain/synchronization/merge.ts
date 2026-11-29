@@ -72,7 +72,7 @@ export function mergeTopLevel(
 			end: existing.valueEnd,
 			text:
 				member.key === MCP_KEY
-					? retargetMcpValueText(sourceText, member, projectName)
+					? effectiveMcpValueText(sourceText, member, projectName, omitMcpServers)
 					: sourceText.slice(member.valueStart, member.valueEnd),
 		});
 	}
@@ -121,7 +121,19 @@ export function isMerged(
 		) {
 			continue;
 		}
-		const expected = key === MCP_KEY ? retargetMcpValue(value, projectName) : value;
+		const sourceMember = sourceSpans.get(key);
+		const effective =
+			key === MCP_KEY && sourceMember !== undefined
+				? parseJsoncObject(
+						`{"mcp":${effectiveMcpValueText(sourceText, sourceMember, projectName, omitMcpServers)}}`,
+					)
+				: null;
+		const expected =
+			key === MCP_KEY
+				? omitMcpServers.size === 0
+					? retargetMcpValue(value, projectName)
+					: effective?.value[MCP_KEY]
+				: value;
 		if (!jsoncEquals(destination.value[key], expected)) {
 			return false;
 		}
@@ -156,6 +168,12 @@ function mergeMcpServers(
 		}
 		if (existing === undefined) {
 			inserted.push(sourceText.slice(member.memberStart, member.valueStart) + rawValue);
+			continue;
+		}
+		if (
+			omitMcpServers.size > 0 &&
+			jsoncEquals(existing.value, retargetServerValue(member.key, member.value, projectName))
+		) {
 			continue;
 		}
 		edits.push({ start: existing.valueStart, end: existing.valueEnd, text: rawValue });
@@ -287,14 +305,23 @@ function retargetMcpMemberText(
 	omitMcpServers: ReadonlySet<string>,
 ): string {
 	const prefix = sourceText.slice(member.memberStart, member.valueStart);
+	return prefix + effectiveMcpValueText(sourceText, member, projectName, omitMcpServers);
+}
+
+function effectiveMcpValueText(
+	sourceText: string,
+	member: JsoncMember,
+	projectName: string,
+	omitMcpServers: ReadonlySet<string>,
+): string {
 	const valueText = retargetMcpValueText(sourceText, member, projectName);
 	if (omitMcpServers.size === 0) {
-		return prefix + valueText;
+		return valueText;
 	}
 	const parsed = parseJsoncObject(`{"mcp":${valueText}}`);
 	const mcp = parsed?.value["mcp"];
 	if (parsed === null || !isMapping(mcp) || !isMapping(mcp[SERVERS_KEY])) {
-		return prefix + valueText;
+		return valueText;
 	}
 	const kept: Record<string, JsoncValue> = {};
 	for (const [name, value] of Object.entries(mcp[SERVERS_KEY])) {
@@ -302,7 +329,7 @@ function retargetMcpMemberText(
 			kept[name] = value;
 		}
 	}
-	return prefix + JSON.stringify({ ...mcp, [SERVERS_KEY]: kept }, null, 2);
+	return JSON.stringify({ ...mcp, [SERVERS_KEY]: kept }, null, 2);
 }
 
 /**
