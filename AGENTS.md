@@ -128,6 +128,8 @@ This project standing-authorizes Herald 📯 (Release Manager) to delete a merge
 
 - Presentation follows `.aicore/core/knowledge/agent-rules.md` → `### Message presentation`. For implementation or tracked-work transitions apply `.aicore/core/knowledge/agent-workflow.md` → `#### Step reporting and transitions`; an ordinary read-only answer does not require that read. Stop only when the user must decide or act and state the exact action required. If authorized scope remains, continue; if it is finished, say `ALL FINISHED` and state the next options — a delivery whose governing record is not yet closed reports the merge-decision status instead; do not select unrelated work to avoid stopping.
 
+Recommend a fresh session at natural work boundaries once accumulated context is no longer useful and material state is preserved. The user decides; this adds no fixed limit, approval gate, artifact or interruption of authorized work. For tracked work, follow `.aicore/core/knowledge/agent-workflow.md` → `### Resume active work`.
+
 ### Conventions
 
 - Roster mention format: `Name Emoji (Role)` on every non-possessive mention; possessives use bare name (`Cipher's report`, `Herald's commit`).
