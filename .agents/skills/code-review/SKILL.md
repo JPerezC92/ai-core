@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 ## Mandatory core
@@ -66,6 +66,12 @@ Check every applicable item and report only what you can evidence. The rubric is
 - Do the tests exercise the rule the requirement names, and would they fail if the rule were broken?
 - Are error paths covered, not only the happy path?
 
+**Coverage**
+
+- Reconcile the changed-path inventory against the evidence actually reviewed, and disclose every path left unreviewed and every material coverage gap.
+- Count a path as covered by the evidence that establishes it — a read of the changed content, a test that exercises it, or an inspected artifact — rather than by a repeat read. Never demand a redundant full-file read where sufficient applicable evidence already establishes coverage.
+- A material unresolved coverage gap cannot support an unqualified `[PASS]`; report the qualified outcome instead.
+
 **Residual risk**
 
 - What could break that no test covers? Name it, do not speculate about it.
@@ -74,7 +80,7 @@ Testing-architecture conformance is owned by `.aicore/core/architecture/testing/
 
 ### Report format — Mode B output
 
-Lead with the verdict, then numbered findings. Each finding carries: the file and location, the governing rule or requirement it violates, the concrete fix, and a severity of `BLOCK` (the delivery is not ready) or `ADVISORY` (worth fixing, does not withhold readiness).
+Lead with the verdict, then numbered findings. Each finding carries: the file and location, the governing rule or requirement it violates, the concrete fix, and a severity of `BLOCK` (the delivery is not ready) or `ADVISORY` (worth fixing, does not withhold readiness). The verdict states the coverage basis: the reviewed candidate and whether any changed path or material gap remains unreviewed.
 
 ```
 [PASS] | [ADVISORY] | [BLOCK] — one-sentence basis
