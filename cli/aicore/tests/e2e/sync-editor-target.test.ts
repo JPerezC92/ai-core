@@ -58,7 +58,7 @@ describe("cursor editor target", () => {
 		expect(agentFiles).toEqual([...REPRESENTATIVE_AGENT_FILES]);
 
 		expect((await stat(join(destination, ".agents", "skills", "git-commit", "SKILL.md"))).isFile()).toBeTruthy();
-		expect((await stat(join(destination, ".aicore", "core", "knowledge", "agents.md"))).isFile()).toBeTruthy();
+		expect((await stat(join(destination, ".aicore", "core", "knowledge", "agent-rules.md"))).isFile()).toBeTruthy();
 
 		await expect(stat(join(destination, ".opencode", "opencode.jsonc"))).rejects.toThrow();
 		await expect(stat(join(destination, "opencode.jsonc"))).rejects.toThrow();
