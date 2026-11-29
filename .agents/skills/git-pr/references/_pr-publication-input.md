@@ -2,7 +2,7 @@
 
 > The single structured input for a pull request. One JSON file per pull request is the only manually maintained publication content; the utility validates it and generates the Markdown description. The canonical body format stays in `.agents/skills/git-pr/references/_pr-evidence-format.md`.
 
-The input is data, not prose. A field never carries preformatted Markdown, and the rendered description is never stored back into the input.
+The input is data, not prose. A field never carries preformatted Markdown, and the rendered description is never stored back into the input. Every authored field is plain text: write a command literally, without backticks or other Markdown, because the renderer emits authored text literally and any Markdown the author adds appears in the published description as escaped characters.
 
 The input is also the whole truth of the body: the utility renders it, checks the generated body against the canonical body format and creates it. It never compares the input with an earlier input, a capture or a published body, and it keeps no history, snapshot or digest of its own.
 
@@ -93,6 +93,8 @@ A deferred finding generates its own debt entry. `debt` therefore holds only fol
 | `basis` | string | One line stating the readiness basis. |
 
 `PASS` requires no unresolved finding, no `PENDING` or `FAILED` item and every non-applicable item to carry its decision. `ADVISORY` requires every unresolved finding to be advisory, to carry its acceptance, and the rendered basis to name the accepting actor and date. `BLOCK` records a blocked local review: it produces no publication body.
+
+**Attribution.** `review.headSha` is the head this publication is prepared against, which is not necessarily the candidate an independent review judged. When those differ, the `basis` opens by naming the candidate the independent review actually judged and the verdict it returned for it, and identifies any later verification of the corrected head as author verification rather than a renewed independent approval. A readiness `PASS` never restates an independent `BLOCK` or `ADVISORY` as a `PASS`, and an independent verdict stays bound to the candidate it judged. A verdict is recorded only when the user requested that review; without one the input carries no verdict and readiness rests on the checked evidence alone.
 
 ## Ownership
 

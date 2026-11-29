@@ -5,14 +5,14 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.5.1
+  version: 1.6.0
 ---
 
 ## Project extensions
 
 ### Knowledge hooks
 
-This project's pre-flight knowledge hooks are the files `.aicore/core/knowledge/agent-rules.md`, `.aicore/core/knowledge/agent-workflow.md`, `knowledge/skill-migration-reference.md`, `knowledge/skills.md`, and `.opencode/agents/vault.md` (Quality Checklist section). `.aicore/core/knowledge/agent-rules.md` and `.aicore/core/knowledge/agent-workflow.md` are shared infrastructure; skip the workflow entry only when it is not present yet. `knowledge/skill-migration-reference.md` and `knowledge/skills.md` are destination-specific hooks and may be absent; the skill degrades gracefully when they are.
+This project's pre-flight knowledge hooks are `.aicore/core/knowledge/agent-rules.md` and `.aicore/core/knowledge/agent-workflow.md`; skip the workflow entry only when it is not present yet, and declare no other hook here. A destination that holds its own skill-migration reference or skills inventory binds it in that destination's project region; this project declares none, and a declared-but-absent hook degrades gracefully.
 
 ### Claude Code migration
 
@@ -38,7 +38,7 @@ Illustrative concrete model IDs used in this project's examples: `anthropic/clau
 
 ### Pre-flight: Autoload guidelines
 
-Load the guidelines below into the working context when they exist in the project. **Missing files degrade gracefully** — see Step 0.5. This skill is self-contained: the essential Quality Checklist is embedded in Step 6, so a project without the reference files can still scaffold valid agents.
+Load the guidelines below into the working context when they exist in the project. **Missing files degrade gracefully** — see Step 0.4. This skill is self-contained: the essential agent-contract checklist is embedded in Step 6, so a project without the reference files can still scaffold valid agents. Read only what the work needs: a file already resident in this runtime is not read again, and `agent-workflow.md` is read only when its authority map or file-size rule applies to the spec being written.
 
 #### Step 0.1 — Identify scenario
 
@@ -51,13 +51,11 @@ Classify the requested operation as exactly one of:
 
 #### Step 0.2 — Read when present (regardless of scenario)
 
-| File                                                                           | Why                                                                                       | If absent                                                    |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| This project's shared-rules reference (see Project extensions)                 | Roster ownership table (per-agent rule boundaries)                                        | Skip; use the roster in this project's docs                  |
-| This project's agent-workflow entry (see Project extensions)                   | Authority map; keep files small; do not copy owner rulebooks                              | Skip; do not invent a competing workflow                     |
-| This project's skill-migration reference (see Project extensions)              | Field deltas, body renames, metadata defaults                                             | Skip; use the embedded rules in this skill                   |
-| This project's skills inventory (see Project extensions)                       | Inventory + uniqueness check + adjacent skill state                                       | Skip; uniqueness checked against the agent directory on disk |
-| The catalog steward agent's Quality Checklist section (see Project extensions) | QC-4 (WHAT + WHEN description) guidance; the agent-contract checks are embedded in Step 6 | Skip; the agent-contract checks are embedded in Step 6       |
+| File                                                           | Why                                                                                  | If absent                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| This project's shared-rules reference (see Project extensions) | Roster ownership table (per-agent rule boundaries); already resident in this runtime | Skip; do not invent competing shared rules                                                  |
+| This project's agent-workflow entry (see Project extensions)   | Authority map; keep files small; do not copy owner rulebooks                         | Skip; do not invent a competing workflow                                                    |
+| A declared destination hook (see Project extensions), if any   | Field deltas, metadata defaults, inventory and uniqueness check                      | Skip; use the embedded rules in this skill and check uniqueness against `.opencode/agents/` |
 
 #### Step 0.3 — Conditionally read
 
@@ -67,21 +65,7 @@ Classify the requested operation as exactly one of:
 | Scenario = `migrate`                     | The Claude Code agent's file                                       | Source of truth for the conversion; inspect its persona-bearing prose for the target runtime's manner H4 |
 | Agent will have specific permission keys | another existing agent as live reference (consulted at write-time) | Permission-key semantics reference                                                                       |
 
-#### Step 0.4 — Acknowledge each loaded file
-
-After loading, the agent MUST emit one line per file:
-
-```
-guidelines loaded:
-- shared-rules reference: loaded | skipped (not present)
-- agent-workflow entry: loaded | skipped (not present)
-- skill-migration reference: loaded | skipped (not present)
-- skills inventory: loaded | skipped (not present)
-- catalog steward Quality Checklist section: loaded | skipped (not present)
-- <conditional file>: loaded | skipped (scenario=<X>, not applicable)
-```
-
-#### Step 0.5 — Missing-file handling (degraded mode)
+#### Step 0.4 — Missing-file handling (degraded mode)
 
 If any Step 0.2 file is absent, proceed in **degraded mode**: rely on the embedded agent-contract checks (Step 6) and the rules in this skill. Note the gap in the post-edit audit section. Do NOT stop and block on a missing reference file — this skill must be usable in any project that ships it.
 
@@ -122,21 +106,20 @@ Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent
      - **A.** Auto-update the description with a recommended addition
      - **B.** Let the user edit manually
      - **C.** Abort agent creation
-6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the eight-H3 and region layout defined in this skill) is authoritative; reference it for full text:
+6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the section set and region layout defined in this skill) is authoritative; reference it for full text:
 
    ```
-   - [ ] File is `.opencode/agents/<name>.md` — a single markdown file, not a folder — QC-1 (adapted)
-   - [ ] Frontmatter `name` matches file basename — QC-2
-   - [ ] Frontmatter `name` is kebab-case — QC-3
-   - [ ] `description` 1-1024 chars, no `<`, `>`; subagent WHAT + WHEN to dispatch; primary behavioral summary, not a skill trigger; all satisfies both capability-based requirements - QC-4 (adapted for agents)
-   - [ ] No `claude-` or `anthropic-` prefix — QC-5
-   - [ ] No unfilled `{...}` placeholders — QC-13
-   - [ ] Total under 5,000 words; body under 500 lines; static blocks >30 lines extracted — QC-14 / QC-27 (adapted)
+   - [ ] File is `.opencode/agents/<name>.md` — a single markdown file, not a folder
+   - [ ] Frontmatter `name` matches file basename and is kebab-case
+   - [ ] `description` 1-1024 chars, no `<`, `>`; subagent WHAT + WHEN to dispatch; primary behavioral summary, not a skill trigger; all satisfies both capability-based requirements
+   - [ ] No `claude-` or `anthropic-` prefix
+   - [ ] No unfilled `{...}` placeholders
+   - [ ] Total under 5,000 words; body under 500 lines; static blocks >30 lines extracted
    - [ ] Contract: frontmatter has `name`, `description`, and explicit `mode` (`primary` | `subagent` | `all`); all passes the relevant checks for both capabilities without expanding permissions or role authority
    - [ ] Contract: frontmatter has repository-metadata `version` in SemVer MAJOR.MINOR.PATCH form (`local-version` only on destination-derived specs)
     - [ ] Contract: technical framing present — H1 inside the core region, no persona reference line, and a governed roster spec's manner carried as a `#### Working manner` H4 at the end of `### Your Role` (no `> **Rule layout:**` marker)
-   - [ ] Contract: if the Rulebook states language-specific rules, it opens with a language-agnostic subsection before the first language section, and no language section suspends the clean-architecture contract (SP-11, SP-12)
-     - [ ] Contract: follow the eight-H3 runtime-spec contract defined in this skill — do not invent a competing layout. Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair immediately after the frontmatter closing `---`. Governed roster specs use all eight H3s in order under `## Mandatory core`: Your Role, Roster Context, Rulebook, Workflow, Tools and References, Output Format, Stop and Report, Hard Rules. Custom non-roster specs omit `### Roster Context` explicitly and keep the other seven in core. Persona-bearing manner lives in the runtime that owns the role — a `#### Working manner` H4 inside `### Your Role`, never a separate profile file or reference line; shared conduct belongs to the root runtime. Optional project markers only for evidenced local configuration, actual local grants, selected bindings, or local history. `### Hard Rules` is the last H3. A command named in the body is a reference form, not a grant; the frontmatter `permission` block is the configured grant.
+   - [ ] Contract: if the Rulebook states language-specific rules, it opens with a language-agnostic subsection before the first language section, and no language section suspends the clean-architecture contract
+     - [ ] Contract: follow the runtime-spec section contract defined in this skill — do not invent a competing layout. Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair immediately after the frontmatter closing `---`. Under `## Mandatory core`, a governed roster spec carries all eight H3s — Your Role, Roster Context, Rulebook, Workflow, Tools and References, Output Format, Stop and Report, Hard Rules — and a custom non-roster spec omits `### Roster Context` explicitly and keeps the other seven; `### Hard Rules` carries that spec's hard prohibitions. The authored order belongs to the spec being written: an existing runtime is never restructured to satisfy a sequence, and no order is imposed on a new one. Persona-bearing manner lives in the runtime that owns the role — a `#### Working manner` H4 inside `### Your Role`, never a separate profile file or reference line; shared conduct belongs to the root runtime. Optional project markers only for evidenced local configuration, actual local grants, selected bindings, or local history. A command named in the body is a reference form, not a grant; the frontmatter `permission` block is the configured grant.
    ```
 
    If any check FAILS, fix safe defects or report to Cipher 🔓 (Lead Orchestrator) before the write step (Step 10). Never invoke the user-facing `question` tool from a delegated run. Mandatory portable requirements, runtime validity, and shared/core agent-contract obligations cannot be waived by a generic override. A legitimate discretionary project-local exception must be explicitly permitted by its owning rule, approved by its authorized owner, and recorded with scope and rationale; it resolves that local choice, never a mandatory-check failure or a conflict with core. If the authority or applicability is unclear, stop and report rather than treating the check as optional.
@@ -257,23 +240,23 @@ This table names which keys gate which tools. It is a reference, not a grant. Ex
 
 ### Examples
 
-Generated agent files follow the region-delimited eight-section contract defined and authored here. Cite that source; do not treat another skill as a competing standard. No `> **Rule layout:**` marker is used.
+Generated agent files follow the region-delimited section contract defined and authored here. Cite that source; do not treat another skill as a competing standard. No `> **Rule layout:**` marker is used.
 
-Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair sits immediately after the frontmatter closing `---`. Technical framing is inside that core: an H1, then `## Mandatory core`. `### Hard Rules` is the last H3. When there is no evidenced local content, omit the project pair and end the core at EOF.
+Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair sits immediately after the frontmatter closing `---`. Technical framing is inside that core: an H1, then `## Mandatory core`. `### Hard Rules` carries that spec's hard prohibitions. When there is no evidenced local content, omit the project pair and end the core at EOF.
 
-A **governed roster spec** uses all eight H3s in order: `Your Role`, `Roster Context`, `Rulebook`, `Workflow`, `Tools and References`, `Output Format`, `Stop and Report`, `Hard Rules`. This is the single-runtime rule: persona-bearing manner lives in the same file that carries the role, as a `#### Working manner` H4 at the end of `### Your Role`, carrying manner and values only — no procedure, no new obligation, no critique of other roles. An H4 is invisible to the eight-H3 order test. Conduct shared by every role belongs in the root runtime, never repeated per specialist. A governed roster spec has no separate profile file and no persona reference line.
+A **governed roster spec** carries all eight H3s: `Your Role`, `Roster Context`, `Rulebook`, `Workflow`, `Tools and References`, `Output Format`, `Stop and Report`, `Hard Rules`. This is the single-runtime rule: persona-bearing manner lives in the same file that carries the role, as a `#### Working manner` H4 at the end of `### Your Role`, carrying manner and values only — no procedure, no new obligation, no critique of other roles. An H4 is invisible to the section-set test. Conduct shared by every role belongs in the root runtime, never repeated per specialist. A governed roster spec has no separate profile file and no persona reference line.
 
 A **custom non-roster agent** omits `### Roster Context` explicitly, and still keeps `Your Role`, `Rulebook`, `Workflow`, `Tools and References`, `Output Format`, `Stop and Report`, and `Hard Rules` inside the core markers.
 
 Reusable review, documentation, and diagnostic rules belong in core. Add `<!-- project:begin -->` … `<!-- project:end -->` only when the spec actually contains evidenced local configuration, actual local grants, selected operational bindings, or local history. A command named in the body is a reference form. The frontmatter `permission` block is the configured grant. Writing a reference command does not authorize installing packages, editing permission config, or running that command.
 
-#### Governed roster spec (primary) — `code-reviewer`
+#### Governed roster spec
 
-Read `references/governed-roster-code-reviewer.md` before rendering a governed roster spec. It is illustrative; validate new specs against the eight-H3 runtime-spec contract and SP-3 rules.
+A governed roster spec is validated against the section contract in Step 6 and the rules above. This skill ships no rendered roster example: the project's own roster specs are the authority for their layout and manner, and a new roster spec is validated against the contract, never against a copied template.
 
 #### Custom and hidden subagent examples
 
-When creating custom or hidden subagents, read this skill's `references/custom-agent-examples.md` before rendering the agent spec. It contains the complete rendered `docs-writer` and `internal-helper` examples; validate new specs against the eight-H3 runtime-spec contract and SP-3 rules above.
+When creating custom or hidden subagents, read this skill's `references/custom-agent-examples.md` before rendering the agent spec. It contains the complete rendered `docs-writer` and `internal-helper` examples; validate new specs against the section contract in Step 6.
 
 ### Migration: Claude Code → OpenCode
 
@@ -304,7 +287,7 @@ Use this when the user has an existing Claude Code agent spec and wants an OpenC
 
 ### Troubleshooting
 
-- **Pre-flight file autoload degraded:** the autoload step (Step 0) is conditional — reference files are loaded when present; if any are absent, proceed in degraded mode using the embedded Quality Checklist (Step 6) and note the gap in the post-edit audit section. Silent skip of a present-but-unread file is FORBIDDEN.
+- **Pre-flight file autoload degraded:** the autoload step (Step 0) is conditional — reference files are loaded when present; if any are absent, proceed in degraded mode using the embedded agent-contract checks (Step 6) and note the gap in the post-edit audit section. Silent skip of a present-but-unread file is FORBIDDEN.
 - **Agent does not show up after creation**: verify the file is at `.opencode/agents/{name}.md` (not `.opencode/agents/{name}/`), frontmatter has `description` and a valid `mode`, the file name matches the `name` convention, and `opencode.json` permissions are not set to `deny`.
 - **Name rejected**: check for uppercase letters, underscores, leading/trailing hyphens, or double hyphens.
 - **Description rejected**: ensure it is between 1 and 1024 characters.
@@ -314,4 +297,4 @@ Use this when the user has an existing Claude Code agent spec and wants an OpenC
 - **`prompt` file not found**: when using `prompt: "{file:./prompts/foo.txt}"`, the path is relative to the directory containing the configuration file (`opencode.json` / `opencode.jsonc`), not the agent file. For a project configuration stored inside the editor's own directory — `.opencode/opencode.jsonc` — that directory is `.opencode/`, not the project root, so a file under `<project>/.opencode/prompts/` is named `{file:./prompts/foo.txt}` and one under `<project>/prompts/` is named `{file:../prompts/foo.txt}`.
 - **Body not being used as system prompt**: if `prompt` is set to an external file, the body markdown is ignored. Remove `prompt` (or set it to empty) to use the body.
 - **Mode missing or ambiguous**: write an explicit `primary`, `subagent`, or `all`; request-implied child-only intent selects `subagent`, not a platform default. Otherwise report the missing decision before writing. Do not reject `hidden` based solely on mode.
-- **Missing core markers or eight-section contract**: the written file must match the eight-H3 runtime-spec contract (Step 6). A markerless body, optional heading layout, or reusable rules parked in a project region fails prevalidation. Fix the shape; do not treat a reference command in the body as permission to change grants.
+- **Missing core markers or section contract**: the written file must match the runtime-spec section contract (Step 6). A markerless body, optional heading layout, or reusable rules parked in a project region fails prevalidation. Fix the shape; do not treat a reference command in the body as permission to change grants.

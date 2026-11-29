@@ -17,6 +17,7 @@ The PR body carries the delivery evidence: `## Summary`, a `## Test plan` of `- 
 - Every required test-plan item is checked with the observed result that verifies it. An unchecked required item means the delivery is **not ready**.
 - Every finding carries its ID, severity, status and evidence. An open `BLOCK` finding means **not ready**.
 - The trailing verdict line (`[PASS] — basis`, `[ADVISORY] — basis`, `[BLOCK] — basis`) states delivery readiness and the evidence it rests on. Its basis names whether an independent review ran. **The line is optional**: a delivery with no requested review is valid and the body ends without a verdict line.
+- **Review attribution.** When the independent review judged a candidate other than the current published head, the basis names that candidate and the verdict returned for it, and identifies later verification of the corrected head as author verification rather than renewed independent approval. Readiness never restates an independent `BLOCK` or `ADVISORY` as a `PASS`.
 - **The absence of a verdict never hides a failure.** A missing verdict is never grounds for readiness, and a failed required check, an applicable guarantee that remains unestablished, an unchecked item, or an open `BLOCK` finding keeps the delivery not ready whether or not a verdict line is present.
 - Verification evidence is attributed truthfully: the executor, the exact command and the observed result. An author's self-review is described as self-review and never as independent verification.
 

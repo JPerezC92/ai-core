@@ -156,7 +156,7 @@ Three message types cover every user-facing status report:
 
 **Ready message** — only when every applicable guarantee is established, zero findings are open, and the only outstanding decision is delivery:
 
-- `Review: <PASS> — 0 open findings` when a review ran, or `Review: none requested — verification is automated plus self-review`
+- `Review: <PASS> — 0 open findings` when a review ran, or `Review: none requested — verification is automated plus self-review`. A review line names the candidate the independent verdict was returned for whenever that candidate differs from the published head, and states that any later correction is author-verified.
 - `Required checks: all verified — naming any guarantee an alternative procedure established`
 - `Blockers: none`
 - `Needs your decision: <merge / publish / stop>`
