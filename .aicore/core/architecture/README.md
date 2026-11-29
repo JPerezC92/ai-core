@@ -36,7 +36,7 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 7. Place the interface code according to the chosen shape and its approved structure; an independent `interfaces/` folder exists only where `C13` authorizes one.
 8. Prevent business and transport responsibilities from mixing.
 9. Validate the dependency boundaries with focused, proportionate checks.
-10. Document any proposed deviation and request approval before changing an architectural convention.
+10. Document any proposed deviation in the project's own documentation and request approval before changing an architectural convention.
 
 `L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped when an existing project already has an approved structure. Classifying a small artifact is a working judgment and requires no record (`C11`).
 
