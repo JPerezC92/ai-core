@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.1.1
+  version: 2.2.0
   domain: git
 ---
 
@@ -20,7 +20,7 @@ metadata:
 - **The user** is the final reviewer of a published pull request and the only person authorized to merge it. No agent performs that review on the user's behalf, and no agent merges a pull request by any mechanism.
 - **An independent review is optional.** When the user requested one, its findings and verdict join the publication input as evidence with their dispositions. When none was requested, the input carries no verdict and the body ends without a verdict line; nothing stands in for it.
 
-**Preparation paths per context.** Every `output/pr-publication.json` and generated-body path in this skill is the single-context default. A delivery that prepares more than one pull request supplies, for each context, its own distinct publication-input and body paths inside one preparation directory; that directory is the context's identity, and the existing exclusive-create behavior never overwrites an occupied path. Paths in the commands below substitute the context's own pair for the default.
+**Preparation paths per delivery.** Every publication-input and generated-body path in this skill belongs to the delivery that prepares it: each delivery — one that prepares a single pull request included — supplies its own pair inside a work-specific preparation directory, and that directory is the delivery's identity. A re-run updates that delivery's own input in place; no delivery reads from or writes into another delivery's preparation files, and the existing exclusive-create behavior never overwrites an occupied body. The paths in the commands below are the delivery's own pair, not a shared default.
 
 **Generated artifacts.** The Markdown body is generated from the publication input by `git-pr`; no agent authors, edits or reuses a body as an input. Every generated body is an exclusive artifact with its own receipt `<body>.receipt.json`, so a later stage generates into a fresh body path and the earlier artifact remains as history.
 
@@ -39,8 +39,8 @@ metadata:
 
 The protocol has two stages over one content command. **Initial creation** publishes the generated creation body. **Evidence publication** then replaces that body once with the generated evidence body. Steps 5 to 9 belong to the evidence-publication stage: `prepare_pr_evidence.ts` and the scanner snapshot are bound to the pull request's number, so before step 3 creates the pull request there is no live number for them to bind to, and this sequence defines no snapshot and no scan of a creation body.
 
-1. The content owner authors the publication input — `output/pr-publication.json` — through `git-pr`, in the shape of `.agents/skills/git-pr/references/_pr-publication-input.md`. No Markdown is authored.
-2. The writer generates the creation body and its receipt: `prepare_pr_review.ts --input output/pr-publication.json --output output/pr-working-body.md`. The command creates the body exclusively, writes `output/pr-working-body.md.receipt.json` beside it and prints the receipt `{"status":"prepared","title":"<title>"}`. This is the one authoritative rejection point for an invalid input.
+1. The content owner authors the delivery's publication input — `<delivery>/pr-publication.json` — through `git-pr`, in the shape of `.agents/skills/git-pr/references/_pr-publication-input.md`. No Markdown is authored.
+2. The writer generates the creation body and its receipt: `prepare_pr_review.ts --input <delivery>/pr-publication.json --output <delivery>/pr-creation-body.md`. The command creates the body exclusively, writes `<delivery>/pr-creation-body.md.receipt.json` beside it and prints the receipt `{"status":"prepared","title":"<title>"}`. This is the one authoritative rejection point for an invalid input.
 3. **Initial creation.** The writer inspects the exact bytes of the generated creation body for attribution. That inspection is the always-on attribution prohibition of `.opencode/agents/herald.md` `#### PR lifecycle`; it is not the step 7 scan, and it is never reported as one. Herald 📯 (Release Manager) then creates the pull request from that creation body and the title recorded in its receipt, and returns the persisted capture. The creation body keeps the canonical creation shape, including the `No review findings yet.` findings placeholder, and carries no evidence-stage result.
 4. Herald 📯 (Release Manager) establishes the immutable head identity — PR number, URL, head OID, base branch and state — from the authenticated live capture of the pull request created at step 3, and pins them for the whole flow.
 5. The writer generates the evidence body into a fresh body path from the current publication input, by the same command as step 2: the writer records the review findings, evidence and verdict in the publication input and generates a fresh body with its own receipt. The creation body and its receipt remain as history.
@@ -57,6 +57,8 @@ The protocol has two stages over one content command. **Initial creation** publi
 - The attribution scan of the evidence body before its publication and the attribution scan of the persisted body after it are both mandatory; neither replaces the other, and a delivery whose evidence body has not passed both is never reported ready. A generated creation body is covered by the always-on attribution prohibition it is inspected under at step 3, not by this scan, because the scanner snapshot is bound to the pull request's number, which creation has not yet produced.
 - The persisted description must equal the intended body bytes exactly. That check confirms GitHub persisted the content of this publication; it is not a comparison against an earlier body.
 - The publication input remains the authoritative content and the generated body is its artifact; GitHub is the publication destination, not a source for reconstructing prose.
+- Each delivery prepares in its own directory and never reads, updates or overwrites another delivery's preparation files; only its own input is updated in place.
+- The readiness statement keeps four things distinct: the independent review's verdict together with the exact candidate it judged, the current published head, author verification of any later correction, and current delivery readiness. A verdict returned for an earlier candidate is reported with that candidate, later verification is reported as author verification, and readiness never restates an independent `BLOCK` or `ADVISORY` as a `PASS`.
 
 ## Stop conditions
 
