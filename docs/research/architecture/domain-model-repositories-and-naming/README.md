@@ -5,8 +5,8 @@
 - Primary domain: `architecture`
 - Topic: `domain-model-repositories-and-naming`
 - Aliases / tags: aggregate, entity, value object, repository, domain event, immutable transition, unit of work, domain folders, role filenames.
-- Researched: 2026-11-05 — prior source inspection recorded by Cipher 🔓 (Lead Orchestrator); evidence verification by Augur 🔮 (Research Analyst), T1, session `ses_e55ba41f9ffeNWGpZfLD3gMW0u`.
-- Reviewed: 2026-11-05 — accepted evidence verification in feature L20 and design resolutions by Bastion 🧱 (Backend & Scripts Architect), session `ses_e55a8d854ffeMSaxrkQcGYXjnw`, L23; independent documentary semantic acceptance recorded in L28, with owner reviews in L25. No source refetch is claimed.
+- Researched: 2026-11-05 — prior source inspection and evidence verification (feature L13/L20).
+- Reviewed: 2026-11-05 — design resolutions in L23 and independent documentary semantic acceptance in L28, with owner reviews in L25. No source refetch is claimed.
 - Source versions / revisions: mutable web documentation; no pinned source revisions established for the November observations.
 - Applicability: aggregate-oriented repository design, invariant ownership, and evidence informing the shared documentation convention accepted on 2026-11-05; not implementation conformance.
 - Freshness / recheck triggers: changed sources, disputed claims, new language mappings, or adoption beyond the stated aggregate-oriented scope.
@@ -17,9 +17,11 @@
 
 What distinguishes a rule-bearing domain model from records, what responsibility belongs to a repository, and what evidence supports a coherent layout and naming proposal? This record preserves already accepted evidence, not new research, operative architecture rules, implementation approval or delivery proof. Aggregate patterns are conditional, not a requirement to introduce aggregates into simple CRUD or pure tooling domains.
 
+The accepted 2026-11-05 design selections below are historical evidence; current requirements are reached through [the architecture entry](../../../../.aicore/core/architecture/README.md).
+
 ## Method and provenance
 
-Scribe ✍️ (Docs & Problems Manager) synthesized the full feature record, especially L13–L16, L20 and L23, and the existing anemic-domain research. No sources were independently fetched for this publication. November source observations are attributed to the prior inspection recorded in L13; L20 identifies the independent evidence verifier. The dispatch supplies the NestJS Context7 example provenance; its exact query/library revision is not preserved in the accepted record. No new quotations, experiments, local inventory, Git commands or code scans were performed. Structural/source scanning is inapplicable to this prose-only preservation assignment.
+The publication synthesizes the feature record, especially L13–L16, L20 and L23, and the existing anemic-domain research. No sources were independently fetched for this publication. November source observations are attributed to the prior inspection in L13; L20 identifies the independent evidence verifier. The NestJS Context7 example's exact query and library revision are not preserved. No new quotations, experiments or local inventory were performed.
 
 ## Sources
 

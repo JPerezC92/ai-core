@@ -2,7 +2,7 @@
 
 > Additive source review dated 2026-10-27. This chapter uses S30–S38 in [sources.md](sources.md). The earlier workflow chapter remains a historical account of v4.2.0 usage prose (S4); this chapter does not retroactively update it or establish full v4.3.1 runtime behavior.
 
-> Forward-reference — 2026-10-28: [chapter 07](07-upstream-local-alignment.md) adds the pinned October 28 upstream/local comparison, historical format transition, unresolved source discrepancies and nonbinding alignment proposal. This chapter's October 27 findings remain unchanged; review/input scope is recorded in [the governing feature](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), L9/L10 and T6.
+> Forward-reference — 2026-10-28: [chapter 07](07-upstream-local-alignment.md) adds the pinned October 28 upstream/local comparison, historical format transition, unresolved source discrepancies and nonbinding alignment proposal. This chapter's October 27 findings remain unchanged; historical review/input scope is recorded in the [retired record](https://github.com/JPerezC92/ai-core/blob/1d7c8919869814016d42fb19635f22aaaa55a6cb/.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), L9/L10 and L17/L18.
 
 ## Scope and evidence boundaries
 

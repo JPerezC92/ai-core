@@ -26,13 +26,13 @@ Excluded: implementation audit, rename plan, code changes, framework selection, 
 
 Intended reuse: design guidance and local-contract comparison. This record is evidence, not runtime policy, implementation approval, or delivery proof; it is not implementation-conformance evidence.
 
+Local paths, rules, inventory and recommendations below describe the 2026-10-28 observation, not current requirements. For current guidance start at [the architecture entry](../../../../.aicore/core/architecture/README.md).
+
 ## Method and provenance
 
 - Unit 1 (anemic model): Augur read Fowler's _Anemic Domain Model_, _Domain Model_, and _Transaction Script_; Martin's _The Clean Architecture_; Microsoft's DDD validation guidance; and the local architecture contract.
 - Unit 2 (use-case naming): Augur read Cockburn's _Writing Effective Use Cases_ extract; Martin's 2011 and 2012 posts; Fowler's _Service Layer_; Evans's DDD Reference; Microsoft CQRS/DDD guidance; MediatR's handler interface; Bogard's vertical-slice article; and the local stack/test guides.
-- Cipher read the local files cited as `L*` and synthesized both units. No code was executed; no git, tests, installs, browser sessions, or memory writes.
-- Saved-research lookup: `docs/research/README.md` has no matching topic; Basic Memory search for `anemic domain model` returned no results. No prior evidence was reused.
-- Structural/source scanners were not used: this is conceptual prose research, not syntax-dependent code exploration or a source-risk audit.
+- The local files cited as `L*` were read and both units synthesized. No code was executed; no prior evidence was reused.
 
 ## Sources
 
@@ -344,4 +344,3 @@ A "no" on 1, 2, 3, or 6 is a naming finding. A "no" on 4 or 5 is a signal to ins
 - Reusable unchanged: the anemic/CA distinction; the behavior-placement table; the naming-shape assessment; the local contract comparison.
 - Recheck before reuse: vendor docs and mutable articles; any change to `architecture/implementation/architecture.md` or the stack guides; any new TypeScript application.
 - Not reusable as policy: the naming recommendation is a proposal, not an existing rule. The local contract fixes only "one named business operation" and `execute()`.
-- Durable publication: this combined record is the selected shape from the brief's proposal; the two-record alternative (`docs/research/architecture/anemic-domain-model/` and `docs/research/architecture/use-case-naming/`) was not created. Catalog entry added in `docs/research/README.md`. Status: durable record created and cataloged in the working tree; no Git commit was performed.
