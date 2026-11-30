@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 3.1.0
+  version: 3.1.1
 ---
 
 <!-- core:begin -->
@@ -121,7 +121,7 @@ Evidence for a feature falls into three classes. **Decisive** — material reque
 **Reproducible** — content a reader can regenerate or re-read from Git, a committed artifact or a gitignored `output/` artifact — is referenced by pointer only. **Attestational** — obligation accounting, verification verdicts and identities, input and candidate identities, literal commands with observed results, and preservation mappings — lives in the durable source that already carries it: the committed diff, the test, a committed artifact, the pull-request body, or the record itself.
 A gitignored `output/` artifact may hold reproducible detail only; it never becomes the sole home of evidence required for future verification or acceptance. Record the provenance in the Log only when no durable source carries it.
 
-There is no separate evidence artifact, directory, index or service. The record's `## Log` carries the decision, the outcome, the verdict and the pointer; the durable source carries the provenance. Never move, summarize, reformat or retype an entry that no available tool can read completely: keep it byte-identical in place, flag it, and state what a complete read requires.
+There is no separate evidence artifact, directory, index or service. The record's `## Log` carries the decision, the outcome, the verdict and the pointer; the durable source carries the provenance. Never move, summarize, reformat or retype an entry that no available tool can read completely: keep it byte-identical in place, flag it, and state what a complete read requires. A truncated response alone does not make the underlying file unreadable; recover required content through available authorized reads.
 
 **Verbatim blocks are a controlled format.** Verbatim content — a user's request, a correction, a quoted example, a command transcript — is a fenced block whose delimiter starts at **column zero** and is **longer than any delimiter run inside it**, placed between Log entries rather than indented inside one. Everything between its delimiters is opaque: headings, Log-entry-shaped lines, comments and fence markers inside it are quoted text, and no record rule reads them. An indented or block-quote-prefixed delimiter is not part of this format, and a record created on or after `2026-11-25` that contains one is rejected, because resolving that ambiguity is exactly the complexity this format removes. Records created earlier keep their historical authoring: their quoted content stays opaque and their bytes are never rewritten.
 
@@ -161,9 +161,11 @@ A closed task record is deleted once it is eligible. Retirement is part of the n
 
 **Never deleted.** A record that does not pass feature validation; a record whose status is not `closed`; a record younger than seven complete calendar days; a record with no recorded closure date or with a closure date that is not a real calendar date; a record whose closure metadata is ambiguous, meaning more than one status line or more than one distinct closure date; a record whose code fence never closes, because its structure cannot be trusted; and a record that cannot be read.
 
-**Running the check.** `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks`, optionally with `--as-of YYYY-MM-DD` for a deterministic report. It is a read-only report: it names every eligible record and the reason each excluded record is excluded, and it deletes nothing.
+**Running the check.** Run `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks` once per applicable closure work unit, unless relevant inputs change, optionally with `--as-of YYYY-MM-DD` for a deterministic report. It is a read-only report: it names every eligible record and the reason each excluded record is excluded, and it deletes nothing.
 
-**Executing the deletion.** The deletion is performed by Herald 📯 (Release Manager) in the authorized Git workflow, and the durable feature files under `odd/features/` are the authoritative specifications, which this rule never touches. The user authorizes the retention policy itself, so a record the check reports as eligible is deleted without a separate per-record approval; a deletion outside this policy is not authorized. Before deleting, confirm that no durable surface depends on a record as the sole home of evidence it requires; a record a durable surface still cites as that evidence is retained and reported, because the retention policy preserves required durable evidence rather than discarding it.
+**Executing the deletion.** The deletion is performed by Herald 📯 (Release Manager) in the authorized Git workflow, and the durable feature files under `odd/features/` are the authoritative specifications, which this rule never touches. The user authorizes the retention policy itself, so an eligible record is deleted without a separate per-record approval once this safeguard is satisfied; a deletion outside this policy is not authorized.
+
+Before deletion, search durable repository surfaces once for references to the eligible records, reuse established closure evidence while its inputs remain unchanged, and have Herald confirm that the committed records are recoverable from Git. Inspect specific dependencies or missing evidence only when identified; do not repeat historical implementation audits. Historical references, approvals and implementation narratives are not automatically current durable dependencies. A durable owner that requires evidence must retain access to it after retirement; Git recoverability does not replace missing current functional requirements or inaccessible required attestations. Retain and report a record for a specific evidenced reason when it is genuinely unreadable, required evidence is inaccessible, or a material dependency remains unresolved, not merely because an earlier assessment was unresolved.
 
 This rule introduces no daemon, scheduler, additional agent, retention database or tracking system: it is one command in the existing skill and the ordinary Git workflow.
 
