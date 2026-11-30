@@ -18,6 +18,7 @@
 - [ ] Apply `.aicore/core/knowledge/agent-workflow.md` `### ODD protocol` before any write (authorize, uncertainty/outcome, classify, artifact-free or bootstrap, authorization gates). Do not restate that protocol here.
 - [ ] Feature scope is expressed through Specs/Tasks, not treated as an exclusive file partition; shared-resource overlap names its canonical owner/dependency and follows serialized-writer coordination.
 - [ ] After creating the governing document or materially replanning, check execution-review presentation, actual authority/prerequisites and any genuine decision against `AGENTS.md` → Conventions → Decision-only stops. Already-authorized settled work has no automatic creation/replan approval pause; routine Log/evidence updates do not restart review, and creating the document remains the sole bootstrap write.
+- [ ] For an authorized tracked task, after required bootstrap and repository preparation, run routine retirement under skill `### Retire a task record`; reuse valid evidence on resumption, defer unrelated cleanup for an already-published PR, and do not repeat it merely at closure.
 
 ## Change
 
