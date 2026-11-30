@@ -1,6 +1,8 @@
 # Context efficiency F5
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-11-29
 > **Owner:** Cipher
 > **Created:** 2026-11-29
 > **Objective:** Reduce redundant permanent instructions while preserving authorized operational boundaries.
@@ -18,7 +20,7 @@
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4, S5 | inline (one coordinated instruction rewrite and self-review) — Cipher | in progress | commit: pending
+- T1 | S1, S2, S3, S4, S5 | inline (one coordinated instruction rewrite and self-review) — Cipher | done | commit: 9174f37d21819b838c19712390d5fbe186efe983
 
 ## Log
 
@@ -29,3 +31,6 @@
 - L5 — 2026-11-29 — User reviewed the two-file diff externally and accepted F5 subject to restoring “Record only a deliberate, durable fact.” in the Memory system section; no other redundant wording is to be restored. User authorizes correction, ODD finalization, commit, push and PR, but no merge, independent review, new audit, benchmark, unrelated suites, destination edits or scope expansion. S2 and T1 carry the correction; other specs and evidence remain applicable because their inputs and behavior are unchanged. Acceptance: inspect the restored exact sentence and memory-write boundaries in `AGENTS.md`; rerun directly affected checks.
 - L6 — Cipher restored the exact sentence in `AGENTS.md` Memory system and inspected it alongside the existing memory-store discipline: deliberate durable facts remain subject to repository ownership and memory-write authorization. Self-review of this correction found no additional changes necessary; prose has no applicable executable RED/GREEN. `pnpm exec biome format AGENTS.md` reported “Checked 1 file” and “No fixes applied”; `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` reported all records ok; both shell wrappers reported no nonzero status. The earlier format and durable-feature checks remain applicable to the unchanged rulebook and durable file. L2 accounting is corrected: the memory-write quality obligation is retained, not retired.
 - L7 — Herald established `c386f9ad9f1eb6febad328276461c7f3b2d5392a` as HEAD, local and remotely observed `origin/main`, created the feature branch and reported only the three F5 paths as nonignored changes. The earlier original-to-candidate comparison is the user-reviewed HEAD diff; the correction restores the omitted original sentence. Independent review was not requested.
+- L8 — Herald committed T1 at `9174f37d21819b838c19712390d5fbe186efe983`, with the two instruction files and this record; its instruction diff matches the user-reviewed comparison plus the restored sentence. Cipher reconciled S1–S5 and the L2/L6 accounting to those committed inputs: normal/adverse walkthroughs and the exact restoration satisfy the recorded outcomes, with no unrelated scope or open finding. The change affects instructions, not proof of future runtime compliance.
+- L9 — Retirement check `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks --as-of 2026-11-29` reported ten candidates; all retain established dispositions because durable-evidence safeguards remain unestablished, as recorded in `odd/tasks/2026-11-29-architecture-documentation-elimination.md` L9. No historical records are deleted. An undated run also reported three additional candidates using a later local clock; the explicit as-of date is the session's current date.
+- L10 — Close: S1–S5 verified for implementation commit `9174f37d21819b838c19712390d5fbe186efe983`; no independent review was requested and no findings remain open. Decisive verification and obligation accounting remain in this record and the committed instruction diff. Closure commit and publication remain separate, and merge is user-only.
