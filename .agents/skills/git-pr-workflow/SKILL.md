@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.2.0
+  version: 2.2.1
   domain: git
 ---
 
@@ -33,11 +33,13 @@ metadata:
 - This skill's utilities run natively on Node.js `>=24.12.0` with one runtime dependency, `zod` (declared in `package.json`), no build step and no bundle; a destination provisions that one package beside the skill and runs the utilities as they stand. No development package is required at run time.
 - The argument contracts, the supplied-file schemas and the exit codes live in `references/_pr-workflow-inputs.md`.
 
-**Runtime dependency.** The skill declares exactly one runtime dependency, `zod` `4.6.7` in `package.json`. Every outside-document decoding step — the local inventory, the scanner snapshot and policy, and the `verify` capture pair — runs through Zod schemas in the infrastructure adapters; the domain and application layers hold typed records and business rules only. A destination provisions that package inside the skill directory (for example by running the package manager against `.agents/skills/git-pr-workflow/`, which creates `node_modules/zod`) and needs nothing else: there is no build step, no bundle and no development package at run time. The isolated-copy test copies `node_modules/zod` into its temporary copy, and asserts that only the declared runtime dependency is present.
+The declared runtime dependency is `zod` `4.6.7`; provision it in this skill's own `node_modules` for standalone use.
 
 ## Sequence
 
 The protocol has two stages over one content command. **Initial creation** publishes the generated creation body. **Evidence publication** then replaces that body once with the generated evidence body. Steps 5 to 9 belong to the evidence-publication stage: `prepare_pr_evidence.ts` and the scanner snapshot are bound to the pull request's number, so before step 3 creates the pull request there is no live number for them to bind to, and this sequence defines no snapshot and no scan of a creation body.
+
+Combine compatible authorized Herald operations and reuse its session and unchanged authenticated scope, immutable-head identity and other evidence as specified in `.aicore/core/knowledge/pull-request-execution.md` → `## Applicability`; retain fresh checks at mutation and acceptance boundaries. The delivery's consolidated path preflight is owned by that file's `## Pre-publication evidence handoff`.
 
 1. The content owner authors the delivery's publication input — `<delivery>/pr-publication.json` — through `git-pr`, in the shape of `.agents/skills/git-pr/references/_pr-publication-input.md`. No Markdown is authored.
 2. The writer generates the creation body and its receipt: `prepare_pr_review.ts --input <delivery>/pr-publication.json --output <delivery>/pr-creation-body.md`. The command creates the body exclusively, writes `<delivery>/pr-creation-body.md.receipt.json` beside it and prints the receipt `{"status":"prepared","title":"<title>"}`. This is the one authoritative rejection point for an invalid input.
@@ -46,7 +48,7 @@ The protocol has two stages over one content command. **Initial creation** publi
 5. The writer generates the evidence body into a fresh body path from the current publication input, by the same command as step 2: the writer records the review findings, evidence and verdict in the publication input and generates a fresh body with its own receipt. The creation body and its receipt remain as history.
 6. Herald 📯 (Release Manager) prepares the immutable review evidence: `prepare_pr_evidence.ts prepare-local --pr <number> --base $BASE --receipt <evidence body>.receipt.json --body <evidence body> --output SNAPSHOT`, where `<number>` is the number pinned at step 4 and the receipt and body are the step 5 pair. `prepare-snapshot` and `snapshot` are the supplied-inventory and supplied-scanner-shape alternatives; reuse `scripts/scan_attribution.ts` through its existing authorized route. The receipt supplies the generated title; this workflow never reads the publication input and never compares the supplied artifacts with an earlier state.
 7. The writer scans the exact bytes it will publish: run the attribution scanner over the prepared snapshot, whose title and body artifacts are the generated title and the generated evidence body. Any attribution match blocks the upload.
-8. Herald 📯 (Release Manager) executes the ONE evidence-publication write against the exact generated evidence-body file, and returns the persisted capture. The initial `gh pr create` at step 3 is a separate creation operation and is not a second publication write.
+8. The evidence owner checks live freshness immediately before publication. Herald 📯 (Release Manager) executes the ONE evidence-publication write against the exact generated evidence-body file, and returns the persisted capture. The initial `gh pr create` at step 3 is a separate creation operation and is not a second publication write. A stale head or body, failed upload or divergent readback blocks acceptance; never blindly overwrite or automatically retry.
 9. The writer verifies persistence: `prepare_pr_evidence.ts verify --baseline BASELINE --current PERSISTED --body <evidence body>`, then scans the actual persisted body for attribution and completes the final live reread. `BASELINE` is the intended capture the writer holds for this publication — the authenticated live observation of the pull request it is publishing against — and `PERSISTED` is the fresh capture Herald 📯 (Release Manager) returns after the write; both are supplied in the same seven-field form. The writer — not the executor — performs these steps. The persisted capture must carry exactly the intended capture's field set and values, and its body must equal the published body bytes.
 
 ## Required properties
