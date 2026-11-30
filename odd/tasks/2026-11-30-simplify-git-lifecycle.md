@@ -1,6 +1,8 @@
 # Simplify Git lifecycle
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-11-30
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-11-30
 > **Objective:** Simplify Git delivery and housekeeping without weakening preservation or publication safeguards.
@@ -20,7 +22,7 @@
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4, S5, S6, S7 | inline (cross-owner safety change; no delegation requested) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S3, S4, S5, S6, S7 | inline (cross-owner safety change; no delegation requested) — Cipher 🔓 (Lead Orchestrator) | done | commit: 6c7020ed76b168b323d13af1da632a22356ae538
 
 ## Log
 
@@ -35,3 +37,5 @@
 - L9 — F1 fixed in `pull-request-execution.md`: retained authorization, PR/repository identity and reachable recorded merge proof before removal; translated preparation to identify both worktrees and remove a verified redundant base occupier without force before switching. Local-cleanup preservation and immediate revalidation, plus branch-tip, protection and deletion safeguards, remain binding. `AGENTS.md` and `git-execution.md` clarify required ODD bootstrap before branch preparation and no repeated preparation fetch on local commits; no other obligation retired. Static walkthrough, Cipher: verified merge + removable base occupier → remove without force, switch and fast-forward; active, unsafe, unique tracked/untracked/ignored content, uncertain identity, failed removal or failed merge proof → preserve and stop. Non-small PR work → bootstrap then preparation then implementation; subsequent ordinary local commits → no preparation fetch. S1/S5 and durable R17/R20 remain satisfied as instruction contracts; no requirement reworded or retired. Self-review is not independent verification; runtime behavior was not tested.
 - L10 — User accepted F1 and authorized the S5 sequencing clarification, ODD finalization, commit, push and PR with publication verification; no additional worktree, permission widening, runtime experiment, independent review or tracked-scope expansion. Herald established `feat/git/simplify-lifecycle` at fetched base `f6d982d0b740718136f3e448dc8dfb6c1e19d3e6`, preserving the existing changed paths. Reuse unaffected evidence; verify the clarification before delivery.
 - L11 — Cipher's static S5 walkthrough of `.aicore/core/knowledge/pull-request-execution.md`: a switch blocked by separately authorized, verified redundant local changes may reconcile those changes before switching; unique work, missing authorization or uncertain redundancy is preserved and blocks the switch. Authentication, immediate revalidation and existing preservation safeguards remain unchanged. This translates the existing reconciliation obligation in sequence only, retires none, and retains durable R20 without rewording. Self-review found no new defect; this is not runtime execution or independent review.
+- L12 — Work unit `6c7020ed76b168b323d13af1da632a22356ae538` carries S1–S7 and all seven authorized paths, per Herald. The user accepted external-review F1's correction; the final S5 clarification was self-reviewed and statically walked through in L11. `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks` reported 0 candidates; no other tracked paths are added. Earlier checks and obligation accounting remain applicable as recorded in L2–L9, subject to the final clarification in L11.
+- L13 — Close: S1–S7 delivered in the work unit, durable requirements retained in `odd/features/simplify-git-workflow.md`, F1 corrected and no open findings identified. Prose-only walkthroughs and self-review establish the stated instruction outcomes, not runtime permission behavior. Closure is pending its own commit; publication and user merge remain separate.
