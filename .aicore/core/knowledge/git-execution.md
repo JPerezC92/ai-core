@@ -14,6 +14,7 @@ Each operation reads the sections this file assigns it, together with the cross-
 - **pushing** — `## Push and tag`, `## Base synchronization`
 - **tagging** — `## Push and tag`, `## Base synchronization`
 - **any stash operation** — `## Stash lifecycle`
+- **local redundant-reference or linked-worktree removal** — `## Local cleanup`
 
 A dispatch covering several operations reads the union of the sections those operations name.
 
@@ -32,7 +33,15 @@ Invoke the `git-commit` skill — it analyzes staged and unstaged changes, detec
 
 ## Branch creation and switching
 
+For authorized work intended for PR delivery, after any required ODD bootstrap and before implementation, establish the repository state, current base and dedicated task branch in one consolidated operation where practical. Prefer the clean, available primary checkout; use another worktree only for a genuine isolation need, after accounting for all local delivery dependencies, including independently distributed skill packages. Do not install dependencies or add approval requirements as a consequence. Preserve unrelated work and exclusions. Fetch to establish the current base for this preparation; do not repeat this preparation or fetch for ordinary local commits. This preparation adds no fetch to ordinary read-only or non-PR work. Reuse the established evidence during local implementation unless relevant state changes or an existing remote-boundary check applies.
+
 When a branch is needed, invoke the `git-branch-name` skill — it suggests a name in `type/scope/description` format. If the skill draft is unavailable and Cipher 🔓 (Lead Orchestrator) supplies a fallback name, require that same format and a commitlint-supported type; otherwise stop and report the naming blocker. Create with `git switch -c <name> "$BASE"` — the creation point is the explicitly verified base ref, not the current checkout — or switch to an existing authorized task branch only after establishing its exact identity, the authority for that creation or switch, and preservation of existing tracked, untracked and ignored work, exclusions and stashes. Verify that `$BASE` resolves to the intended base branch before creating: an incorrect, unresolvable or stale base blocks creation, and a branch inherited from the current checkout is never an acceptable substitute except for the user-confirmed base-branch recovery route in `.opencode/agents/herald.md` → `#### PR lifecycle`. An unsafe or unverified creation or switch blocks staging and committing; never force it or change existing refs to recover.
+
+## Local cleanup
+
+For an explicitly authorized local redundant-reference cleanup, identify the exact target and its tip, prove another retained reference reaches that tip and thus preserves its exact commit history, and verify the target is neither protected nor checked out in any worktree. Recheck the target, retained reference, occupancy and protection immediately before deletion. Use `git branch -d -- <branch>` when Git permits; where a non-ancestor duplicate requires `-D`, select that method from the evidence before attempting deletion, never as a retry. Removing the final reference to non-ancestor commits instead requires separate explicit user authorization and evidence that no required work will be lost. Do not create replacement backup branches or tags. This local route does not prove a PR merge or authorize remote deletion.
+
+For an authorized redundant linked worktree, identify it and the primary checkout, verify it is not primary, active or carrying undelivered work, and inspect tracked, untracked and ignored contents for unique work that needs preservation. Git may remove ignored files even without force: preserve the worktree if any such content needs preservation or its status is uncertain. Confirm applicable branch safeguards and recheck the target and preservation evidence immediately before `git worktree remove <path>`, without force. If any evidence is uncertain or removal fails, preserve it and report the actual blocker; never retry with force. Never use OpenCode's native `worktree_remove` tool. External permission boundaries remain binding.
 
 ## Staging and commit
 

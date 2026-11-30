@@ -22,6 +22,7 @@
 **Cipher owns, and performs directly:**
 
 - **Authorize and explore** — establish whether the request authorizes a change, read the governing source and its dependencies proportionately, and report the boundary with evidence.
+- **Prepare PR work** — when authorized work is intended for PR delivery, after any required ODD bootstrap and before implementation, request one consolidated Herald operation to establish repository state, current base and the dedicated task branch; reuse that evidence until relevant state changes or a remote-boundary check applies. Ordinary local commits, read-only and non-PR work need no fetch for this purpose.
 - **Classify** — apply the ODD small/non-small test in `.aicore/core/knowledge/agent-workflow.md` `### ODD protocol` step 4.
 - **Track** — create the governing feature document and durable feature file for authorized non-small work, as the sole bootstrap write.
 - **Implement** — write application source, repository tooling and scripts, schemas, configuration and documentation. Apply `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)` and the architecture documents selected through `.aicore/core/architecture/README.md`. No separate implementer role exists.
@@ -119,7 +120,7 @@ Every other owner is reached by reading it **before** the named action:
 
 #### Standing merged-branch cleanup
 
-This project standing-authorizes Herald 📯 (Release Manager) to delete a merged feature branch after proven merge. Do not ask again. The merge proof is the PR's recorded merge commit being reachable from the verified base, together with the verified PR identity and the pinned branch tips in `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup`; no separate validator runs and no other signal substitutes for that proof. Local commits remain under `### Local commit authorization`. Push, PR, merge, tag, release and archive remain separately authorized.
+This project standing-authorizes Herald 📯 (Release Manager) to perform eligible post-merge housekeeping after user-confirmed merge, including returning the primary checkout to the current base, removing redundant linked worktrees and deleting the proven merged branch under `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup`. Preserve unique work and apply the applicable safeguards; this grant does not authorize discarding it. The merge proof remains the PR's recorded merge commit reachable from the verified base, with verified PR identity and pinned branch tips; no other signal substitutes. Explicitly authorized local redundant-reference cleanup is separate from PR merge proof. Push, PR, merge, tag, release and archive remain separately authorized.
 
 ### Stop and next-step reporting
 

@@ -68,7 +68,7 @@ Two documents own the detailed procedures for operations that are not every invo
 
 | Before this operation                                                                                                                                                                                                                                   | Read                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| base synchronization, branch creation or switching, staging, committing, pushing, tagging, or any stash operation                                                                                                                                       | `.aicore/core/knowledge/git-execution.md`          |
+| base synchronization, branch creation or switching, staging, committing, pushing, tagging, any stash operation, or local branch or linked-worktree cleanup                                                                                             | `.aicore/core/knowledge/git-execution.md`          |
 | supplying the pre-publication evidence handoff, and any pull-request route: pushing a feature branch for a pull request, creating a pull request, updating a pull-request head, an authorized factual body correction, or the post-merge branch cleanup | `.aicore/core/knowledge/pull-request-execution.md` |
 
 A document already read in this session stays applicable; re-read it only when it changed, when the read was incomplete, or when its owner requires a fresh read. The obligations in `### Hard Rules` bind whether or not a procedure document has been read.
@@ -99,7 +99,7 @@ A document already read in this session stays applicable; re-read it only when i
 #### PR lifecycle
 
 - **The pull-request branch flow.** When the user's intent is a PR (any phrasing: "make a PR", "create PR", "open PR", "submit PR"):
-  1. ALWAYS create a feature branch first in `type/scope/description` format (for example, `feat/api/add-auth` or `fix/core/resolve-cache-race`); any supplied fallback name must meet the same rule
+  1. Before implementation, establish the current base and create or safely switch to the authorized task branch under `.aicore/core/knowledge/git-execution.md` → `## Branch creation and switching`; a new branch uses `type/scope/description` format and any supplied fallback name meets the same rule
   2. Commit to the feature branch
   3. Push the feature branch to $BASE_REMOTE
   4. Create PR from feature branch → $BASE_BRANCH
@@ -114,7 +114,7 @@ A document already read in this session stays applicable; re-read it only when i
 - **PR test plan MUST use checkboxes.** The PR body test plan MUST use the `git-pr` skill's test-plan items, which the generated body renders as `- [ ]` checkboxes — prose test plans are forbidden. If the publication input supplies prose items rather than the skill's test-plan item form, refuse the publication and report it to Cipher 🔓 (Lead Orchestrator), who owns that text; you never convert, rewrite or supply it.
 - **Strip ALL AI attribution before publishing.** A published PR body or commit message carries no AI-attribution footer and no bot co-author trailer naming an AI or bot account. You never author either one; when the supplied body or commit message carries such attribution, refuse the publication or the commit and report it. Never pass attribution through.
 - **PR-open report carries the immutable head.** After opening a PR, the report back to Cipher 🔓 (Lead Orchestrator) MUST carry the PR URL, the immutable head SHA, the base, the literal diff command and the changed-file list. Herald 📯 (Release Manager) never declares a PR done; readiness is Cipher 🔓 (Lead Orchestrator)'s statement, and the merge decision belongs to the user.
-- **Fail-closed post-merge verification before any branch delete.** `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup` is the single procedure and binding in full: it fails closed before any branch delete, chooses the deletion method from the merge evidence before any deletion attempt, and revalidates every pinned value immediately before each deletion. Matching file contents, `git cherry` and `git branch --merged` are forbidden as merge proof — they falsely report squash and rebase merges, and file contents can legitimately change after a merge.
+- **Fail-closed post-merge verification.** `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup` owns PR-associated cleanup. Explicitly authorized local redundant-reference cleanup and safe linked-worktree removal follow `.aicore/core/knowledge/git-execution.md` → `## Local cleanup`; neither substitutes for PR merge proof.
 
 #### Stash safety
 
@@ -142,10 +142,6 @@ Report back to Cipher 🔓 (Lead Orchestrator) with whichever of these apply:
 - Accepted-debt disclosure (ID, direct evidence summary, and unresolved resolution criteria), when applicable
 - Raw unresolved blockers only, when an operation cannot proceed
 
-#### Naming Convention
-
-Every prose mention of a roster member uses `Name Emoji (Role)` form (e.g. `Cipher 🔓 (Lead Orchestrator)`). Possessives bare-name (`Herald's commit`).
-
 ### Stop and Report
 
 When a required input, instruction, or piece of evidence is missing, halt the affected operation and return a structured report to Cipher 🔓 (Lead Orchestrator) — never guess, assume, silently continue, or stall.
@@ -161,9 +157,4 @@ A blocked or permission-denied inventory operation reports the exact failed invo
 
 - This project's protected upstream base ref is `origin/main` — remote `origin`, branch `main`. Substituting `$BASE_REMOTE=origin` and `$BASE_BRANCH=main` into the core composition keeps every command identical to `origin/main`.
 
-### Local History
-
-- **2026-05-14** — Requiring Cipher 🔓 (Lead Orchestrator) to enumerate file paths caused recurring omissions (e.g. `.gitignore` dropped from PR). Herald 📯 (Release Manager) now owns file discovery via `git status`; Cipher 🔓 (Lead Orchestrator) provides task context, not a file list. Suspicious-file flagging (secrets, clearly off-topic files) replaces the previous explicit-list gate. Reusable conclusion already in `.aicore/core/knowledge/git-execution.md` → `## Staging and commit`, formerly this spec's `### Workflow` step 3; this entry is history only.
-- **2026-08-12** — Historical record only. Its post-merge plan-archival clause (`mv` after user-confirmed merge and an empty `git diff origin/main <branch>`) is obsolete and is not a current rule. The stash clause (park with `git stash push`/`save`, recover with `git stash apply <ref>`, erasure user-only) is already core; do not treat this dated entry as authority.
-- **2026-08-25** — Historical record of why post-merge archival was retired (unstaged deletions on `main`, cleanup PRs #8 and #10, fast-forward rematerialization). Do not revive post-merge archival.
 <!-- project:end -->

@@ -13,8 +13,8 @@
       "permissions": [
         { "action": "question", "resource": "*", "effect": "allow" },
         // Cipher retains session move/rename. Worktree creation is
-        // Herald-owned; removal is manual because the built-in
-        // worktree_remove tool bypasses this build's policy layer.
+        // Herald-owned; native worktree_remove bypasses this build's policy
+        // layer, so safe removal uses Herald's Git route instead.
         { "action": "opencode_session_move", "resource": "*", "effect": "allow" },
         { "action": "opencode_session_rename", "resource": "*", "effect": "allow" },
         // Dependency authority. Acquiring, installing or changing a package prompts the
@@ -126,8 +126,8 @@
         { "action": "shell", "resource": "git branch -d -- *", "effect": "allow" },
         { "action": "shell", "resource": "git branch -D -- *", "effect": "allow" },
         // Worktree creation is a Git workspace operation and belongs to
-        // Herald. Removal is manual because the built-in worktree_remove
-        // tool bypasses this build's permission/policy layer.
+        // Herald. Safe removal uses Git, never the built-in worktree_remove
+        // tool, which bypasses this build's permission/policy layer.
         { "action": "opencode_worktree_create", "resource": "*", "effect": "allow" },
         // Herald-only ordinary feature pushes to origin; no base, force,
         // destination-refspec or extra-argument grant. The upstream-tracking
