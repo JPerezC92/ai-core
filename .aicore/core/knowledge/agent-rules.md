@@ -17,7 +17,7 @@
 - **Hypotheses**: cite partial evidence + state what would confirm/refute. Label with `hipótesis:`.
 - **Assumptions**: FORBIDDEN. If evidence is missing, return "no evidence found" — never fill with plausible guesses.
 - Every quantitative claim (counts, sizes, durations) must trace to a cited measurement. Unverified quantitative claims are FAILs.
-- **Capability claims.** A claim about what a tool, command, interface or permission layer can or cannot do is a fact only when it rests on an executed probe or on the exact inspected source and revision. Prefer a runnable probe over inference from documentation, and record the probe identity before the claim drives a design decision. Never present an inferred limitation as an observed one, and never let an unverified capability claim shape a design.
+- **Capability claims.** Applicable official documentation, inspected version-matched source, or existing verified evidence can establish a documented capability; identify the evidence before the claim drives a design decision. Distinguish documented capability from actual local runtime behavior. Do not rediscover documented functionality through live experiments: reserve runtime probes for material uncertainties unresolved by existing evidence, and obtain authorization when a probe would incur significant cost. Never present an inferred limitation as an observed one or let an unverified capability claim shape a design.
 - Checks verify findings against the source document's own rules — never against an expected marker. A review that asserts a correct end-state (an expected marker, an anticipated finding) must cite the governing rule text from that document, read fresh. Un-cited expectations turn a check into confirmation of the checker's assumption (observed 2026-08-30: a "resolved marker present" check verified the marker while the register's own rules required deletion).
 - **Rewrite acceptance accounting.** An instruction rewrite (runtime specs, shared rules, skill or workflow instructions) is accepted only with identified original and candidate inputs and a complete accounting of valid original obligations: each is retained, translated, or retired with a justified, authority-grounded rationale, and superseded wording is never imported as precedent. Missing accounting, unauthorized or unrecognized obligation loss prevents acceptance.
 - **Rewrite source neutrality.** A rewrite candidate names no destination-specific runner or interpreter, dependency pin, or mandated local policy value; destination bindings stay project-owned. Core-owned implementation tooling and clearly labeled reference-architecture examples are permitted when distinguished from destination bindings. Destination-specific leakage prevents acceptance.
@@ -57,8 +57,7 @@ A report delivered to a user or to a delegate is written in the format its assig
 
 - A **finding** is a rule-grounded defect or gap needing disposition. **Severity** is text (`BLOCK` / `ADVISORY`) attached to a finding. An observation that requires no action is an INFO note, not a finding.
 - **Fix first.** For every real finding: if it is in scope, local and reversible, has one correct answer, changes no behavior, API, security, data, dependency, or permission, and is verifiable now — fix it and record the fix without asking. Otherwise stop the affected work and report exact evidence, impact, bounded options, and a recommendation. Never use "ignore" as a disposition; deferred work requires explicit authority. The coordinator documents a user decision but cannot accept the risk itself. Fixing under this rule uses only existing authority, never expands scope, and is the user-authorized disposition for review findings — not a workaround under the User-Authority-Only rule.
-- **An unresolved finding never becomes a clean readiness claim.** A required check that failed, any applicable guarantee that remains unestablished, and any open `BLOCK` finding keep the work not ready until each is fixed or the user decides otherwise. A missing independent reviewer is not such a finding and never by itself withholds readiness.
-- **An independent review is optional.** When one is requested and returns findings, the same disposition rules apply; when none was requested, the absence of a verdict is not a gap to be recorded, and no stand-in verdict document or additional report is created to fill it.
+- Readiness and finding accounting follow `### Delivery readiness and findings`; independent review is optional and its findings follow this disposition rule.
 
 ### Clean architecture (language-agnostic) (HARD RULE)
 
@@ -142,7 +141,7 @@ Three message types cover every user-facing status report:
 
 **Ready message** — only when every applicable guarantee is established, zero findings are open, and the only outstanding decision is delivery:
 
-- `Review: <PASS> — 0 open findings` when a review ran, or `Review: none requested — verification is automated plus self-review`. A review line names the candidate the independent verdict was returned for whenever that candidate differs from the published head, and states that any later correction is author-verified.
+- `Review: <historical verdict> at <reviewed candidate>; current findings: 0 open` when a review ran, or `Review: none requested — verification is automated plus self-review`. Do not represent a historical verdict as the verdict on a later candidate; identify later corrections as author-verified.
 - `Required checks: all verified — naming any guarantee an alternative procedure established`
 - `Blockers: none`
 - `Needs your decision: <merge / publish / stop>`
@@ -170,9 +169,6 @@ Do not show an empty findings table. If findings existed, an optional `Fixed: <N
 | ⚠️    | ADVISORY                 |
 | ❓    | DECISION REQUIRED        |
 
-- Never show an empty findings table; state the absence of findings in prose.
-- Unresolved or pending checks never become a clean readiness claim.
-
 <!-- core:end -->
 
 <!-- project:begin -->
@@ -180,7 +176,7 @@ Do not show an empty findings table. If findings existed, an optional `Fixed: <N
 
 ### Message presentation — System 1 footer
 
-When this turn's assembled context contains a `=== SYSTEM 1 | EXECUTION DIRECTIVES ===` block obtained from the `system-one` MCP server's `evaluate_odd_evidence` tool, every user-facing reply **ends with** exactly one `S1 applied` / `S1 overridden` line after the last required field of the Progress, Findings or blocked, or Completion format in `### Message presentation` (including the ready message and ordinary answers). That line does not replace those formats and must not be dropped because a Completion or Progress body is long.
+When this turn's assembled context contains a non-empty `=== SYSTEM 1 | EXECUTION DIRECTIVES ===` block obtained from the `system-one` MCP server's `evaluate_odd_evidence` tool, every user-facing reply **ends with** exactly one `S1 applied` / `S1 overridden` line after the last required field of the Progress, Findings or blocked, or Completion format in `### Message presentation` (including the ready message and ordinary answers). That line does not replace those formats and must not be dropped because a Completion or Progress body is long.
 
-The line describes how applicable findings were actually handled. An override is only a genuine contradiction, not an ordinary authorized action. Never claim applied if the effect cannot be established. Never emit the line when that block is absent. It is a diagnostic clue, not proof of compliance. The apply duty lives in `AGENTS.md` `### System 1 execution contract`; this heading only stops presentation formats from suppressing the footer.
+The line describes how applicable findings were actually handled. An override is only a genuine contradiction, not an ordinary authorized action. Never claim applied if the effect cannot be established. Never emit the line without a valid non-empty directive block returned for this turn. It is a diagnostic clue, not proof of compliance. The apply duty lives in `AGENTS.md` `### System 1 execution contract`.
 <!-- project:end -->
