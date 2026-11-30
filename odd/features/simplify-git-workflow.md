@@ -22,3 +22,7 @@ AICore's Git and GitHub workflow, reduced to a small set of agent instructions, 
 - [x] R14 — the persisted-body verification is not weakened: the persisted capture must match the intended publication exactly, including its field set.
 - [x] R15 — the publication input has one authoritative validation point before each creation or review update, and invalid input cannot reach publication.
 - [x] R16 — a pull-request merge is never an agent operation: only the user merges, by any mechanism, even under an explicit user instruction, and Herald 📯 (Release Manager)'s executor authority explicitly excludes it.
+- [x] R17 — Authorized PR work prepares its verified base and dedicated branch before implementation, preferring an available clean primary checkout and reserving isolation for genuine need with delivery dependencies accounted for.
+- [x] R18 — Authorized redundant linked worktrees can be removed by Herald without force only after unique work and branch safeguards are accounted for; unsafe or failed removal preserves the worktree.
+- [x] R19 — Authorized local redundant-reference cleanup preserves exact commit history through a retained reference, protects checked-out and protected branches, and never substitutes for PR merge proof; final non-ancestor history requires separate explicit authorization.
+- [x] R20 — After a confirmed merge, eligible standing-authorized housekeeping returns the primary checkout to the current base and cleans up proven redundant worktrees and merged branches without repeating authorization.
