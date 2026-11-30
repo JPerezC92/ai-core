@@ -5,18 +5,18 @@
 - Primary domain / topic: `agent-workflows` / `odd-gentleman-programming`; supporting study in the existing multi-file publication, using the [research template's](../../_template.md) anatomy.
 - Aliases / tags: ODD, feature document, spec-by-reference, work-unit commits, delegation, forecast, local adaptations.
 - Researched: 2026-10-28 by Augur 🔮 (Research Analyst), instance `source1`; documentary synthesis and narrow primary-source refetches on 2026-10-28 by Scribe ✍️ (Docs & Problems Manager), instance `research-author1`.
-- Reviewed: exact current independent source and semantic review outcomes, with their input identities, are recorded in [the governing feature](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), T6/`## Log`. L9/L10's prior documentary `[PASS]` applies only to its four recorded hashes, not this chapter or the changed navigation/source files.
+- Reviewed: historical independent source and semantic review outcomes and input identities are recorded in the [retired feature record](https://github.com/JPerezC92/ai-core/blob/1d7c8919869814016d42fb19635f22aaaa55a6cb/.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), L17/L18. L9/L10's earlier documentary `[PASS]` applies only to its four recorded hashes, not this chapter or the changed navigation/source files.
 - Source versions / revisions: October 22 historical v4.2.0 study (S4); October 27 v4.3.1 target `2dba7784114fff57864519c4c0d067e952a8c98b` (S30–S38); October 28 inspected `main` snapshot `a6e371b502a24a0a0f57e8d75730150416c0d3f3` (S39–S50). Local sources are the inspected working-tree documents, not an asserted committed release (S51).
 - Applicability: source-grounded comparison and a nonbinding alignment proposal. No runtime, template, safety, execution, Git, review-mode or memory-policy change is authorized here.
 - Freshness / recheck triggers: changed upstream routing/docs/skill copies, changed local authority, or a decision to implement a proposal; no exhaustive current-release or compliance claim.
-- Related feature: [`gentle-ai-odd-blueprint-research`](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), S1–S5/S7 and T2/T4/T6. This chapter is a documentary summary, not authority.
+- Related feature: the retired record above, S1–S5/S7 and T2/T4/T6. This chapter is a documentary summary, not authority.
 - Supersession: the dated October 28 comparison supplements [chapter 06](06-feature-document-blueprint.md), not a rewrite of October 22/27 findings or original feature histories. No superseding ecosystem-wide study is evidenced.
 
 ## Question and boundaries
 
 How closely does the actual local ODD contract follow the original Gentleman-Programming repository's feature-document design, and what could be proposed without losing that source or weakening local safeguards?
 
-**Reading rule:** **upstream fact** below means cited source text or history; **local fact** means inspected local authority; **alignment judgment** is this study's interpretation; **proposal** means not approved policy. Research does not execute the proposal. Current local authority remains [the workflow entry](../../../../.aicore/core/knowledge/agent-workflow.md), [root runtime](../../../../AGENTS.md), and [ODD skill](../../../../.agents/skills/odd-workflow/SKILL.md).
+**Reading rule:** **upstream fact** below means cited source text or history; **local fact** means local authority inspected on 2026-10-28, not current behavior; **alignment judgment** is this study's interpretation; **proposal** means not approved policy. Research does not execute the proposal. Current local authority is [the workflow entry](../../../../.aicore/core/knowledge/agent-workflow.md), [root runtime](../../../../AGENTS.md), and [ODD skill](../../../../.agents/skills/odd-workflow/SKILL.md).
 
 ## Method and provenance
 
@@ -66,7 +66,7 @@ Local references below resolve to S51; line numbers describe the inspected candi
 
 ### 3. Explicit local deviations and safeguards
 
-These are **current local facts**, not implementation proposals or claims about upstream origins:
+These were **local observations on 2026-10-28**, not current policy, implementation proposals or claims about upstream origins:
 
 - **No Engram mirror, second tracker or per-request context injection** (`knowledge/agent-workflow.md:43`; skill What I do; checklist Forbidden). Upstream explicitly retains an Engram mirror and two-copy reconciliation (S40:26,34; S42:158). The absence is an explicit local boundary, not forgotten parity work.
 - **Delegation floor and code ownership:** `AGENTS.md:21` requires at least one agent per ticket; its code-author/reviewer separation and the implementation runtime's Role / Current task / Workflow checkpoints remain binding. Upstream instead defaults inline and delegates only when named conditions hold; once a trigger truly fires it is mandatory (S41:24; S42:121–132). This is a real local topology difference, not a source-derived universal minimum.
@@ -124,9 +124,9 @@ The file map does not create missing work-unit/chained-PR skills, select an RDD 
 - Commit API metadata and pinned files do not prove `main` remains at that SHA. Release-page latest identity remains the dated October 27 observation (S30); no newer release census is claimed.
 - No inspected source settles the five discrepancies above. TODO: requires evidence before asserting precedence, installed registry behavior or native review trigger execution.
 - The supplied transcript's release/date and relation to the observed written defaults remain unknown. No retrofit of that narration to October 28 is justified (S38).
-- Local line references identify direct static inspection, not a committed whole-repository identity or empirical conformance. The current candidate's independent source and semantic review results must be recorded at their exact input scope in the governing feature; inherited `[PASS]` marks do not cover it.
+- Local line references identify direct static inspection, not a committed whole-repository identity or empirical conformance. Historical independent review results retain their exact input scope in the retired record; inherited `[PASS]` marks do not cover later edits.
 - Implementation, policy relaxation and delivery remain separate decisions; neither this proposal nor a later documentary review supplies their authorization.
 
 ## Reuse and supersession notes
 
-Use this chapter for the October 28 source/local comparison, the historical reason not to restore old headings, and the bounded alignment proposal. Use chapter 06 for its preserved October 27 blueprint evidence and chapters 01–05 for their October 22 ecosystem study. Recheck only changed/disputed inputs before claiming current behavior; preserve source IDs and review/input identities. Execution progress and final acceptance belong only in [the governing feature](../../../../.aicore/core/odd/tasks/gentle-ai-odd-blueprint-research.md), not this research page.
+Use this chapter for the October 28 source/local comparison, the historical reason not to restore old headings, and the bounded alignment proposal. Use chapter 06 for its preserved October 27 blueprint evidence and chapters 01–05 for their October 22 ecosystem study. Recheck changed or disputed inputs before claiming current behavior; preserve source IDs and review/input identities.
