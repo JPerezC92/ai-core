@@ -131,7 +131,7 @@ Three message types cover every user-facing status report:
 
 1. **Progress** — communicate material results, evidence, changed scope, blockers and next action when useful. Routine step transitions need no report. Never omit a pending check or blocker from the relevant status.
 2. **Findings or blocked** — something unresolved needs adjudication: the findings table below with one unique `Counts:` line. Blockers, checks, and decisions are reported outside the finding counts.
-3. **Completion** — `ALL FINISHED` with delivered scope, verification, deferred items, and next options when the authorized scope is exhausted, or the ready message below when no scope remains open. `ALL FINISHED` is reserved for work whose governing record is closed: when a mandatory closure action is still outstanding, the report names that action and does not claim the work as fully closed.
+3. **Completion** — report delivered scope, verification, deferred items and relevant next options when the authorized scope is exhausted, or use the ready message below when no scope remains open. When a mandatory closure action is still outstanding, name that action and do not claim the work as fully closed.
 
 **Round summary** — one combined message when a review ran or findings exist: first line + the findings table + `Counts:` line + readiness verdict + PR state + concrete next action + `Needs your decision: none | <items>`. Render tables directly, never inside code fences.
 
