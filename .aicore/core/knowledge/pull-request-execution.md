@@ -15,7 +15,7 @@ Each operation reads the sections this file assigns it, together with the cross-
 - **an authorized factual body correction** — `## Authorized factual prose correction`
 - **the post-merge branch cleanup** — `## Post-merge branch cleanup`, plus the sections `.aicore/core/knowledge/git-execution.md` assigns to branch creation and to any stash operation
 
-A dispatch covering several operations reads the union of the sections those operations name.
+A dispatch covering several operations reads the union of the sections those operations name. Consolidate compatible authorized operations and reuse the existing Herald session and unchanged authenticated scope, immutable-head identity and other evidence where appropriate; a procedural step alone does not require another dispatch or collection. Revalidate whenever relevant inputs change and retain every fresh check required at mutation and acceptance boundaries.
 
 ## Pre-publication evidence handoff
 
@@ -23,7 +23,7 @@ Cipher 🔓 (Lead Orchestrator) owns the pull-request content: it authors the pu
 
 - **the authenticated merge-base diff** — `git diff "$BASE"...<head-sha>` — the scope evidence for the publication input;
 - **the scoped commits** — `git log "$BASE"...<head-sha> --oneline` — the commit set the publication input derives from;
-- **the applicable effective-ignore check** — for the exact assigned publication-input path and the assigned generated-body path: confirm the actual path is ignored, including negation rules and whether it is already tracked; merely finding an ignore entry is not proof, and a not-yet-created path is checked prospectively. Not ignored, tracked, denied, failed or inconclusive is reported to Cipher 🔓 (Lead Orchestrator) with the checked path and the observed blocker, for separately authorized remediation by the existing ignore-configuration owner. You never edit `.gitignore` or other ignore configuration; while remediation is blocked, pending or declined, you create neither the publication input, the generated body nor the directory, and never hand off a stale file as ready.
+- **one consolidated effective-ignore preflight** — for every exact assigned publication-input and generated-body path for the delivery, confirm each actual path is ignored, including negation rules and whether it is already tracked; merely finding an ignore entry is not proof, and a not-yet-created path is checked prospectively. Reuse the result while those paths and relevant ignore and tracking conditions remain unchanged; check new or affected paths before writing. Not ignored, tracked, denied, failed or inconclusive is reported to Cipher 🔓 (Lead Orchestrator) with the checked path and the observed blocker, for separately authorized remediation by the existing ignore-configuration owner. You never edit `.gitignore` or other ignore configuration; while remediation is blocked, pending or declined, create neither the publication input, the generated body nor the directory, and never hand off a stale file as ready. Resume only after a fresh successful check.
 
 Report the observed output of each command, not a summary of it. The diff content, the commit subjects and the ignore-check result are the evidence Cipher 🔓 (Lead Orchestrator) analyzes; it never runs a Git or GitHub command to obtain it.
 
