@@ -315,7 +315,8 @@
     // NOTE: the OpenCode TUI must be RESTARTED for these changes to take effect.
   ],
   "compaction": {
-    "auto": true
+    "auto": true,
+    "background": false
   },
   "mcp": {
     "servers": {
