@@ -1,6 +1,8 @@
 # Simplify pull request publication
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-11-30
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-11-30
 > **Objective:** Reduce publication context and coordination overhead without weakening correctness.
@@ -17,7 +19,7 @@
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4 | inline (interdependent instruction rewrite) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S3, S4 | inline (interdependent instruction rewrite) — Cipher 🔓 (Lead Orchestrator) | done | commit: a7c41a01489352ad3216cc26bdb1a193daaec271
 
 ## Log
 
@@ -33,3 +35,4 @@ Material constraints:
 - L5 — Cipher ran `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks/2026-11-30-simplify-pr-publication.md`: exit 0, `ok`; and `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features/pr-publication.md`: exit 0, `ok`, status `achieved`. These validators check anatomy, not publication behavior. Targeted text search found no remaining unconditional `Read scripts/prepare_pr_evidence.ts` instruction in `.agents/skills`. Self-review is not independent review.
 - L6 — 2026-11-30 user reviewed the baseline-to-working-tree diff, accepted the remaining changes and authorized F1: restore the authorized-requester route when Herald is absent, retaining exact-path, prospective, negation, tracking and fail-closed safeguards without granting the skill Git authority; also authorized ODD finalization, commit, push and PR creation. Impact: S2/T1 and its static walkthrough change; S1, S3 and S4 evidence remains applicable. Origin: implementation candidate; escape: author verification. Inspected `.agents/skills/git-pr/SKILL.md` and `.aicore/core/knowledge/pull-request-execution.md`; unrelated utilities and schemas excluded. No identified additional affected edge. Risk: an insufficient fallback could authorize unsafe artifact writes; verify both routes against the common preflight before closure.
 - L7 — F1 fixed in `.agents/skills/git-pr/SKILL.md` step 4. Cipher manually reread that step and the preflight owner: Herald and authorized-requester routes both apply the exact-path, prospective, negation, tracked-path and fail-closed requirements, and the skill retains no Git authority. Normal case: successful unchanged preflight is reusable; adverse cases: tracked, negated-to-unignored, denied, failed or inconclusive paths block until a fresh successful check. This is static self-review, not runtime execution or independent review. The original fallback obligation is retained, correcting L2's incomplete accounting; no additional obligation retired.
+- L8 — Close: S1–S4 and F1 verified by the static walkthroughs at work-unit commit `a7c41a01489352ad3216cc26bdb1a193daaec271`; original and corrected obligations are accounted for in L2 and L7. No independent review was requested; the user reviewed the earlier working-tree diff and accepted it subject to F1. Cipher ran `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks`: exit 0, zero eligible records. No functional durable requirement changed.
