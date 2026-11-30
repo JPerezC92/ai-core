@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 4.1.0
+  version: 4.2.0
   domain: git
 ---
 
@@ -14,7 +14,7 @@ metadata:
 ## Steps
 
 1. Establish scope: the commits on the branch and the complete diff from the merge base with the project's configured base ref (`$BASE`, substituted with the project's actual base) to the current head, sampling the highest-signal files when the change set is large. That diff is the only scope evidence; a whitespace or staging diagnostic never is. An unresolvable or ambiguous configured base stops the draft and is reported as a blocker; never substitute a base of your own choosing. The scope evidence is supplied, never gathered: this skill runs no Git or GitHub command, so the caller passes the authenticated merge-base diff and the scoped commits it received from the Git owner — Herald 📯 (Release Manager), the sole executor of Git and GitHub commands. A supplied scope that names a base other than the configured one, or a diff that is not the complete merge-base diff, stops the draft and is reported as a blocker.
-2. Read `.aicore/core/knowledge/agent-workflow.md` and apply `### ODD protocol` for classification; do not restate that protocol here. Establish authorized intent from the request/assignment, branch/task context, scoped commits and reconciled diff:
+2. Read the bounded applicable section of `.aicore/core/knowledge/agent-workflow.md` — `### ODD protocol`, steps 4 and 5 — and apply it for classification and the artifact-free constraint; do not restate that protocol here. Establish authorized intent from the request/assignment, branch/task context, scoped commits and reconciled diff:
    - **Small work:** use the authorized request/assignment with the scoped commits and diff for intent and current state; require no artificial feature document.
    - **Non-small work:** identify the unique governing ODD feature document at `odd/tasks/<YYYY-MM-DD>-<feature-name>.md` from the task context and reconciled changed files, never merely by filename, date, or status; read its `## Specs`, relevant `## Tasks`, and `## Log` for intent and current state. A missing document or timing evidence is a blocker, not permission to document implementation retroactively.
    - **Explicit legacy migration** may consume its existing legacy input for intent; it is not an alternative workflow for new work and does not waive applicable ODD classification or timing requirements.

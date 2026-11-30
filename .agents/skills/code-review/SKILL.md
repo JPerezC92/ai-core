@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 ## Mandatory core
@@ -34,10 +34,16 @@ An independent review is never a delivery prerequisite. Its absence is not a pen
 
 ### What an independent reviewer must receive — Mode B
 
-- The **exact candidate identity**: commit SHA or immutable head, and the literal diff command or the diff content.
-- The **changed-file list** reconciled against that diff.
+- The **exact candidate identity**: commit SHA or immutable head, and the baseline-to-candidate comparison.
+- The **changed-file list** reconciled against that comparison.
 - The **governing requirements** it is judged against, by reference.
 - The **evidence already produced**: commands, exit codes, observed results. A reviewer analyzes supplied evidence; it does not re-run another agent's execution.
+
+The reviewer receives the comparison itself, or identity-bound evidence it retrieves by a bounded read of a supplied path or artifact. A Git command alone is not that evidence: the reviewer holds no Git authority and cannot resolve one.
+
+A candidate that is not yet a commit is identified by its baseline HEAD, its changed-path inventory, and the content identity of every changed path — the blob identity of each modified and untracked path, and the recorded deletion or rename of each removed or renamed path. That identity pins what was reviewed; it does not make mutable working-tree content immutable. The reviewer judges the pinned identities and reports any path whose content no longer matches its identity.
+
+A child agent's tool results do not cross to its invoker — only the child's final message does. When the evidence a reviewer needs was produced inside such a session, the dispatcher supplies it in the dispatch prompt or through an artifact the reviewer can read. Where the harness supports it, OpenCode exposes the child's raw output through `opencode.session.read({ sessionID, full: true })`, which pages; that is a harness-specific route, not a universal requirement.
 
 A reviewer never executes a Git or GitHub command; Git-derived input comes from Herald 📯 (Release Manager). The reviewer is read-only on source, and it acquires no implementation ownership.
 

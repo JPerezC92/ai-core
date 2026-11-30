@@ -4,7 +4,18 @@ The procedures Herald 📯 (Release Manager) follows for base synchronization, b
 
 ## Applicability
 
-Read this file before base synchronization, branch creation or switching, staging, committing, pushing, tagging, or any stash operation. The obligation to consult this owner binds the agent; no runtime mechanism enforces the read. A file already read in this session stays applicable — re-read it only when it changed, when the read was incomplete, or when its owner requires a fresh read.
+Read the sections of this file that apply before base synchronization, branch creation or switching, staging, committing, pushing, tagging, or any stash operation; read the file in full when that coverage cannot be established confidently, or when retrieving the sections separately would cost more than they save. The obligation to consult this owner binds the agent; no runtime mechanism enforces the read. A file already read in this session stays applicable — re-read it only when it changed, when the read was incomplete, or when its owner requires a fresh read.
+
+Each operation reads the sections this file assigns it, together with the cross-referenced sections and the common prerequisites it depends on:
+
+- **base synchronization** — `## Base synchronization`
+- **branch creation or switching** — `## Branch creation and switching`, `## Base synchronization`
+- **staging or committing** — `## Staging and commit`, `## Commit message`, `## Branch creation and switching`
+- **pushing** — `## Push and tag`, `## Base synchronization`
+- **tagging** — `## Push and tag`, `## Base synchronization`
+- **any stash operation** — `## Stash lifecycle`
+
+A dispatch covering several operations reads the union of the sections those operations name.
 
 ## Base synchronization
 

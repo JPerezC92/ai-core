@@ -4,7 +4,18 @@ The procedures Herald 📯 (Release Manager) follows for the pre-publication evi
 
 ## Applicability
 
-Read this file before supplying the pre-publication evidence handoff, and before any pull-request route: pushing a feature branch for a pull request, creating a pull request, updating a pull-request head, applying an authorized factual body correction, or running the post-merge branch cleanup. The obligation to consult this owner binds the agent; no runtime mechanism enforces the read. A file already read in this session stays applicable — re-read it only when it changed, when the read was incomplete, or when its owner requires a fresh read.
+Read the sections of this file that apply before supplying the pre-publication evidence handoff, and before any pull-request route: pushing a feature branch for a pull request, creating a pull request, updating a pull-request head, applying an authorized factual body correction, or running the post-merge branch cleanup; read the file in full when that coverage cannot be established confidently, or when retrieving the sections separately would cost more than they save. The obligation to consult this owner binds the agent; no runtime mechanism enforces the read. A file already read in this session stays applicable — re-read it only when it changed, when the read was incomplete, or when its owner requires a fresh read.
+
+Each operation reads the sections this file assigns it, together with the cross-referenced sections and the common prerequisites it depends on:
+
+- **supplying the pre-publication evidence handoff** — `## Pre-publication evidence handoff`
+- **pushing a feature branch for a pull request** — `## Pull-request closure precondition`, plus the sections `.aicore/core/knowledge/git-execution.md` assigns to pushing
+- **creating a pull request, or publishing its body** — `## Pull-request closure precondition`, `## Pull-request creation and publication`, `## Pull-request-head handoff and retained checkout`, plus the sections `.aicore/core/knowledge/git-execution.md` assigns to branch creation, to staging or committing, and to pushing
+- **updating a pull-request head** — `## Cipher-authorized update of an open pull-request branch`, `## Pull-request-head handoff and retained checkout`, plus the sections `.aicore/core/knowledge/git-execution.md` assigns to branch creation, to staging or committing, and to pushing
+- **an authorized factual body correction** — `## Authorized factual prose correction`
+- **the post-merge branch cleanup** — `## Post-merge branch cleanup`, plus the sections `.aicore/core/knowledge/git-execution.md` assigns to branch creation and to any stash operation
+
+A dispatch covering several operations reads the union of the sections those operations name.
 
 ## Pre-publication evidence handoff
 
