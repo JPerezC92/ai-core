@@ -1,8 +1,10 @@
 # Incident operational independence
 
-> **Status:** active
+> **Status:** closed
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-01
+> **Closed:** 2026-12-01
+> **Disposition:** completed
 > **Objective:** Make incident operations and distributed-defect contingency reliable without weakening guarantees.
 > **Branch:** feat/incident-workflow/operational-independence
 > **Delivery:** Commit and PR publication authorized; no merge or destination mutation. Roll back together where dependencies require.
@@ -23,7 +25,8 @@ Load and read the `odd-workflow` skill before maintaining this record.
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4, S5, S6, S7, S8 | inline (interdependent shared policy, skill and validator changes) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S3, S4, S5, S6, S7, S8 | inline (interdependent shared policy, skill and validator changes) — Cipher 🔓 (Lead Orchestrator) | done | commit: 77df77401b3c0a15e3b37004151decaf893aa4d0
+- T2 | S3, S4, S6, S8 | inline (bounded user-identified remediation) — Cipher 🔓 (Lead Orchestrator) | done | commit: f660ac13c8e03baf9364d6d99fe445bb1f41c82c
 
 ## Log
 
@@ -45,6 +48,8 @@ Load and read the `odd-workflow` skill before maintaining this record.
 - L16 — 2026-12-01 — User reviewed implementation commit `77df77401b3c0a15e3b37004151decaf893aa4d0`, accepted its architecture and authorized bounded F1–F6 remediation: independent overdue detection, elapsed-time basis safety, retention of every execution, actual fixture admission, source-update distribution, and precise placeholder recognition. Existing S3, S4, S6 and S8 are clarified; focused tests and final checks replace invalidated evidence. The user separately authorizes formatting-only changes to the three L3 files, commits and PR publication, but no merge, repeat retirement, new reviewer, destination mutation or broader audit. Origin: implementation candidate; escape: prior verification; exact introducing edit unknown. Risk: false SLA reporting and lost execution evidence; isolate functional and formatting commits and verify each.
 - L17 — 2026-12-01 — F1/F2/F6: Cipher's focused SLA test against `77df774` plus new assertions exited 1 on overdue with malformed start, unsupported local elapsed percentage and malformed angle-bracket deadline; the corrected rules passed the focused run. F3: the prior `SKILL.md` and affected references retain approvals, evidence and close-out guards; their observed-result retention wording is translated to include every execution and its available details, while reference-only material stays non-executed. F4: the fixture adds diagnostic rows after investigation and preserves `no_match`; direct writes and deletions simulate actions and do not prove authorization. Existing `tests/unit/diagnostic-knowledge.test.ts` covers duplicate problem IDs. F5: the isolated fixture applies changed source bytes at a new revision; pending reconciliation remains destination-owned. No actual destination was touched. `pnpm --dir .agents/skills/incident-workflow exec vitest run` exited 0 (139 tests); `pnpm --dir cli/aicore test:e2e` exited 0 (28 tests); `pnpm verify` exited 0 after the three authorized formatting-only edits; both ODD validators exited 0. Those checks preceded the final skill version and test-description edits and require affected reruns. Earlier failures: an incorrectly scoped default CLI Vitest command found no e2e tests, and one e2e run rejected a malformed fixture revision; the corrected focused distribution test and subsequent full e2e run passed.
 - L18 — 2026-12-01 — Following the final skill version and test-description edits, Cipher reran `pnpm --dir .agents/skills/incident-workflow exec vitest run` (exit 0, 139 tests), `pnpm --dir cli/aicore exec vitest run --config vitest.e2e.config.ts tests/e2e/sync-incident-skill-distribution.test.ts` (exit 0, one test), `pnpm verify` (exit 0: format, lint and typecheck) and `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` (exit 0). The skill version is 5.1.1; incident feature R1–R3 and R5 remain unchanged and are covered by these corrections, the existing duplicate check and author-performed instruction walkthrough; validators and fixture actions do not establish semantic authorization. Closure and PR evidence remain pending.
+- L19 — 2026-12-01 — The user-identified F1–F6 are corrected in `f660ac13c8e03baf9364d6d99fe445bb1f41c82c`; formatting-only baseline fixes are isolated in `71b5c79982574e5eae90db555f168911c894ef8b`. Herald reports the latter changes table padding and delimiter hyphen counts, not content. Cipher self-reviewed the correction and retained execution, attribution, approval and close-out safeguards; no independent verdict exists. Existing fixture and prose limitations remain as stated in L15 and L17.
+- L20 — Close: 2026-12-01 — S1–S8 and F1–F6 are addressed by implementation and remediation commits, with observed checks and limits in L3–L19 and durable requirements in `odd/features/incident-handling.md` and `odd/features/verification-contingency.md`. The earlier formatting failures are superseded by the passing `pnpm verify` in L18. No actual destination was modified; merge remains user-only. PR publication is separately authorized.
 
 ```text
 Distribution must not become an operational dependency.
