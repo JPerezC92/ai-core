@@ -7,7 +7,7 @@ Reusable diagnostic queries and identification packs belong in destination-owned
 
 ## Register interaction
 
-`.aicore/core/knowledge/diagnostics/symptoms.md` catalogs symptom classes; `.aicore/core/knowledge/diagnostics/problems.md` records evidence-backed problem patterns. A problem row retains a durable `case:` pointer and may reference a reusable identification pack with `pack:<destination-relative-pack-path>`. Register rows contain pointers, not SQL statements or result tables. A pack may contain a multi-statement or multi-result correlation. For a later `structural` ticket, follow the pack first and replay it with current-ticket keys under destination-owned execution, as directed by `incident-workflow`.
+`.aicore/core/knowledge/diagnostics/symptoms.md` catalogs symptom classes; `.aicore/core/knowledge/diagnostics/problems.md` records evidence-backed problem patterns. A problem row retains a durable `case:` pointer and may reference a reusable identification pack with `pack:<destination-relative-pack-path>`. Register rows contain pointers, not SQL statements or result tables. A pack may contain a multi-statement or multi-result correlation. For a later `structural` ticket, follow the pack first and evaluate current-ticket evidence; replay with current-ticket keys under destination-owned execution when needed, as directed by `incident-workflow`.
 
 A symptom match does not by itself establish root cause. A new problem record requires confirmed evidence; duplicate patterns enrich or link to the existing record. Applying a fix requires user approval. `incident-workflow` governs formal incident identification, admission and close-out; `.aicore/core/knowledge/diagnostics/problems.md` owns the register model.
 
