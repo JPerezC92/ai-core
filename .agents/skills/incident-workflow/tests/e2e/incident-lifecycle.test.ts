@@ -82,7 +82,7 @@ function stateHeader(options: {
 }
 
 describe("sequential incident lifecycle", () => {
-	it("carries one incident from identification to an authorized collapse", () => {
+	it("carries one incident from identification through admission to simulated collapse", () => {
 		const root = mkdtempSync(join(tmpdir(), "incident-lifecycle-"));
 		temporaryDirectories.push(root);
 		const ticket = join(root, "incidents", "2026-01-01 #42");
@@ -94,18 +94,13 @@ describe("sequential incident lifecycle", () => {
 		writeFileSync(join(ticket, "response-draft.md"), "draft");
 		write(join(ticket, "validations", "evidence.txt"), "retained evidence");
 
-		// The diagnostic registers the destination owns, and the admission this
-		// incident performs once its root cause is confirmed.
-		write(
-			join(root, "incidents", "diagnostics", "symptoms.md"),
-			"| ID | Symptom |\n|---|---|\n| LOCAL:S-01 | local signature |\n",
-		);
+		// The local registers begin empty: identification has no eligible match.
+		write(join(root, "incidents", "diagnostics", "symptoms.md"), "| ID | Symptom |\n|---|---|\n");
 		write(
 			join(root, "incidents", "diagnostics", "problems.md"),
 			[
 				"| ID | Date | Team | Symptom | System | Module | Problem | Discriminators | Exclusions | Evidence | Root cause | Lifecycle | Allow_exact | Status |",
 				"|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
-				"| P-001 | 2026-01-01 | incident | LOCAL:S-01 | billing | ingest | confirmed cause | host=cdn-a | host=cdn-b | case:incidents/2026-01-01 #42/ticket_42.md | cache miss | candidate | no | open |",
 				"",
 			].join("\n"),
 		);
@@ -189,6 +184,24 @@ describe("sequential incident lifecycle", () => {
 		);
 		expect(runValidator([analysis, "--step", "investigate"]).status).toBe(0);
 
+		// Model the separately approved admission after cause confirmation. These
+		// fixture writes do not establish real user authorization or semantic truth.
+		const symptomPath = join(root, "incidents", "diagnostics", "symptoms.md");
+		const problemPath = join(root, "incidents", "diagnostics", "problems.md");
+		const symptom = "| LOCAL:S-01 | local signature |";
+		const problem =
+			"| P-001 | 2026-01-01 | incident | LOCAL:S-01 | billing | ingest | confirmed cause | host=cdn-a | host=cdn-b | case:incidents/2026-01-01 #42/ticket_42.md | cache miss | candidate | no | open |";
+		writeFileSync(symptomPath, `${readFileSync(symptomPath, "utf8")}${symptom}\n`);
+		writeFileSync(problemPath, `${readFileSync(problemPath, "utf8")}${problem}\n`);
+		const durableTicket = join(ticket, "ticket_42.md");
+		writeFileSync(
+			durableTicket,
+			`${readFileSync(durableTicket, "utf8")}\nLater diagnostic admission: LOCAL:S-01, P-001 (candidate).\n`,
+		);
+		expect(readFileSync(symptomPath, "utf8").split(symptom)).toHaveLength(2);
+		expect(readFileSync(problemPath, "utf8").split(problem)).toHaveLength(2);
+		expect(readFileSync(problemPath, "utf8")).toContain("case:incidents/2026-01-01 #42/ticket_42.md");
+
 		// Synthesis with no derivation required, then the header advance.
 		write(
 			join(analysis, "state.md"),
@@ -210,13 +223,14 @@ describe("sequential incident lifecycle", () => {
 		const preClose = runValidator([ticket, "--pre-close", "--repo-root", root]);
 		expect(preClose.status, preClose.stderr).toBe(0);
 
-		// The authorized collapse removes the working set and the draft, and
-		// leaves the durable record and the cited evidence in place.
+		// Simulate collapse; direct fixture deletion does not prove authorization.
 		rmSync(analysis, { recursive: true, force: true });
 		rmSync(join(ticket, "response-draft.md"), { force: true });
 		const closed = runValidator([ticket, "--close-out", "--repo-root", root]);
 		expect(closed.status, closed.stderr).toBe(0);
 		expect(readFileSync(join(ticket, "ticket_42.md"), "utf8")).toContain("identification_verdict: no_match");
+		expect(readFileSync(durableTicket, "utf8")).toContain("Later diagnostic admission: LOCAL:S-01, P-001");
+		expect(readFileSync(problemPath, "utf8")).toContain(problem);
 		expect(readFileSync(join(ticket, "validations", "evidence.txt"), "utf8")).toBe("retained evidence");
 		expect(readFileSync(join(ticket, "screenshots", "response-1", "01_source_entity.png"), "utf8")).toBe("image");
 	});

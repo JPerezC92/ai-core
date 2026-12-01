@@ -163,7 +163,6 @@ type SlaDeadline =
 			readonly kind: "confirmed";
 			readonly basis: TimeBasis;
 			readonly due: number;
-			readonly start?: number;
 	  };
 
 /**
@@ -171,8 +170,8 @@ type SlaDeadline =
  *
  * `absolute` deadlines carry their own offset, so they name one instant
  * everywhere. `local` deadlines name a wall-clock instant, which is compared in
- * wall-clock terms so a daylight-saving transition does not distort the
- * measurement. A window is measurable only when both ends share one basis.
+ * wall-clock terms. Elapsed-time percentage monitoring requires absolute
+ * timestamps because local timestamps cannot establish elapsed duration.
  */
 type TimeBasis = "absolute" | "local";
 
@@ -191,7 +190,7 @@ function readInstant(text: string): { readonly basis: TimeBasis; readonly instan
 /** Read the deadline a header declares, without judging the window it implies. */
 function readSlaDeadline(header: AnalysisHeader): SlaDeadline {
 	const text = header.SLA_due.trim();
-	if (text.includes("<")) return { kind: "unfilled" };
+	if (text === "<evidenced deadline, unavailable, or not_applicable>") return { kind: "unfilled" };
 	if (text === "unavailable") return { kind: "unavailable" };
 	if (text === "not_applicable") return { kind: "not_applicable" };
 	const due = readInstant(text);
@@ -200,15 +199,7 @@ function readSlaDeadline(header: AnalysisHeader): SlaDeadline {
 			kind: "invalid",
 			reason: "deadline must be a timestamp, unavailable, or not_applicable",
 		};
-	const startText = header.SLA_start?.trim();
-	if (startText === undefined || startText === "") {
-		return { kind: "confirmed", basis: due.basis, due: due.instant };
-	}
-	const start = readInstant(startText);
-	if (start === undefined) return { kind: "invalid", reason: "start is invalid" };
-	if (start.basis !== due.basis) return { kind: "invalid", reason: "start and deadline must share one time basis" };
-	if (start.instant >= due.instant) return { kind: "invalid", reason: "start must precede deadline" };
-	return { kind: "confirmed", basis: due.basis, due: due.instant, start: start.instant };
+	return { kind: "confirmed", basis: due.basis, due: due.instant };
 }
 
 /** The current instant expressed in the basis a deadline uses. */
@@ -231,9 +222,14 @@ export function checkSlaClock(header: AnalysisHeader, now: Date): string | undef
 	}
 	const remaining = deadline.due - nowIn(deadline.basis, now);
 	if (remaining <= 0) return "SLA-OVERDUE: confirmed deadline has passed";
-	if (deadline.start === undefined || header.SLA_basis !== "elapsed")
+	const startText = header.SLA_start?.trim();
+	const start = startText ? readInstant(startText) : undefined;
+	if (startText && start === undefined) return "SLA-INVALID: start is invalid";
+	if (start && start.basis !== deadline.basis) return "SLA-INVALID: start and deadline must share one time basis";
+	if (start && start.instant >= deadline.due) return "SLA-INVALID: start must precede deadline";
+	if (start === undefined || deadline.basis !== "absolute" || header.SLA_basis !== "elapsed")
 		return "SLA-UNAVAILABLE: percentage monitoring lacks an authoritative start and supported basis";
-	const window = deadline.due - deadline.start;
+	const window = deadline.due - start.instant;
 	const proportion = remaining / window;
 	if (proportion >= 0.25) return undefined;
 	return `SLA-WARN: ${Math.max(remaining / 3_600_000, 0).toFixed(1)} hours remaining (${(proportion * 100).toFixed(0)}% of window left)`;

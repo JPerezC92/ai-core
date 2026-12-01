@@ -9,7 +9,7 @@ Same-query-reruns: "0/2"
 ---
 
 <!-- Query-budget is used/limit, default 6; exhausted when used equals limit. -->
-<!-- Optional SLA-start: the authoritative window start; SLA-basis: `elapsed` only when the applicable SLA uses elapsed time. Both need the same time basis as SLA-due. Never infer either from Updated. -->
+<!-- Optional SLA-start: the authoritative window start; SLA-basis: `elapsed` only when the applicable SLA uses elapsed time. Elapsed percentage monitoring requires offset-bearing start and deadline timestamps. Never infer either from Updated. -->
 <!-- identification_verdict valid values:
      pending    — set at scaffold; retained while identification is unresolved, including an ambiguous match
      exact      — exactly one active incident P-NNN with allow_exact: yes and every discriminator already evidenced

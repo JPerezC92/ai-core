@@ -29,9 +29,7 @@ describe("SLA clock window", () => {
 		);
 	});
 
-	it("measures a local-time deadline in wall-clock terms across a transition", () => {
-		// The window spans the autumnal transition: 25 elapsed hours read as 24
-		// wall-clock hours, so a 5-hour remainder is 21% of the window.
+	it("does not claim an elapsed percentage from local timestamps", () => {
 		const warnings = new ValidateAnalysis(() => new Date(2026, 10, 1, 7, 0, 0, 0)).execute(
 			makeHeader({
 				SLA_due: "2026-11-01T12:00",
@@ -41,7 +39,23 @@ describe("SLA clock window", () => {
 			makeStepContents(),
 			"/fixture/analysis",
 		).warnings;
-		expect(warnings).toContain("SLA-WARN: 5.0 hours remaining (21% of window left)");
+		expect(warnings).toContain(
+			"SLA-UNAVAILABLE: percentage monitoring lacks an authoritative start and supported basis",
+		);
+	});
+
+	it("reports an overdue deadline even if its start is invalid", () => {
+		for (const start of ["malformed", "2026-01-01T00:00", "2026-01-03T00:00Z"]) {
+			expect(run({ ...active, SLA_due: "2026-01-01T17:00Z", SLA_start: start })).toContain(
+				"SLA-OVERDUE: confirmed deadline has passed",
+			);
+		}
+	});
+
+	it("does not suppress malformed deadlines containing an angle bracket", () => {
+		expect(run({ SLA_due: "bad<deadline" })).toContain(
+			"SLA-INVALID: deadline must be a timestamp, unavailable, or not_applicable",
+		);
 	});
 
 	it("keeps every SLA state out of the violation set", () => {

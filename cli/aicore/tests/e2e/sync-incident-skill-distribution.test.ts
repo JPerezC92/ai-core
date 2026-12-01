@@ -33,6 +33,8 @@ const SOURCE_FILES = [
 	"AGENTS.md",
 	".agents/skills/incident-workflow/SKILL.md",
 	".agents/skills/incident-workflow/references/_consistency-checklist.md",
+	".agents/skills/incident-workflow/references/analysis/state.md",
+	".agents/skills/incident-workflow/scripts/incident_workflow_pkg/domain/rules.ts",
 	".aicore/core/knowledge/diagnostics/diagnostic-guidance.md",
 	".aicore/core/knowledge/agent-workflow.md",
 ] as const;
@@ -42,6 +44,10 @@ const SKILL_FILE = ".agents/skills/incident-workflow/SKILL.md";
 
 /** The raw payload the update delivers byte for byte. */
 const RAW_REFERENCE_FILE = ".agents/skills/incident-workflow/references/_consistency-checklist.md";
+const STATE_TEMPLATE = ".agents/skills/incident-workflow/references/analysis/state.md";
+const VALIDATOR_RULES = ".agents/skills/incident-workflow/scripts/incident_workflow_pkg/domain/rules.ts";
+const OLD_MARKER = "previous fixture revision";
+const NEXT_REVISION = "1111111111111111111111111111111111111111";
 
 /** The shared knowledge file delivered as a core region. */
 const DIAGNOSTIC_GUIDANCE_FILE = ".aicore/core/knowledge/diagnostics/diagnostic-guidance.md";
@@ -94,7 +100,12 @@ async function createSource(root: string): Promise<string> {
 }
 
 /** The arguments one engine command takes over the fixture. */
-function argumentsFor(command: "init" | "apply" | "check", source: string, created: Fixture): string[] {
+function argumentsFor(
+	command: "init" | "apply" | "check",
+	source: string,
+	created: Fixture,
+	revision: string,
+): string[] {
 	return [
 		command,
 		"--source",
@@ -104,7 +115,7 @@ function argumentsFor(command: "init" | "apply" | "check", source: string, creat
 		"--bindings",
 		join(created.destination, ".aicore", "core.yaml"),
 		"--source-revision",
-		REVISION,
+		revision,
 		"--editor",
 		"opencode",
 		...(command === "init" ? ["--bind-cleared"] : []),
@@ -112,8 +123,13 @@ function argumentsFor(command: "init" | "apply" | "check", source: string, creat
 }
 
 /** Run one engine command over the fixture. */
-function run(command: "init" | "apply" | "check", source: string, created: Fixture): Promise<Invocation> {
-	return invoke(argumentsFor(command, source, created), { fixture: created, revision: REVISION });
+function run(
+	command: "init" | "apply" | "check",
+	source: string,
+	created: Fixture,
+	revision = REVISION,
+): Promise<Invocation> {
+	return invoke(argumentsFor(command, source, created, revision), { fixture: created, revision });
 }
 
 /** The bytes between a file's core-region markers, excluding the marker lines. */
@@ -147,8 +163,24 @@ describe("incident skill distribution", () => {
 		fixture = created;
 		const source = await createSource(created.root);
 
+		// Enroll an older source revision, then replace it with the real current
+		// checkout bytes before applying the next revision.
+		for (const relative of [SKILL_FILE, RAW_REFERENCE_FILE, STATE_TEMPLATE, VALIDATOR_RULES]) {
+			const path = join(source, relative);
+			const text = await readFile(path, "utf8");
+			await writeFile(
+				path,
+				relative === SKILL_FILE
+					? text.replace("<!-- core:begin -->", `<!-- core:begin -->\n${OLD_MARKER}`)
+					: `${text}\n${relative.endsWith(".ts") ? "// " : ""}${OLD_MARKER}\n`,
+				"utf8",
+			);
+		}
 		const enrolled = await run("init", source, created);
 		expect(enrolled.status, `init stderr: ${enrolled.stderr}`).toBe(0);
+		for (const relative of [SKILL_FILE, RAW_REFERENCE_FILE, STATE_TEMPLATE, VALIDATOR_RULES]) {
+			await copyFile(join(CHECKOUT, relative), join(source, relative));
+		}
 
 		// The destination owner adds its own project content and its own record.
 		const skillPath = join(created.destination, SKILL_FILE);
@@ -157,7 +189,7 @@ describe("incident skill distribution", () => {
 		await mkdir(dirname(registerPath), { recursive: true });
 		await writeFile(registerPath, DESTINATION_REGISTER_BODY, "utf8");
 
-		const applied = await run("apply", source, created);
+		const applied = await run("apply", source, created, NEXT_REVISION);
 		expect(applied.status, `apply stderr: ${applied.stderr}`).toBe(0);
 
 		// The core region is the source's current core, byte for byte.
@@ -166,6 +198,7 @@ describe("incident skill distribution", () => {
 		expect(coreRegion(deliveredSkill)).toBe(coreRegion(sourceSkill));
 		expect(coreRegion(deliveredSkill)).toContain("Verification contingency");
 		expect(coreRegion(deliveredSkill)).toContain("unavailable");
+		expect(coreRegion(deliveredSkill)).not.toContain(OLD_MARKER);
 
 		// The destination's own project region survives the update.
 		expect(deliveredSkill).toContain(DESTINATION_PROJECT_REGION.trim());
@@ -174,6 +207,11 @@ describe("incident skill distribution", () => {
 		expect(await readFile(join(created.destination, RAW_REFERENCE_FILE), "utf8")).toBe(
 			await readFile(join(source, RAW_REFERENCE_FILE), "utf8"),
 		);
+		for (const relative of [STATE_TEMPLATE, VALIDATOR_RULES]) {
+			const delivered = await readFile(join(created.destination, relative), "utf8");
+			expect(delivered).toBe(await readFile(join(source, relative), "utf8"));
+			expect(delivered).not.toContain(OLD_MARKER);
+		}
 		expect(await readFile(join(created.destination, SHARED_WORKFLOW_FILE), "utf8")).toBe(
 			await readFile(join(source, SHARED_WORKFLOW_FILE), "utf8"),
 		);
@@ -189,13 +227,13 @@ describe("incident skill distribution", () => {
 		// The destination's own reconciliation decision accepts the update: until it
 		// clears its pending list, the destination is not current, and afterwards
 		// the same payload verifies as current.
-		const outstanding = await run("check", source, created);
+		const outstanding = await run("check", source, created, NEXT_REVISION);
 		expect(outstanding.status).toBe(1);
 		expect(outstanding.stderr).toMatch(/pending changes/);
 
 		const bindingsPath = join(created.destination, ".aicore", "core.yaml");
 		await writeFile(bindingsPath, clearPending(await readFile(bindingsPath, "utf8")), "utf8");
-		const current = await run("check", source, created);
+		const current = await run("check", source, created, NEXT_REVISION);
 		expect(current.status, `check stderr: ${current.stderr}`).toBe(0);
 		expect(current.stdout).toMatch(/current/);
 	});
