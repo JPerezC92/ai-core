@@ -20,7 +20,7 @@ Supporting evidence instances may return bounded attributed results against comp
 3. Filter `incidents/diagnostics/problems.md` to `Team: incident` rows whose `Symptom` references the matched identifier and whose `System` + `Module` align with the ticket. Exclude `Lifecycle: resolved` and `Lifecycle: retired` rows.
 4. Evaluate every candidate row's `Discriminators` against the current ticket and disqualify a row when any `Exclusions` condition is present.
 5. If more than one incident `P-NNN` remains eligible, do not choose or return `no_match`. Keep `identification_verdict: pending`, record the candidates and evidence in this artifact, halt before the gate or investigation, and present the ambiguity for adjudication. Resume identification by repeating the matching and discriminator checks against current evidence; do not advance until the ambiguity is resolved.
-6. Only for zero or one eligible match, issue exactly one verdict — `exact`, `structural`, or `no_match` — and write it to `identification_verdict` in `state.md`:
+6. Only for zero or one eligible match, issue exactly one verdict — `exact`, `structural`, or `no_match` — and write it to `identification_verdict` in `state.md`. A resumed or reconstructed working set keeps its recorded verdict unless current evidence contradicts it; a changed verdict is recorded with the evidence that changed it and is never presented as the original one:
    - `exact`: exactly one `active` incident `P-NNN` with `Allow_exact: yes` and every discriminator already evidenced in the ticket.
    - `structural`: exactly one `candidate`, `active`, or `mitigated` incident `P-NNN`.
    - `no_match`: no eligible incident `P-NNN` remains. An empty register is valid and yields `no_match` — never halt.
@@ -52,6 +52,7 @@ Supporting evidence instances may return bounded attributed results against comp
 - ⬜ Every eligible incident `P-NNN` evaluated for discriminators and exclusions
 - ⬜ `identification_verdict` is `exact`, `structural`, or `no_match` (not `pending` when the step closes)
 - ⬜ `exact` and `structural` cite the incident `P-NNN`; `no_match` cites none
+- ⬜ A resumed or reconstructed identification preserves its original verdict, or records the evidence that changed it
 - ⬜ No archive, pattern, KBA/RCA, or knowledge-search result issued the verdict
 - ⬜ Stable inputs and any separately attributed supporting returns accounted for; sole writer and conserved counters confirmed; completed-step validation passes before the header advances
 

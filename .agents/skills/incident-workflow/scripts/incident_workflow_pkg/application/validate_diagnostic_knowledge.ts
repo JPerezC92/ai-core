@@ -60,6 +60,14 @@ export class ValidateDiagnosticKnowledge {
 				violations.push(`KNOWLEDGE-7: local register defines a non-LOCAL symptom id: ${id}`);
 			}
 		}
+		const seenProblemIds = new Set<string>();
+		for (const row of input.localProblemRows ?? []) {
+			if (seenProblemIds.has(row.id)) {
+				violations.push(`KNOWLEDGE-8: local problem register defines an id twice: ${row.id}`);
+				continue;
+			}
+			seenProblemIds.add(row.id);
+		}
 		for (const row of input.localProblemRows ?? []) {
 			const references = parseSymptomReferences(row.symptom);
 			if (references.invalid.length > 0) {
