@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 5.1.1
+  version: 5.1.2
   dependencies: yaml@2.9.1
 ---
 
@@ -148,7 +148,7 @@ This step is not destructive and never gates on file deletion.
 
 #### 7. Close-out (two-stage: readiness gate, then authorized collapse)
 
-Register-admission preparation starts at step 6; the approved mutation must be applied before collapse. When listing close-out actions, always name register admission before collapse. This step only confirms that earlier mutation — it never re-admits. If approval or a permitted mutation capability is missing, halt before collapse. The durable set is the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and every other cited evidence file; unused inbound `downloads/` files are not durable. At close, run this order without skipping or reordering:
+When register admission is applicable under step 6, apply the approved mutation before collapse and include admission in the close-out actions. This step only confirms the earlier mutation — it never re-admits. If applicable admission lacks required approval or a permitted mutation capability, halt before collapse. The durable set is the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and every other cited evidence file; unused inbound `downloads/` files are not durable. At close, run this order without skipping or reordering:
 
 1. Complete posted-response synchronization: the responses section (see **Working-set and record schema**) of the durable ticket record mirrors the latest response **posted by us — our own notes only** — identified from the ticket tool's author evidence and note id; never the draft and never a third-party or requester note. An edit to a selected note updates its matching response block rather than appending a duplicate. Missing authorship is reported, never inferred. When a response was already published before this run, mirror the published note and do not publish another.
 2. Record the executed derivation in the durable ticket record before validation: set the record's `derivation` object (`application`, `group`, `assignee`) to the values actually selected and confirmed for this case, taken from the actual tool response and the accepted synthesis decision — never an intended, planned, or drafted value. When no derivation was executed, leave all three values `null`. A recorded value that contradicts the tool response is corrected to the tool response, which is authoritative over the plan.

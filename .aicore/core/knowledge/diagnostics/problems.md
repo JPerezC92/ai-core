@@ -17,7 +17,7 @@ One row per record; columns exactly `ID | Date | Team | Symptom | System | Modul
 - **Discriminators** — `field=value` signals that must all be evidenced for an `exact` match
 - **Exclusions** — conditions that disqualify a match even when the discriminators align
 - **Evidence** — at least one durable `case:<durable-ticket-path>` pointer (repo-relative ticket-record path); optionally `pack:<destination-relative-pack-path>` for a reusable identification pack — a multi-statement or multi-result correlation stored at the destination's declared path. The shared core never defines the destination directory. Register rows carry pointers only — never SQL statements or result tables.
-- **Root cause** — the actual cause, not the symptom
+- **Root cause** — the evidenced causal mechanism within the responsible team's scope, not merely the symptom. Unknown underlying causes outside that scope do not invalidate the confirmed mechanism.
 - **Lifecycle** — `candidate | active | mitigated | resolved | retired` (see below)
 - **Allow_exact** — `yes | no`; the per-record gate for an `exact` verdict
 - **Status** — `open | closed` (open = still under analysis or awaiting a confirming case; closed = no further action)
