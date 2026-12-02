@@ -1,6 +1,8 @@
 # Minimal governance corrections
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-02
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-02
 > **Objective:** Correct the requested governance instructions without changing executable interfaces or historical facts.
@@ -20,13 +22,13 @@
 
 ## Tasks
 
-- T1 | S1 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T2 | S2 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T3 | S3 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T4 | S4 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T5 | S5 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T6 | S6 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T7 | S7 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T2 | S2 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T3 | S3 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T4 | S4 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T5 | S5 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T6 | S6 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
+- T7 | S7 | inline (interdependent instruction corrections) — Cipher 🔓 (Lead Orchestrator) | done | commit: 9cd5605e5393be2060cca2c1c911c8781dc28e9d
 
 ## Log
 
@@ -38,3 +40,4 @@
 - L6 — On 2026-12-02 the user accepted the six existing documentation files and authorized a minimal `.aicore/core/knowledge/debt.md` clarification under S4, preserving debt resolution requirements and prohibiting changes to the accepted files, executable code, push, PR and merge. The affected debt feature is `odd/features/accepted-debt-register.md` R2/R3; its status and requirements remain unchanged. Recheck S4 and the affected record/feature before closure; earlier unchanged checks remain applicable.
 - L7 — Cipher checked `.aicore/core/knowledge/debt.md` against baseline `482a2a23e5b6e89543e8c66a5aad60b84dcdc7ff`: the existing entry, resolution, cancellation, disclosure and ID obligations remain unchanged; the added sentence clarifies recovery of cited temporary-record evidence. Normal case: a committed revision and path makes evidence recoverable; adverse case: a retired task path alone does not. Both outcomes follow the candidate; no executable RED applies to this prose. No durable feature requirements added, reworded or retired; R2 remains unticked, R3 remains supported.
 - L8 — Cipher ran `pnpm verify`, `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks/2026-12-02-minimal-governance-corrections.md`, and `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features/accepted-debt-register.md`: each exited 0; the feature validator reported partial. Evidence: current documentation candidate; previously recorded unaffected suite results remain applicable.
+- L9 — Close: S1–S7 verified by the recorded checks and manual walkthroughs against implementation commit `9cd5605e5393be2060cca2c1c911c8781dc28e9d`; evidence and obligation accounting remain recoverable in that committed record and diff. The user reported external acceptance of the six earlier documentation files; no independent review verdict or candidate-specific review evidence was supplied. No push, PR or merge is authorized.
