@@ -1,10 +1,13 @@
 # Synced-surface corrections
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-02
+> **Residual risks:** automatic structural detection covers managed agent definitions and managed structural boundaries only; a destination-owned agent definition's retired metadata is cleaned during that destination's own local reconciliation, not by this engine — accepted as a delivery limit by the user on 2026-12-02. Completion therefore carries accepted residual risks rather than a clean completion.
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-02
 > **Objective:** Correct the distributed surface and the synchronization engine so a managed destination can detect and reconcile its own obsolete structure, and no synced surface carries destination-local version metadata.
-> **Branch:** N/A — no Git operation authorized in this work unit
+> **Branch:** feat/core-sync/detect-retired-layout (work unit 63f30a8)
 > **Delivery:** One coherent work unit: engine detection plus pending/blocker/`check` gate, distributed-content corrections, authoring-contract correction and durable-record updates. No agents added, no live destination migrated, no publish, no PR.
 > **Runner:** `pnpm --dir cli/aicore test`, `pnpm --dir cli/aicore test:e2e`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`, `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features`
 
@@ -21,13 +24,13 @@
 
 ## Tasks
 
-- T1 | S1 | inline (engine detection and reconciliation record) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T2 | S2, S3 | inline (one-shot evidence and `check` gate) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T3 | S4 | inline (notice wording) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T4 | S5, S6 | inline (authoring contract and active agent definitions) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T5 | S7 | inline (distributed-surface sweep) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T6 | S8 | inline (durable feature files and this record) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T7 | S1, S2, S3, S4, S5, S8 | inline (suite extension and verification run) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1 | inline (engine detection and reconciliation record) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T2 | S2, S3 | inline (one-shot evidence and `check` gate) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T3 | S4 | inline (notice wording) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T4 | S5, S6 | inline (authoring contract and active agent definitions) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T5 | S7 | inline (distributed-surface sweep) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T6 | S8 | inline (durable feature files and this record) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
+- T7 | S1, S2, S3, S4, S5, S8 | inline (suite extension and verification run) — Cipher 🔓 (Lead Orchestrator) | done | commit: 63f30a8ff45641ae9f81e394fc02c0253c612fa5
 
 ## Log
 
@@ -41,4 +44,4 @@
 - L8 — Final content review, 2026-12-02, superseding L7's conclusion: three documentation defects found in already-authored surfaces and fixed under finding disposition. F1 (drift) — `.opencode/skills/core-sync/SKILL.md` still presented `local-version` as a legitimate destination-owned key that "never resets", contradicted the retirement and documented no `retired layout` failure; corrected in that source-local operator skill. F2 (boundary) — `.aicore/core/knowledge/agent-workflow.md` still named the clearance mechanism and the operator-only `init --bind-cleared` command to a destination; reworded. F3 (boundary) — `.aicore/core/architecture/README.md` still named "clearance rows" and a "newly cleared" source; reworded. No engine behavior changed by these corrections.
 - L9 — Verification after L8: `pnpm format:check` exit 0 (443 files, after `pnpm format` fixed the two edited files); `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm --dir cli/aicore test` 30 files / 243 passed, 1 skipped; `pnpm --dir cli/aicore test:e2e` 19 files / 31 passed (supersedes L6's 30). Added since L6: a multi-file and partial-cleanup resumption case in `cli/aicore/tests/e2e/workflow-retired-layout.test.ts`, and both retired key names outside an agent definition in `cli/aicore/tests/unit/reconciliation-retired-layout.spec.ts`.
 - L10 — Final review accepted, 2026-12-02: the user accepted the reconciliation limits (automatic detection covers managed agent definitions and managed structural boundaries only; destination-owned definitions are cleaned during the destination's own local reconciliation) and required two neutrality checks. Outcome: the blocker's region rule now states the local fact ("shared content that this project does not own") instead of an upstream-project model; the artifact-naming example is project-neutral; the direct-detection case now asserts the destination is clean before the retired structure is introduced. Detail: `constants.ts`, `agent-rules.md`, `tests/e2e/workflow-retired-layout.test.ts`.
-- Blocked: closure requires a committed work unit and the commit references the task rows owe; no Git operation is authorized in this work unit, so every task remains in progress and the record stays active.
+- L11 — Close: delivered work verified against S1–S8 at work unit `63f30a8` on `feat/core-sync/detect-retired-layout` (working tree byte-identical to that commit): retired structure is detected from the destination file, recorded once in `pending`, refused by `check` even after that list is cleared, and not reintroduced after cleanup; the notice is self-contained and the distributed surface names no upstream identity or operator command; the authoring contract and active roster carry no retired field; durable R1, R25 and R12 record the changed contract. Checks at that commit: `pnpm format:check`, `pnpm lint`, `pnpm typecheck` all exit 0; `pnpm --dir cli/aicore test` 30 files / 243 passed, 1 skipped; `pnpm --dir cli/aicore test:e2e` 19 files / 31 passed; both ODD validators exit 0. No independent review was requested; verification is automated checks plus self-review. The accepted scope limit is stated in the header's residual risks.
