@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.2.1
+  version: 2.2.2
   domain: git
 ---
 
@@ -14,7 +14,7 @@ metadata:
 ## Ownership
 
 - The **delivery evidence owner** — the agent that prepared the change — owns every findings record, test-evidence record, test-item status, open-debt entry and the readiness statement in the publication input, and the generated body it produces; it authors and validates them and never delegates that authorship.
-- The **content owner** is that same agent for its own delivery: it owns the title, the summary, the breaking changes and the test-plan item text in that same publication input; a later evidence update never rewrites those authored fields.
+- The **content owner** is that same agent for its own delivery: it owns the title, the summary, the breaking changes and the test-plan item text in that same publication input. It may correct factually inaccurate authored statements in an existing publication using the existing input and generated-body procedure; reverify affected test-plan evidence before publishing updated results. An ordinary evidence update does not rewrite unrelated authored fields.
 - **Herald 📯 (Release Manager)** is the sole Git and GitHub executor: it reads the repository and GitHub state, executes `gh pr create`, executes the single `gh pr edit <number> --body-file <generated body>` publication the evidence owner authorizes, and returns the persisted capture. It never authors, approves, repairs or modifies delivery evidence.
 - **Cipher 🔓 (Lead Orchestrator)** prepares the evidence and the generated body, and executes no Git or GitHub command.
 - **The user** is the final reviewer of a published pull request and the only person authorized to merge it. No agent performs that review on the user's behalf, and no agent merges a pull request by any mechanism.

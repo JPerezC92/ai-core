@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 3.1.1
+  version: 3.1.2
 ---
 
 <!-- core:begin -->
@@ -123,11 +123,11 @@ A gitignored `output/` artifact may hold reproducible detail only; it never beco
 
 There is no separate evidence artifact, directory, index or service. The record's `## Log` carries the decision, the outcome, the verdict and the pointer; the durable source carries the provenance. Never move, summarize, reformat or retype an entry that no available tool can read completely: keep it byte-identical in place, flag it, and state what a complete read requires. A truncated response alone does not make the underlying file unreadable; recover required content through available authorized reads.
 
-**Verbatim blocks are a controlled format.** Verbatim content — a user's request, a correction, a quoted example, a command transcript — is a fenced block whose delimiter starts at **column zero** and is **longer than any delimiter run inside it**, placed between Log entries rather than indented inside one. Everything between its delimiters is opaque: headings, Log-entry-shaped lines, comments and fence markers inside it are quoted text, and no record rule reads them. An indented or block-quote-prefixed delimiter is not part of this format, and a record created on or after `2026-11-25` that contains one is rejected, because resolving that ambiguity is exactly the complexity this format removes. Records created earlier keep their historical authoring: their quoted content stays opaque and their bytes are never rewritten.
+**Verbatim blocks are a controlled format.** Verbatim content — a user's request, a correction, a quoted example, a command transcript — is a fenced block whose delimiter starts at **column zero** and is **longer than any delimiter run inside it**, placed between Log entries rather than indented inside one. Everything between its delimiters is opaque: headings, Log-entry-shaped lines, comments and fence markers inside it are quoted text, and no record rule reads them. An indented or block-quote-prefixed delimiter is not part of this format, and a record created on or after `2026-11-25` that contains one is rejected, because resolving that ambiguity is exactly the complexity this format removes. Records created earlier keep their historical authoring and quoted content stays opaque. Structural and formatting repairs may change the representation while preserving historical facts, identifiers, dates, decisions, commit references and quoted wording; never fabricate evidence, rewrite history or reopen a completed record merely for such a repair.
 
 When a finding-triggered trace is retained, identify the finding and available baseline, implementation and remediation candidates; retain inspected/changed evidence and coverage limitations, with defect origin separate from escape point and `unknown` valid where evidence is missing. Keep the validated conclusions in the existing Log; the supporting detail stays in the durable source that carries it. Before disposing of supporting detail, retain decisive classifications, limitations and lessons in the Log. Small/read-only work keeps its trace in the existing conversation, diff or report without a mandatory feature artifact.
 
-**Close-time reconciliation** is part of closure. Before `Status: closed`, every decisive conclusion is in the record or its appropriate durable owner, and the record names where it went. Before retirement ensure required enduring information and attestations survive in their appropriate owners and references remain accessible after deletion. Git history is a recovery archive only for committed content.
+**Close-time reconciliation** is part of closure. Before `Status: closed`, every decisive conclusion is in the record or its appropriate durable owner, and the record names where it went. Before retirement ensure required enduring information and attestations survive in their appropriate owners and references remain accessible after deletion. A committed task record in Git history can retain attestations after retirement when its commit and path make them recoverable; current functional requirements remain in their durable owner. Git history is a recovery archive only for committed content.
 
 ### Close
 
@@ -225,7 +225,7 @@ Apply `.aicore/core/knowledge/release.md` before opening any PR and after every 
 
 The validator runs natively on Node.js `>=24.12.0` with no runtime dependency, no build step and no bundle; a destination runs it as it stands, with nothing installed.
 
-Run `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` before closing. The script checks mechanical anatomy: headings, `S#`/`T#`/`L1`, ascending Log identifiers, task status and commit references, placeholders, closure consistency and fenced structure. Record rules read only outside fenced blocks; newer records require column-zero fence delimiters. It does not establish semantic correctness, verbatim fidelity, truthful evidence or functional achievement; the completion judgement owns those checks.
+Before closing, use `node .agents/skills/odd-workflow/scripts/validate_feature.ts <file-or-directory>` to validate the current task and each applicable task record affected by the delivery. Use the feature-file validator on each applicable affected durable feature. Determine the affected set from the actual changed-path inventory and applicable dependencies; retain relevant integrity checks. Disclose known unrelated pre-existing failures, but do not block an independent delivery on them. The script checks mechanical anatomy: headings, `S#`/`T#`/`L1`, ascending Log identifiers, task status and commit references, placeholders, closure consistency and fenced structure. Record rules read only outside fenced blocks; newer records require column-zero fence delimiters. It does not establish semantic correctness, verbatim fidelity, truthful evidence or functional achievement; the completion judgement owns those checks.
 
 Alongside the two validators, the retirement check `node .agents/skills/odd-workflow/scripts/retirement_check.ts <tasks-directory>` is a read-only report: it lists the records that satisfy the routine eligibility gate and the reason each excluded record is excluded, and it deletes nothing.
 
