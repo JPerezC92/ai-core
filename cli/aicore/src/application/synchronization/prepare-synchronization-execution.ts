@@ -19,7 +19,7 @@ import type { BindingMode } from "#domain/synchronization/constants.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import type { EditorProfile } from "#domain/synchronization/editor-profile.ts";
 import type { SynchronizationFailure } from "#domain/synchronization/failures.ts";
-import type { MissingRegionSource } from "#domain/synchronization/reconciliation.ts";
+import type { MissingRegionSource, RetiredLayout } from "#domain/synchronization/reconciliation.ts";
 import type {
 	DestinationFiles,
 	FilesystemLayout,
@@ -37,6 +37,8 @@ export type SynchronizationPayloadPlan = {
 	readonly byteWrites: readonly { readonly path: string; readonly content: Uint8Array }[];
 	/** The managed deletions this run performs, each with its bound destination. */
 	readonly deletions: readonly { readonly path: string; readonly destination: string }[];
+	/** The destination-owned layout cleanups this run records. */
+	readonly retiredLayout?: readonly RetiredLayout[];
 	/** The pending effects, in the order the run applies them. */
 	readonly payload: readonly PlannedPayload[];
 };
@@ -126,7 +128,14 @@ export class PrepareSynchronizationExecution {
 		// The root runtime file's blocker is a write of its own, and the
 		// projection says whether this run performs one.
 		const blocker =
-			(await layout.planBlocker(destinationRoot, pinned, pending, missingRegions, plan.payload)) ?? null;
+			(await layout.planBlocker(
+				destinationRoot,
+				pinned,
+				pending,
+				missingRegions,
+				plan.payload,
+				plan.retiredLayout ?? [],
+			)) ?? null;
 
 		const mutations: PlannedMutation[] = [
 			...plan.textWrites.map((write) => ({

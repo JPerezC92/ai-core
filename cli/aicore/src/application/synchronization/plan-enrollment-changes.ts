@@ -30,6 +30,7 @@ import { mergeTopLevel } from "#domain/synchronization/merge.ts";
 import { hasExactCoreMarkerLines } from "#domain/synchronization/markers.ts";
 import { type ReconciliationEntry } from "#domain/synchronization/reconciliation.ts";
 import { protectedBytes, renderInitFile, renderWithRegion, splitRegions } from "#domain/synchronization/regions.ts";
+import { retiredLayoutOf, type RetiredLayout } from "#domain/synchronization/reconciliation.ts";
 import type { DestinationFiles, FilesystemLayout, PlannedPayload, SourceFiles } from "#domain/synchronization/ports.ts";
 
 import type { ClearanceModes } from "./clearance-modes.ts";
@@ -51,6 +52,8 @@ export type EnrollmentChangePlan = {
 	/** The reconciliation report entries this run records. */
 	readonly reportEntries: readonly ReconciliationEntry[];
 	readonly notes: readonly string[];
+	/** The destination-owned layout cleanups this run puts into `pending`. */
+	readonly retiredLayout: readonly RetiredLayout[];
 	/** The document's outstanding paths after this command's own rule. */
 	readonly pending: readonly string[];
 	/** The pending effects, in the order the run applies them. */
@@ -95,6 +98,7 @@ export class PlanEnrollmentChanges {
 		const byteWrites: { path: string; content: Uint8Array }[] = [];
 		const reportEntries: ReconciliationEntry[] = [];
 		const notes: string[] = [];
+		const retiredLayout: RetiredLayout[] = [];
 		let pending = normalizePending(document.pending, nonRegionDestinations(document, clearance.modes));
 
 		for (const entry of distributable) {
@@ -204,6 +208,10 @@ export class PlanEnrollmentChanges {
 					if (rendered.skipped !== "") {
 						notes.push(`frontmatter not refreshed: ${destinationPath} (${rendered.skipped})`);
 					}
+					const evidence = retiredLayoutOf(destination, rendered.text);
+					if (evidence !== null) {
+						retiredLayout.push(evidence);
+					}
 					textWrites.push({ path: destinationPath, content: rendered.text });
 					reportEntries.push({ destination, source: entry.source, action: ACTION_INITIALIZED });
 					pending = appendOnce(pending, destination);
@@ -216,6 +224,10 @@ export class PlanEnrollmentChanges {
 				const newSplit = splitRegions(rendered.text);
 				if (newSplit === null || protectedBytes(newSplit) !== protectedBytes(split)) {
 					return { ok: false, failure: invalid(`outside-marker mismatch: ${destinationPath}`) };
+				}
+				const evidence = retiredLayoutOf(destination, rendered.text);
+				if (evidence !== null) {
+					retiredLayout.push(evidence);
 				}
 				if (rendered.text === destinationContent) {
 					continue;
@@ -236,6 +248,12 @@ export class PlanEnrollmentChanges {
 			}
 		}
 
+		// A layout cleanup owes reconciliation even when this run wrote nothing:
+		// the condition is the destination's own, not this command's payload.
+		for (const evidence of retiredLayout) {
+			pending = appendOnce(pending, evidence.destination);
+		}
+
 		// The pending effects, in the order the run applies them: the content a
 		// later projection reads is the content the earlier write leaves behind.
 		const payload: PlannedPayload[] = [
@@ -246,7 +264,7 @@ export class PlanEnrollmentChanges {
 
 		return {
 			ok: true,
-			plan: { textWrites, byteWrites, deletions, reportEntries, notes, pending, payload },
+			plan: { textWrites, byteWrites, deletions, reportEntries, notes, retiredLayout, pending, payload },
 		};
 	}
 }

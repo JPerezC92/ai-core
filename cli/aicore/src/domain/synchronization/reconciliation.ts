@@ -18,10 +18,13 @@ import {
 	RECONCILE_BODY_HEAD,
 	RECONCILE_BODY_TAIL,
 	RECONCILE_END,
+	RETIRED_FRONTMATTER_KEYS,
 } from "./constants.ts";
 import type { EditorProfile } from "./editor-profile.ts";
 import type { AbsentSource, WithheldReason } from "./bindings.ts";
+import { frontmatterKeys, splitFrontmatter } from "./frontmatter.ts";
 import { findReconcileBlock, splitLinesWithTerminators } from "./markers.ts";
+import { splitRegions } from "./regions.ts";
 
 /** The editors whose delivery includes the project-configuration file. */
 const CONFIG_FILE_EDITORS: readonly EditorProfile[] = ["opencode"];
@@ -51,6 +54,101 @@ export type MissingRegionSource = {
 	readonly destination: string;
 	readonly reason: WithheldReason;
 };
+
+/**
+ * A destination-owned cleanup a managed file's own layout still requires.
+ *
+ * The evidence is structural, not semantic: a body above the core begin marker,
+ * and retired frontmatter keys a distributed agent definition no longer
+ * declares. Neither is proof that the content is obsolete — the instruction the
+ * blocker carries asks the destination owner to decide line by line what to
+ * move into the project region and what to delete.
+ */
+export type RetiredLayout = {
+	readonly destination: string;
+	/** Non-empty post-frontmatter content above the core begin marker. */
+	readonly preCoreBody: boolean;
+	/** Retired frontmatter keys the file still declares, in authored order. */
+	readonly retiredKeys: readonly string[];
+};
+
+/** Whether a destination path is an agent definition, where retired keys apply. */
+function isAgentDefinition(destination: string): boolean {
+	return /(^|\/)agents\/[^/]+\.md$/u.test(destination);
+}
+
+/**
+ * Read one destination's structural retirement evidence.
+ *
+ * `null` means the file owes no layout cleanup. A markerless file owes none
+ * here: enrollment moves its whole body into the project region, so nothing is
+ * left above the core marker. Retired keys are read only from a parsed
+ * frontmatter and only on an agent definition, so an unrelated tool's or
+ * schema's version field is never reported.
+ */
+export function retiredLayoutOf(destination: string, content: string): RetiredLayout | null {
+	const split = splitRegions(content);
+	if (split === null) {
+		return null;
+	}
+	const { frontmatter, body } = splitFrontmatter(split.before);
+	const preCoreBody = body.trim() !== "";
+	const retiredKeys = isAgentDefinition(destination)
+		? frontmatterKeys(frontmatter).filter((key) => RETIRED_FRONTMATTER_KEYS.includes(key))
+		: [];
+	if (!preCoreBody && retiredKeys.length === 0) {
+		return null;
+	}
+	return { destination, preCoreBody, retiredKeys };
+}
+
+/** How one destination's retirement evidence reads in a report line. */
+export function retiredLayoutReason(item: RetiredLayout): string {
+	const parts: string[] = [];
+	if (item.preCoreBody) {
+		parts.push("content above the core begin marker");
+	}
+	if (item.retiredKeys.length > 0) {
+		parts.push(`retired frontmatter keys: ${item.retiredKeys.join(", ")}`);
+	}
+	return parts.join("; ");
+}
+
+/**
+ * The section naming destination-owned cleanup a managed file still requires.
+ *
+ * Every item is a one-time edit the destination owner performs in its own file,
+ * and the section says which part of the file it may touch. It never names the
+ * upstream project and never authorizes editing a core region.
+ */
+function retiredLayoutSection(retired: readonly RetiredLayout[]): readonly string[] {
+	if (retired.length === 0) {
+		return [];
+	}
+	const lines: string[] = [
+		"> **🧹 RETIRED METADATA — one-time cleanup outside the project region.** The files below still carry layout or metadata that a shared update retired. Each item is one narrow edit in the file it names; nothing else in that file changes.",
+		">",
+	];
+	for (const item of retired) {
+		if (item.preCoreBody) {
+			lines.push(
+				`> - \`${item.destination}\` — content above \`<!-- core:begin -->\`. Review every line: move what belongs to this project (its title, its identity, its own instructions) into the \`<!-- project:begin -->\` … \`<!-- project:end -->\` region, and delete what is obsolete (an old title, a retired version marker). Leave nothing above \`<!-- core:begin -->\`.`,
+			);
+		}
+		if (item.retiredKeys.length > 0) {
+			const keys = item.retiredKeys.map((key) => `\`${key}\``).join(", ");
+			lines.push(
+				`> - \`${item.destination}\` — retired frontmatter keys: ${keys}. Delete only ${item.retiredKeys.length === 1 ? "that key" : "those keys"}; keep every other key and value exactly as it is.`,
+			);
+		}
+	}
+	lines.push(
+		">",
+		"> This cleanup is the only edit this block allows outside the project region. Never edit, move or delete anything between `<!-- core:begin -->` and `<!-- core:end -->`.",
+		">",
+	);
+	return lines;
+}
 
 /** How each reason reads in the blocker. */
 const REASON_PHRASE: Readonly<Record<WithheldReason, string>> = {
@@ -124,42 +222,55 @@ function unresolvedSourceSection(missing: readonly MissingRegionSource[]): reado
  * identical, and only the configuration section an editor's delivery does not
  * contain is left out.
  */
-function reconciliationBody(editor: EditorProfile, missing: readonly MissingRegionSource[]): readonly string[] {
-	const head = [...RECONCILE_BODY_HEAD, ...unresolvedSourceSection(missing)];
+function reconciliationBody(
+	editor: EditorProfile,
+	missing: readonly MissingRegionSource[],
+	retired: readonly RetiredLayout[],
+): readonly string[] {
+	const head = [...RECONCILE_BODY_HEAD, ...unresolvedSourceSection(missing), ...retiredLayoutSection(retired)];
 	return CONFIG_FILE_EDITORS.includes(editor)
 		? [...head, ...RECONCILE_BODY_CONFIG, ...RECONCILE_BODY_TAIL]
 		: [...head, ...RECONCILE_BODY_TAIL];
 }
 
 /** The block's lines, terminators included. */
-function blockLines(editor: EditorProfile, missing: readonly MissingRegionSource[]): readonly string[] {
-	return [`${RECONCILE_BEGIN}\n`, `${reconciliationBody(editor, missing).join("\n")}\n`, `${RECONCILE_END}\n`];
+function blockLines(
+	editor: EditorProfile,
+	missing: readonly MissingRegionSource[],
+	retired: readonly RetiredLayout[],
+): readonly string[] {
+	return [
+		`${RECONCILE_BEGIN}\n`,
+		`${reconciliationBody(editor, missing, retired).join("\n")}\n`,
+		`${RECONCILE_END}\n`,
+	];
 }
 
 /**
  * Add, refresh, or remove the blocker block in a root file's text.
  *
- * A non-empty `pending`, or a missing region-managed source, ensures the block
- * exists; when both are empty the block and one adjacent blank separator line are
- * removed.
+ * A non-empty `pending`, a missing region-managed source, or a destination-owned
+ * retirement ensures the block exists; when all are empty the block and one
+ * adjacent blank separator line are removed.
  */
 export function syncReconciliationBlocker(
 	rootText: string,
 	pending: readonly string[],
 	editor: EditorProfile,
 	missing: readonly MissingRegionSource[] = [],
+	retired: readonly RetiredLayout[] = [],
 ): string {
 	const lines = splitLinesWithTerminators(rootText);
 	const block = findReconcileBlock(lines);
-	if (pending.length > 0 || missing.length > 0) {
+	if (pending.length > 0 || missing.length > 0 || retired.length > 0) {
 		if (block !== null) {
 			return (
 				lines.slice(0, block.begin).join("") +
-				blockLines(editor, missing).join("") +
+				blockLines(editor, missing, retired).join("") +
 				lines.slice(block.end + 1).join("")
 			);
 		}
-		return appendBlock(rootText, editor, missing);
+		return appendBlock(rootText, editor, missing, retired);
 	}
 	if (block === null) {
 		return rootText;
@@ -171,8 +282,13 @@ export function syncReconciliationBlocker(
 }
 
 /** Append the block after a single blank separator line. */
-function appendBlock(rootText: string, editor: EditorProfile, missing: readonly MissingRegionSource[]): string {
+function appendBlock(
+	rootText: string,
+	editor: EditorProfile,
+	missing: readonly MissingRegionSource[],
+	retired: readonly RetiredLayout[],
+): string {
 	const base = rootText !== "" && !rootText.endsWith("\n") ? `${rootText}\n` : rootText;
 	const separator = base === "" ? "" : "\n";
-	return base + separator + blockLines(editor, missing).join("");
+	return base + separator + blockLines(editor, missing, retired).join("");
 }

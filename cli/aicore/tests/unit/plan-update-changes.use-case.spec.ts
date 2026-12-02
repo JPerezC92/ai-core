@@ -133,6 +133,29 @@ describe("region mode", () => {
 		vi.clearAllMocks();
 	});
 
+	test("a destination whose core already matches still records its retired layout for reconciliation", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue(
+			"# Old title\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\nowned\n<!-- project:end -->\n",
+		);
+		layout.isFile.mockResolvedValue(true);
+		layout.exists.mockResolvedValue(true);
+
+		const outcome = await planner.execute(
+			makeRequest(makeBindingsDocument(), await makeClearance({ [BOUND_SOURCE]: { mode: "region" } }, layout)),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		// The evidence is the destination's own, so the run owes reconciliation even
+		// though the managed core region is already current.
+		expect(plan?.retiredLayout).toEqual([{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] }]);
+		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
 	test("a destination without markers is refused as invalid markers", async () => {
 		const { planner, sources, destinations, layout } = makePlanner();
 		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });

@@ -11,7 +11,7 @@ import type { BindingMode, CommandName } from "./constants.ts";
 import type { BindingsDocument } from "./bindings.ts";
 import type { ClearanceEntry } from "./clearance.ts";
 import type { SynchronizationFailure } from "./failures.ts";
-import type { ReconciliationEntry, MissingRegionSource } from "./reconciliation.ts";
+import type { ReconciliationEntry, MissingRegionSource, RetiredLayout } from "./reconciliation.ts";
 import type { SourceCoreRead } from "./regions.ts";
 import type { MutationOwner } from "./write-targets.ts";
 
@@ -98,13 +98,15 @@ export interface FilesystemLayout {
 		pending: readonly string[],
 		missing: readonly MissingRegionSource[],
 		payload: readonly PlannedPayload[],
+		retired?: readonly RetiredLayout[],
 	): Promise<{ readonly path: string; readonly content: string } | null>;
-	/** Bring the root runtime file's blocker in line with `pending` and any missing region-managed source. */
+	/** Bring the root runtime file's blocker in line with `pending`, any missing region-managed source and any destination-owned retirement. */
 	syncBlocker(
 		destinationRoot: string,
 		document: BindingsDocument,
 		pending: readonly string[],
 		missing: readonly MissingRegionSource[],
+		retired?: readonly RetiredLayout[],
 	): Promise<void>;
 }
 

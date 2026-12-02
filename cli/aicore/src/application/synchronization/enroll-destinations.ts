@@ -286,6 +286,7 @@ export class EnrollDestinations {
 			pinned,
 			plan.pending,
 			missingRegionSources(determined.requiresReconciliation),
+			plan.retiredLayout,
 		);
 
 		return succeeded(["initialized", ...notes].join("; "));

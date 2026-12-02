@@ -4,16 +4,17 @@
 
 `.opencode/agents/docs-writer.md`:
 
-**Example notes.** This is a custom non-roster agent, so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permission` block is the configured grant (`bash: deny`); a command named in prose is a reference form only and does not authorize running it or changing permission config.
+**Example notes.** This is a custom non-roster agent, so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permissions` rule set is the configured grant (`shell` denied); a command named in prose is a reference form only and does not authorize running it or changing permission config.
 
 ```markdown
 ---
 name: docs-writer
 description: Writes and maintains project documentation. Use when docs need to be created or updated.
 mode: subagent
-version: 1.0.0
-permission:
-  bash: deny
+permissions:
+  - action: shell
+    resource: "*"
+    effect: deny
 ---
 <!-- core:begin -->
 # Docs Writer
@@ -60,18 +61,21 @@ If the source behavior is missing or contradicted, stop and report the gap. Do n
 
 `.opencode/agents/internal-helper.md`:
 
-**Example notes.** This is a custom non-roster agent (hidden via `hidden: true`), so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permission` block is the configured grant (`edit: deny`, `bash: ask`); a command named in prose is a reference form only and does not authorize running it, installing packages, or changing permission config.
+**Example notes.** This is a custom non-roster agent (hidden via `hidden: true`), so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permissions` rule set is the configured grant (`edit` denied, `shell` asks); a command named in prose is a reference form only and does not authorize running it, installing packages, or changing permission config.
 
 ```markdown
 ---
 name: internal-helper
-description: Internal subagent for system-level diagnostics. Use when another agent needs diagnostics via the Task tool.
+description: Internal subagent for system-level diagnostics. Use when another agent needs diagnostics through the subagent tool.
 mode: subagent
-version: 1.0.0
 hidden: true
-permission:
-  edit: deny
-  bash: ask
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: ask
 ---
 <!-- core:begin -->
 # Internal Helper

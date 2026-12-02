@@ -25,8 +25,8 @@
         // Sync lifecycle - falls through to the global shell allow untouched.
         //
         // This block names no project-specific command text, so it stays portable when
-        // this configuration is merged into a destination project: a destination's own
-        // scripts are never narrowed by an AICore allowlist it did not ask for.
+        // the configuration is merged into a project: that project's own scripts are
+        // never narrowed by an allowlist it did not ask for.
         //
         // A trailing wildcard is deliberate here: `*` spans spaces, so the
         // `--dir <path> <verb>` spelling is caught too - including the documented System
@@ -370,7 +370,7 @@
           "CONTEXT7_API_KEY": "{file:../.secrets/context7-api-key}"
         }
       },
-      // Portable analysis MCP: official engines, no AICore-local paths.
+      // Portable analysis MCP: official engines, no checkout-local paths.
       // ast-grep still requires the Rust `ast-grep` CLI on PATH (sg-mcp
       // shells out). Semgrep's analysis engine remains Python; uvx
       // launches the pinned CLI's `mcp` subcommand. Neither is a

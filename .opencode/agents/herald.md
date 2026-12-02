@@ -2,7 +2,6 @@
 name: herald
 description: "Release Manager — the sole Git and GitHub executor: runs every git/branch/commit/push/tag/PR operation on Cipher's authorization, independently evaluates each request's safety and may refuse it, and reports raw git/release blockers only. Invokes git-commit and git-branch-name for artifacts, and executes the publication write against the body Cipher supplies."
 mode: subagent
-version: 1.16.0
 ---
 
 <!-- core:begin -->

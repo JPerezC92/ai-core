@@ -41,6 +41,16 @@ export const FRONTMATTER_DELIMITER = "---";
 /** A pinned source revision: 40 lowercase hexadecimal characters. */
 export const REVISION_PATTERN = /^[0-9a-f]{40}$/u;
 
+/**
+ * The frontmatter keys a distributed agent definition no longer declares.
+ *
+ * No platform reads either one, and no replacement is distributed: a
+ * destination that still carries one in an agent definition has local metadata
+ * to remove. The list is contract vocabulary, so it lives with the rules that
+ * use it, and it is matched against parsed keys rather than raw text.
+ */
+export const RETIRED_FRONTMATTER_KEYS: readonly string[] = ["version", "local-version"];
+
 /** The source-side clearance registry's filename inside the source root. */
 export const CLEARANCE_FILENAME = "distribution-clearance.json";
 
@@ -94,7 +104,7 @@ export const RECONCILE_BODY_HEAD: readonly string[] = [
 	"> You (the assistant working in THIS project) must reconcile some files, and adopt one permanent rule. This block is self-contained; no other context is required.",
 	">",
 	"> **Permanent rule — adopt it now, in every future session.** Files here are split into two marked regions:",
-	"> - `<!-- core:begin -->` … `<!-- core:end -->` — the **core region**, owned by an upstream core project. **Never edit, move, or delete anything between these two markers.**",
+	"> - `<!-- core:begin -->` … `<!-- core:end -->` — the **core region**, shared content that this project does not own. **Never edit, move, or delete anything between these two markers.**",
 	"> - `<!-- project:begin -->` … `<!-- project:end -->` — the **project region**, owned by THIS project. All edits go here.",
 	"> If this rule is not already in this project's root instructions (`AGENTS.md`), add it there permanently. This blocker block is temporary and gets deleted at the end; the rule is permanent.",
 	">",
@@ -103,7 +113,7 @@ export const RECONCILE_BODY_HEAD: readonly string[] = [
 	"> **Do this for every file listed in `.aicore/core.yaml` under `pending:` (paths are relative to this project root):**",
 	"> 1. Open the file.",
 	"> 2. If `.aicore/reconciliation/init.yaml` exists, read it. It records the core revision and each affected destination path, source, and action as metadata; it does not contain the displaced content. Use that metadata to locate and review each destination file, then inspect the displaced content there, in its `<!-- project:begin -->` … `<!-- project:end -->` region.",
-	"> 3. Edit ONLY inside `<!-- project:begin -->` … `<!-- project:end -->`: remove anything that merely duplicates or contradicts the core region (it is the superseded old copy), and keep this project's genuine, project-specific rules and facts.",
+	"> 3. Inside the `<!-- project:begin -->` … `<!-- project:end -->` region, remove anything that merely duplicates or contradicts the core region (it is the superseded old copy) and keep this project's genuine, project-specific rules and facts. When this block names a narrow cleanup outside that region, perform exactly that cleanup and nothing more.",
 	"> 4. Never touch the core region and never move or delete the markers.",
 	"> 5. Delete that file's entry from the `pending:` list in `.aicore/core.yaml`.",
 	">",
@@ -134,5 +144,5 @@ export const RECONCILE_BODY_CONFIG: readonly string[] = [
 export const RECONCILE_BODY_TAIL: readonly string[] = [
 	"> **Legacy incident knowledge — only if present.** If this project has legacy `knowledge/patterns.md` or `knowledge/escalation.md`, its own authorized agents must review that content before reconciling it. Preserve case links, verbatim executed queries, diagnostic evidence, local skill references and catalog entries. Reconcile failure-pattern evidence into the existing project-owned symptom/problem registers under diagnostics' `S-xx` to `Team: incident` `P-NNN` policy and existing admission/approval gates; do not create a competing identification authority or infer a verdict from legacy patterns. Assess live catalog consumers separately: skill references are not incident verdicts. Keep genuine organization routing and required-ticket-field mappings, including evidenced values/IDs, teams and tools, in the project content of `.aicore/core/knowledge/escalation.md`, not its shared core. Never invent values or IDs; report missing evidence or mappings and block the affected action. Update live consumers before legacy retirement, and verify replacement evidence and references before any separately authorized retirement; this is not an instruction to delete every legacy file. Never edit the core region. This guidance grants no new mutation scope and no edit authority over this project to the synchronization operator; retain the complete applicable core set, existing pending/check lifecycle and destination-owned reconciliation boundary.",
 	">",
-	"> **To finish.** When `pending:` is empty, **delete this entire blocker block** (from `<!-- core:reconcile:begin -->` to `<!-- core:reconcile:end -->`). Change nothing outside the project regions.",
+	"> **To finish.** When `pending:` is empty, **delete this entire blocker block** (from `<!-- core:reconcile:begin -->` to `<!-- core:reconcile:end -->`). Change nothing between `<!-- core:begin -->` and `<!-- core:end -->`; a narrow cleanup this block names above is the only edit it allows outside the project region.",
 ];

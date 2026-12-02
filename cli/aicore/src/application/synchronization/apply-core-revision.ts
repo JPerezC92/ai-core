@@ -226,6 +226,7 @@ export class ApplyCoreRevision {
 			pinned,
 			plan.pending,
 			missingRegionSources(determined.requiresReconciliation),
+			plan.retiredLayout,
 		);
 
 		const parts = ["applied", ...notes];

@@ -28,7 +28,7 @@ Concrete libraries and aliases preserve reference-architecture choices, not dest
 Apply this sequence to implementation and review work. Steps 1–3 establish the setting, step 4 the level, steps 5–7 the placement, and steps 8–10 the checks.
 
 1. Identify whether the task belongs to an existing project or a new project.
-2. Read the project's approved architecture and the applicable AICore contracts.
+2. Read the project's approved architecture and the applicable architecture contracts.
 3. Identify the responsibilities, external boundaries and consumers the task involves.
 4. Evaluate the architecture's complexity and select `L1`, `L2` or `L3` under `C11` — only when the selection is not already fixed by the project's approved architecture.
 5. Select the applicable application shape.
@@ -46,7 +46,7 @@ Layer duties are defined under `## Content model` in this file. Runtime specs re
 
 Copy `.aicore/core/architecture/implementation/stacks/_template.md` before writing another implementation guide. Keep its heading order and map every C1–C14 obligation and selected shape obligation; explain applicability and language/runtime differences. Unsupported choices remain explicit open decisions, not invented equivalents or unexplained N/A. Proposed guides are not claims of reviewed documentation or implementation conformance.
 
-Never edit a distributed architecture file. A destination may document a different stack in its own guide, copied from `.aicore/core/architecture/implementation/stacks/_template.md` or `.aicore/core/architecture/testing/stacks/_template.md`; an unbound path survives every sync. Guide authoring is an optional documentation extension, not a prerequisite for applying the agnostic fallback.
+Never edit a core-managed architecture file. A destination may document a different stack in its own guide, copied from `.aicore/core/architecture/implementation/stacks/_template.md` or `.aicore/core/architecture/testing/stacks/_template.md`; an unbound path survives every sync. Guide authoring is an optional documentation extension, not a prerequisite for applying the agnostic fallback.
 
 ## Content model
 
@@ -86,6 +86,6 @@ Five duties follow:
 
 ## Testing location transition
 
-The sole testing documents are `.aicore/core/architecture/testing/architecture.md` and `.aicore/core/architecture/testing/stacks/{_template,typescript,python}.md`. The obsolete root compatibility files and their clearance rows are removed. Testing decisions, reviewed guide status, parity, and project-owned selections are preserved; relocation is not a new testing decision or implementation-conformance claim.
+The sole testing documents are `.aicore/core/architecture/testing/architecture.md` and `.aicore/core/architecture/testing/stacks/{_template,typescript,python}.md`. The obsolete root compatibility files are removed. Testing decisions, reviewed guide status, parity, and project-owned selections are preserved; relocation is not a new testing decision or implementation-conformance claim.
 
-New architecture paths arrive with their consumers as one applicable set and require destination-authorized `core-sync init --bind-cleared` enrollment at the selected revision. An `apply` also binds a newly cleared `raw` source and creates its absent target; a missing or markerless **region** path is enrolled by `init` alone.
+New architecture paths arrive with their consumers as one applicable set at the selected revision. A synchronization also binds a newly added whole-file source and creates its absent target; a new missing or markerless **region** path is created only by an explicit enrollment.

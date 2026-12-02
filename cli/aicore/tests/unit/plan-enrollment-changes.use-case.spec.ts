@@ -133,6 +133,27 @@ describe("region mode", () => {
 		expect(plan?.pending).toEqual([BOUND_SOURCE]);
 	});
 
+	test("a destination whose core already matches still records its retired layout without a rewrite", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue(
+			"# Old title\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\nowned\n<!-- project:end -->\n",
+		);
+
+		const outcome = await planner.execute(
+			makeRequest(makeBindingsDocument(), await makeClearance({ [BOUND_SOURCE]: { mode: "region" } }, layout)),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites).toEqual([]);
+		expect(plan?.reportEntries).toEqual([]);
+		expect(plan?.retiredLayout).toEqual([{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] }]);
+		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
 	test("an unchanged region destination is not refreshed", async () => {
 		const { planner, sources, destinations, layout } = makePlanner();
 		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });

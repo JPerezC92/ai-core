@@ -1,0 +1,44 @@
+# Synced-surface corrections
+
+> **Status:** active
+> **Owner:** Cipher 🔓 (Lead Orchestrator)
+> **Created:** 2026-12-02
+> **Objective:** Correct the distributed surface and the synchronization engine so a managed destination can detect and reconcile its own obsolete structure, and no synced surface carries destination-local version metadata.
+> **Branch:** N/A — no Git operation authorized in this work unit
+> **Delivery:** One coherent work unit: engine detection plus pending/blocker/`check` gate, distributed-content corrections, authoring-contract correction and durable-record updates. No agents added, no live destination migrated, no publish, no PR.
+> **Runner:** `pnpm --dir cli/aicore test`, `pnpm --dir cli/aicore test:e2e`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`, `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features`
+
+## Specs
+
+- S1 — A managed destination file that still carries a pre-core layout, or an agent definition whose frontmatter still carries a retired `version` or `local-version` key, is reported as requiring destination-owner reconciliation. Acceptance: synchronize a legacy fixture; the destination appears in `pending` and the run reports it as not current.
+- S2 — A destination cannot report itself current while detectable obsolete structure remains, even after it clears its own `pending` list. Acceptance: clear `pending` in the destination's clearance file while the retired structure remains and run `check`; the command exits non-zero naming the retired layout.
+- S3 — Reconciliation of obsolete structure is one-shot and repeatable. Acceptance: remove the retired structure and run `check`; it exits zero with no retired-layout report, and a repeated synchronization does not reintroduce the destination into `pending`.
+- S4 — The reconciliation notice separates removal of obsolete structure from preservation of destination-owned content. Acceptance: read the rendered notice; it names the obsolete header or retired keys to remove, names the destination-owned region and unmanaged content as untouched, and a fixture's project-region bytes are unchanged after the run.
+- S5 — No agent definition or instruction surface carries repository version metadata. Acceptance: parse every active agent definition's frontmatter and assert that neither `version` nor `local-version` is present.
+- S6 — The agent authoring contract states the editor's native frontmatter contract only. Acceptance: read the `op-agent-creator` skill and its examples; every field it instructs or renders is a native contract field, and no retired field appears as an authored value.
+- S7 — A distributed instruction surface identifies itself as the shared core without requiring the destination to know the upstream project's repository, maintenance tooling, enrollment commands, or internal governance procedure. Acceptance: read the distributed surfaces and confirm no such reference remains, while shared identity as the core remains.
+- S8 — The affected durable feature files state the changed contract. Acceptance: run the feature-file validator over `odd/features`; it exits zero and reports the requirements added or reworded.
+
+## Tasks
+
+- T1 | S1 | inline (engine detection and reconciliation record) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T2 | S2, S3 | inline (one-shot evidence and `check` gate) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T3 | S4 | inline (notice wording) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T4 | S5, S6 | inline (authoring contract and active agent definitions) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T5 | S7 | inline (distributed-surface sweep) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T6 | S8 | inline (durable feature files and this record) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T7 | S1, S2, S3, S4, S5, S8 | inline (suite extension and verification run) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+
+## Log
+
+- L1 — Approved scope: changes 1–6 as one coherent work unit, Option A (structural detection over a source-declared migration manifest) and full retirement of destination-local versioning plus agent-spec `version` and its ODD requirement, with `core_revision` and Git provenance preserved and no replacement metadata.
+- L2 — Correction, 2026-12-02: an earlier recommendation to keep `version` as repository metadata was overridden; the requirement is retired rather than replaced.
+- L3 — Engine outcome: `retiredLayoutOf` reports a pre-core body and retired agent frontmatter keys; `apply`/`init` append the affected destination to `pending`; `check` fails before its `pending` gate when evidence remains, and writes nothing. Detail: `cli/aicore/src/domain/synchronization/reconciliation.ts`, `cli/aicore/src/application/synchronization/verify-destinations.ts`.
+- L4 — Notice and content outcome: the blocker notice names the narrow cleanup and protects the destination's own content; distributed surfaces carry core identity without upstream maintenance detail; `op-agent-creator` and its examples state the V2 contract only. Detail: `cli/aicore/src/domain/synchronization/constants.ts`, `AGENTS.md`, `README.md`, `.agents/skills/op-agent-creator/`.
+- L5 — Known limitation kept as a documented limit, not closed by this work: a destination-owned agent definition that is unmanaged cannot be inspected by the synchronization, so its own retired metadata is reconciled by the destination owner, not proven by this engine.
+- L6 — Verification, 2026-12-02: `pnpm format:check` exit 0 (443 files, after `pnpm format` fixed the four flagged files); `pnpm lint` exit 0; `pnpm typecheck` exit 0 across every workspace project and the non-workspace root; `pnpm --dir cli/aicore test` 30 files / 243 passed, 1 skipped; `pnpm --dir cli/aicore test:e2e` 19 files / 30 passed; `validate_feature.ts odd/tasks` and `validate_feature_file.ts odd/features` exit 0. New coverage: `cli/aicore/tests/unit/reconciliation-retired-layout.spec.ts`, `cli/aicore/tests/e2e/workflow-retired-layout.test.ts`, `cli/aicore/tests/integration/agent-frontmatter-contract.test.ts`; extended unit and blocker suites.
+- L7 — Self-review (Mode A, not independent verification) over the engine, the notice, the distributed surfaces, the V2 authoring contract and the new tests: no open defect found; the residual limits remain L5 and destination prose or a destination-owned copy of a retired marker inside its project region, which the structural evidence cannot see.
+- L8 — Final content review, 2026-12-02, superseding L7's conclusion: three documentation defects found in already-authored surfaces and fixed under finding disposition. F1 (drift) — `.opencode/skills/core-sync/SKILL.md` still presented `local-version` as a legitimate destination-owned key that "never resets", contradicted the retirement and documented no `retired layout` failure; corrected in that source-local operator skill. F2 (boundary) — `.aicore/core/knowledge/agent-workflow.md` still named the clearance mechanism and the operator-only `init --bind-cleared` command to a destination; reworded. F3 (boundary) — `.aicore/core/architecture/README.md` still named "clearance rows" and a "newly cleared" source; reworded. No engine behavior changed by these corrections.
+- L9 — Verification after L8: `pnpm format:check` exit 0 (443 files, after `pnpm format` fixed the two edited files); `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm --dir cli/aicore test` 30 files / 243 passed, 1 skipped; `pnpm --dir cli/aicore test:e2e` 19 files / 31 passed (supersedes L6's 30). Added since L6: a multi-file and partial-cleanup resumption case in `cli/aicore/tests/e2e/workflow-retired-layout.test.ts`, and both retired key names outside an agent definition in `cli/aicore/tests/unit/reconciliation-retired-layout.spec.ts`.
+- L10 — Final review accepted, 2026-12-02: the user accepted the reconciliation limits (automatic detection covers managed agent definitions and managed structural boundaries only; destination-owned definitions are cleaned during the destination's own local reconciliation) and required two neutrality checks. Outcome: the blocker's region rule now states the local fact ("shared content that this project does not own") instead of an upstream-project model; the artifact-naming example is project-neutral; the direct-detection case now asserts the destination is clean before the retired structure is introduced. Detail: `constants.ts`, `agent-rules.md`, `tests/e2e/workflow-retired-layout.test.ts`.
+- Blocked: closure requires a committed work unit and the commit references the task rows owe; no Git operation is authorized in this work unit, so every task remains in progress and the record stays active.

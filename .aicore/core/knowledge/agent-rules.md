@@ -9,7 +9,7 @@
 - **Classify by meaning, not wording.** A heading, file location, framework name, example, or phrase such as "this project" does not make a shared obligation project-owned. Shared defaults and their concrete interpretations remain core; an evidenced project-specific selection or operational binding belongs in `project`.
 - **Project extensions preserve the baseline.** The `project` region holds genuine project-specific configuration, operational bindings, actual local grants, requirements, records, evidence, and history. Extensions may specialize the baseline only where it permits; they must never override, weaken, or contradict a shared rule. A local grant never creates authority forbidden by core.
 - **Shared contracts retain shared status.** A shared completion mark reports evidence-established delivery of the shared capability; inheriting it does not establish that verification ran in the destination. Project-specific verification results and source-local execution or release history remain project-owned and must not be represented as shared or destination-wide evidence.
-- **Keep the ownership boundary intact.** Shared core changes originate upstream and reach destinations through the authorized synchronization workflow. Never edit destination core to record local completion or accommodate an extension; record genuine local requirements and evidence in project-owned content without changing the shared contract. Source-only project content never becomes a payload merely because it appears beside shared rules.
+- **Keep the ownership boundary intact.** A shared core change arrives through upstream synchronization. Never record a local completion, an extension, or a local requirement by editing the core region; put genuine local requirements and evidence in project-owned content without changing the shared contract. Source-only project content never becomes shared merely because it appears beside shared rules.
 
 ### Evidence discipline (HARD RULE)
 
@@ -19,8 +19,6 @@
 - Every quantitative claim (counts, sizes, durations) must trace to a cited measurement. Unverified quantitative claims are FAILs.
 - **Capability claims.** Applicable official documentation, inspected version-matched source, or existing verified evidence can establish a documented capability; identify the evidence before the claim drives a design decision. Distinguish documented capability from actual local runtime behavior. Do not rediscover documented functionality through live experiments: reserve runtime probes for material uncertainties unresolved by existing evidence, and obtain authorization when a probe would incur significant cost. Never present an inferred limitation as an observed one or let an unverified capability claim shape a design.
 - Checks verify findings against the source document's own rules — never against an expected marker. A review that asserts a correct end-state (an expected marker, an anticipated finding) must cite the governing rule text from that document, read fresh. Un-cited expectations turn a check into confirmation of the checker's assumption (observed 2026-08-30: a "resolved marker present" check verified the marker while the register's own rules required deletion).
-- **Rewrite acceptance accounting.** An instruction rewrite (runtime specs, shared rules, skill or workflow instructions) is accepted only with identified original and candidate inputs and a complete accounting of valid original obligations: each is retained, translated, or retired with a justified, authority-grounded rationale, and superseded wording is never imported as precedent. Missing accounting, unauthorized or unrecognized obligation loss prevents acceptance.
-- **Rewrite source neutrality.** A rewrite candidate names no destination-specific runner or interpreter, dependency pin, or mandated local policy value; destination bindings stay project-owned. Core-owned implementation tooling and clearly labeled reference-architecture examples are permitted when distinguished from destination bindings. Destination-specific leakage prevents acceptance.
 - **Self-review is not independent verification.** A review produced in the context that authored the change shares the author's assumptions and blind spots. Describe it as self-review; never present it as independent verification, and never treat it as evidence of independent verification.
 
 ### Compatibility constraints (HARD RULE)
@@ -114,7 +112,7 @@ A decision the user's own authority owns — scope, the accepted meaning of a re
 
 ### Artifact naming (HARD RULE)
 
-Name a business artifact for the predicate or use case it expresses, not for the mechanism that implements it, the storage it sits in, or the component that consumes it. For example, `distribution-clearance.json` names the predicate "cleared for distribution," unlike `manifest.json` (the content that ships) or `registry.json` (the recording mechanism).
+Name a business artifact for the predicate or use case it expresses, not for the mechanism that implements it, the storage it sits in, or the component that consumes it. For example, `order-eligibility.json` names the predicate "eligible to order," unlike `order.json` (the content that is ordered) or `order-store.json` (the storage that records it).
 
 ### Delivery readiness and findings
 

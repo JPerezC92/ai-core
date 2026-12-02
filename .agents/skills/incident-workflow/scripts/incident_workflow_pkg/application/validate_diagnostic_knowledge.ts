@@ -3,8 +3,9 @@
  *
  * Two registers hold destination-owned learning: `incidents/diagnostics/symptoms.md`
  * for destination classes and `incidents/diagnostics/problems.md` for problem
- * patterns. AICore's managed catalogs stay separate and are read as the shared
- * baseline. This operation reports every defect it finds and never repairs one.
+ * patterns. The shared core's managed catalogs stay separate and are read as
+ * the shared baseline. This operation reports every defect it finds and never
+ * repairs one.
  *
  * A missing register is not an empty register: emptiness is a valid state a
  * destination reaches through authorized initialization, so absence is reported
