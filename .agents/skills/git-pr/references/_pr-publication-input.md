@@ -105,7 +105,7 @@ A deferred finding generates its own debt entry. `debt` therefore holds only fol
 | `review` findings, decisions, debt, readiness statement | The same agent. An independently requested review's findings join here with their dispositions. |
 | Publication and the GitHub write                        | Herald 📯 (Release Manager), which executes and never authors.                                  |
 
-A later evidence update never rewrites the authored fields, and it replaces the current state of the evidence record rather than accumulating a second copy of it. The `review` object and its `verdict` are **optional**: a delivery with no requested independent review carries no verdict, and the generated body then ends without a verdict line.
+An ordinary evidence update leaves unrelated authored fields unchanged and replaces the current state of the evidence record rather than accumulating a second copy of it. The content owner may correct factually inaccurate authored statements and must reverify affected test-plan evidence before publishing updated results, under `.agents/skills/git-pr-workflow/SKILL.md` → `## Ownership`. The `review` object and its `verdict` are **optional**: a delivery with no requested independent review carries no verdict, and the generated body then ends without a verdict line.
 
 ## Examples
 

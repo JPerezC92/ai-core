@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 ## Mandatory core
@@ -21,7 +21,7 @@ Run this review when the authorized task touches a dependency surface:
 1. A new package is proposed, or an existing pin changes version.
 2. A manifest or lockfile diff is about to be staged.
 3. A skill is installed, or a skill's `scripts/` or declared dependencies change.
-4. A new `.env.example` variable or a new CI workflow file is proposed.
+4. A new environment-template variable or a new CI workflow file is proposed.
 5. A permission rule or a runtime's declared mandatory command changes.
 6. The user explicitly requests a dependency health check over a named surface.
 
@@ -58,7 +58,7 @@ Missing optional provenance metadata is **not** a finding when the other integri
 
 **8. Skill installs.** For a skill, read `SKILL.md` in full, inventory `scripts/` filenames and sizes, and read any vendored bundle's licence header or accompanying licence file. Read a script's full content only when its filename or `SKILL.md` declares a network call, a file write, or shell execution. A vendored bundle with no licence and no version pin is an advisory finding.
 
-**9. Environment declarations and CI.** For a new environment variable, confirm public/private separation follows the framework the repository actually declares, that the variable is referenced in source, and that the corresponding `.env` file is ignored. For a new workflow file, record which actions are pinned by SHA versus tag, whether secrets reach an untrusted context, and whether install steps use a frozen lockfile.
+**9. Environment declarations and CI.** For a new environment variable, follow the repository's established configuration convention; confirm public/private separation follows the framework the repository actually declares, that the variable is referenced in source, and that the corresponding credential-bearing environment file is ignored. Never put credentials in a committed template. For a new workflow file, record which actions are pinned by SHA versus tag, whether secrets reach an untrusted context, and whether install steps use a frozen lockfile.
 
 ### Evidence reuse
 
