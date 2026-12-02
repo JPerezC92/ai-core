@@ -25,5 +25,5 @@ This catalog is the fixed, durable index of error-signature classes shared by in
 
 ## Register
 
-This catalog is the shared baseline and ships with AICore. Filed problem instances live in the project-owned register described by `.aicore/core/knowledge/diagnostics/problems.md`. A destination's own symptom classes live beside it, in the project's local symptom catalog, and carry the `LOCAL:` prefix.
+This catalog is the shared baseline and arrives with the shared core. Filed problem instances live in the project-owned register described by `.aicore/core/knowledge/diagnostics/problems.md`. A destination's own symptom classes live beside it, in the project's local symptom catalog, and carry the `LOCAL:` prefix.
 <!-- core:end -->

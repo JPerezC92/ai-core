@@ -318,6 +318,91 @@ describe("region currency", () => {
 	});
 });
 
+describe("retired managed layout", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	/** One bound region source under the destination path the case names. */
+	function bind(path: string): RegionArrangement {
+		return {
+			document: makeBindingsDocument({
+				bindings: [{ source: path, destinations: [path], declaredMode: "region" }],
+				pending: [],
+			}),
+			clearance: { [path]: { mode: "region" } },
+		};
+	}
+
+	test("content above the core marker blocks currency and is reported with its evidence", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bind(BOUND_SOURCE),
+			destinationContent: `# Old title\n\n${marked(REGION_CORE, "owned\n")}`,
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.code).toBe("drift");
+		expect(failure?.message).toBe(
+			`retired layout: ${BOUND_SOURCE} (content above the core begin marker); ` +
+				"the destination is not current until this project reconciles it",
+		);
+		// The blocker carries the same evidence the refusal names.
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+		]);
+	});
+
+	test("a retired frontmatter key on an agent definition blocks currency", async () => {
+		const agent = ".opencode/agents/reviewer.md";
+		const { useCase, layout } = makeRegionVerification({
+			...bind(agent),
+			destinationContent: marked(REGION_CORE, "owned\n", "---\nversion: 1.0.0\ndescription: kept\n---\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.code).toBe("drift");
+		expect(failure?.message).toBe(
+			`retired layout: ${agent} (retired frontmatter keys: version); ` +
+				"the destination is not current until this project reconciles it",
+		);
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: agent, preCoreBody: false, retiredKeys: ["version"] },
+		]);
+	});
+
+	test("the evidence is read-only: check writes nothing and never saves bindings", async () => {
+		const { useCase, bindings, destinations } = makeRegionVerification({
+			...bind(BOUND_SOURCE),
+			destinationContent: `# Old title\n\n${marked(REGION_CORE, "")}`,
+		});
+
+		await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(bindings.save).not.toHaveBeenCalled();
+		expect(destinations.writeText).not.toHaveBeenCalled();
+		expect(destinations.writeBytes).not.toHaveBeenCalled();
+	});
+
+	test("a destination with no retired structure stays current after the same evidence read", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bind(BOUND_SOURCE),
+			destinationContent: marked(REGION_CORE, ""),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(true);
+		expect(outcome.ok && outcome.message).toBe("current");
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([]);
+	});
+});
+
 describe("revision and input refusals", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();

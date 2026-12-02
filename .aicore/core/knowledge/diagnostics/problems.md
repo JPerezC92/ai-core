@@ -49,5 +49,5 @@ Only `Team: incident` rows participate in incident identification.
 
 ## Register location
 
-This document is AICore-managed and ships without rows. The authoritative project register is `incidents/diagnostics/problems.md`, created by the incident workflow's authorized initialization and never overwritten by that initialization or by synchronization. The project's own symptom classes live in `incidents/diagnostics/symptoms.md` and use the `LOCAL:S-xx` namespace; baseline classes keep `S-xx`.
+This document is the shared core's and arrives without rows. The authoritative project register is `incidents/diagnostics/problems.md`, created by the incident workflow's authorized initialization and never overwritten by that initialization or by synchronization. The project's own symptom classes live in `incidents/diagnostics/symptoms.md` and use the `LOCAL:S-xx` namespace; baseline classes keep `S-xx`.
 <!-- core:end -->

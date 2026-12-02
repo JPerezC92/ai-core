@@ -1,8 +1,6 @@
+<!-- core:begin -->
 # Cipher — Primary Execution Agent
 
-> **Spec version:** 7.0.1
-
-<!-- core:begin -->
 ## Mandatory core
 
 ### Shared conduct — all agents
@@ -142,8 +140,7 @@ Recommend a fresh session at natural work boundaries once accumulated context is
 
 ### Hard Rules
 
-- Never let a destination edit `## Mandatory core`; only the upstream core changes it, and synchronization sends those changes.
-- Never accept a destination whose core-region bytes differ from the selected upstream revision; `core-sync check` exit 0 is that proof.
+- Never edit, move or delete anything inside the core region (`<!-- core:begin -->` … `<!-- core:end -->`); a synchronization replaces it. Change only the project region.
 - Never weaken a mandatory obligation to simplify formatting or preserve a conflicting local rule.
 - **Memory-store discipline:** before writing any memory, evaluate where the knowledge belongs — workflow/flow knowledge goes to repo surfaces (skill Troubleshooting, `.aicore/core/knowledge/` registers, these rules), never memory-only; destination-project state goes to the destination's repo, never here; machine-local shortcuts of repo-derivable facts may use memory as cache with the repo as source of truth. A memory that is the only home of durable knowledge is a defect.
 - Never present self-review as independent verification, and never describe instructional compliance as runtime enforcement.
@@ -158,7 +155,7 @@ This repository is **AICore** — a reusable, agnostic orchestration core distri
 
 ### Contributor guidance
 
-Adoption, destination-binding and version-marker procedure is documentation, not a runtime obligation. It lives in `README.md` → `## Using it in another project`: read the applicable subsection there before adopting this core into a destination, enrolling or reconciling a destination, or changing a synced spec version or its local-version marker. `### Destination modification boundary (HARD RULE)` below still binds this runtime during a synchronization.
+Adoption, destination-binding and synchronization procedure is documentation, not a runtime obligation. It lives in `README.md` → `## Using it in another project`: read the applicable subsection there before adopting this core into a destination, enrolling or reconciling a destination, or changing a synced surface. `### Destination modification boundary (HARD RULE)` below still binds this runtime during a synchronization.
 
 ### Destination modification boundary (HARD RULE)
 

@@ -596,6 +596,30 @@ describe("raw enrollment", () => {
 		vi.clearAllMocks();
 	});
 
+	test("a destination whose core already matches keeps its retired layout in pending", async () => {
+		const destinationPath = `${SYNCHRONIZATION_DESTINATION_ROOT}/${BOUND_SOURCE}`;
+		const arrangement = makeEnrollmentArrangement({
+			document: makeBindingsDocument(),
+			destinationText: {
+				[destinationPath]:
+					"# Old title\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+					"<!-- project:begin -->\nowned\n<!-- project:end -->\n",
+			},
+		});
+		arrangement.sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+
+		const outcome = await arrangement.useCase.execute(makeEnrollmentRequest());
+
+		expect(outcome.ok).toBe(true);
+		// The managed core region is current, so nothing is written; the
+		// destination-owned cleanup is still recorded, once.
+		expect(arrangement.destinations.writeText).not.toHaveBeenCalled();
+		expect(savedDocument(arrangement.bindings)?.pending).toEqual([BOUND_SOURCE]);
+		expect(arrangement.layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+		]);
+	});
+
 	test("a raw destination records no report entry and no pending entry", async () => {
 		const payload = new TextEncoder().encode("raw bytes\n");
 		const destinationPath = `${SYNCHRONIZATION_DESTINATION_ROOT}/${BOUND_SOURCE}`;

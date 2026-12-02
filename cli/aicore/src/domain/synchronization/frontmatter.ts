@@ -4,9 +4,9 @@
  * A region write refreshes the destination's frontmatter identity keys from the
  * source: a key the source defines takes the source's own raw lines, a
  * source-only key is appended in source order, and a destination-only key keeps
- * its exact bytes — which is what stops `local-version` from being reset. The
- * merge is surgical, so no value is ever rewritten through a parser and a
- * destination scalar such as `version: 1.10` cannot be re-emitted as `1.1`.
+ * its exact bytes. The merge is surgical, so no value is ever rewritten through
+ * a parser and a destination scalar such as `version: 1.10` cannot be re-emitted
+ * as `1.1`.
  *
  * `metadata` merges one level down under the same source-wins rule, so a
  * destination-only child survives.
@@ -69,6 +69,24 @@ export function splitFrontmatter(content: string): FrontmatterSplit {
 		}
 	}
 	return { frontmatter: "", body: content };
+}
+
+/**
+ * Return the top-level keys a frontmatter defines, in authored order.
+ *
+ * Keys are parsed through the same layout the refresh uses, so a commented
+ * line, a nested child or an indented continuation never reads as a key. An
+ * absent or unreadable frontmatter yields no keys rather than a guess.
+ */
+export function frontmatterKeys(frontmatter: string): readonly string[] {
+	if (frontmatter === "") {
+		return [];
+	}
+	const parsed = layout(frontmatter);
+	if (!parsed.ok) {
+		return [];
+	}
+	return parsed.layout.segments.flatMap((segment) => (segment.key === null ? [] : [segment.key]));
 }
 
 /**

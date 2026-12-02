@@ -13,7 +13,11 @@ import { ROOT_CANDIDATES } from "#domain/synchronization/constants.ts";
 import { excludedFromDistribution } from "#domain/synchronization/clearance.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { effectiveEditor } from "#domain/synchronization/editor-profile.ts";
-import { syncReconciliationBlocker, type MissingRegionSource } from "#domain/synchronization/reconciliation.ts";
+import {
+	syncReconciliationBlocker,
+	type MissingRegionSource,
+	type RetiredLayout,
+} from "#domain/synchronization/reconciliation.ts";
 import type { FilesystemLayout, PlannedPayload } from "#domain/synchronization/ports.ts";
 import { projectedPayloadText } from "#domain/synchronization/write-targets.ts";
 
@@ -111,6 +115,7 @@ export class LocalFilesystemLayout implements FilesystemLayout {
 		pending: readonly string[],
 		missing: readonly MissingRegionSource[],
 		payload: readonly PlannedPayload[],
+		retired: readonly RetiredLayout[] = [],
 	): Promise<{ readonly path: string; readonly content: string } | null> {
 		// The caller's read preflight must cover the root and its ancestors before
 		// resolution or reading; this method never validates filesystem traversal.
@@ -122,7 +127,13 @@ export class LocalFilesystemLayout implements FilesystemLayout {
 		if (text === null) {
 			return null;
 		}
-		const next = syncReconciliationBlocker(text, pending, effectiveEditor(undefined, document.editor), missing);
+		const next = syncReconciliationBlocker(
+			text,
+			pending,
+			effectiveEditor(undefined, document.editor),
+			missing,
+			retired,
+		);
 		return next === text ? null : { path: rootPath, content: next };
 	}
 
@@ -131,13 +142,20 @@ export class LocalFilesystemLayout implements FilesystemLayout {
 		document: BindingsDocument,
 		pending: readonly string[],
 		missing: readonly MissingRegionSource[],
+		retired: readonly RetiredLayout[] = [],
 	): Promise<void> {
 		const rootPath = await this.resolveRootFile(destinationRoot, document);
 		const text = await readTextFile(rootPath);
 		if (text === null) {
 			return;
 		}
-		const next = syncReconciliationBlocker(text, pending, effectiveEditor(undefined, document.editor), missing);
+		const next = syncReconciliationBlocker(
+			text,
+			pending,
+			effectiveEditor(undefined, document.editor),
+			missing,
+			retired,
+		);
 		if (next !== text) {
 			await writeTextFile(rootPath, next);
 		}

@@ -27,6 +27,7 @@ import { splitFrontmatter } from "#domain/synchronization/frontmatter.ts";
 import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
 import { mergeTopLevel } from "#domain/synchronization/merge.ts";
 import { protectedBytes, renderInitFile, renderWithRegion, splitRegions } from "#domain/synchronization/regions.ts";
+import { retiredLayoutOf, type RetiredLayout } from "#domain/synchronization/reconciliation.ts";
 import type { DestinationFiles, FilesystemLayout, PlannedPayload, SourceFiles } from "#domain/synchronization/ports.ts";
 
 import type { ClearanceModes } from "./clearance-modes.ts";
@@ -48,6 +49,8 @@ export type UpdateChangePlan = {
 	/** The destinations this run creates, as relative paths. */
 	readonly created: readonly string[];
 	readonly notes: readonly string[];
+	/** The destination-owned layout cleanups this run puts into `pending`. */
+	readonly retiredLayout: readonly RetiredLayout[];
 	/** The document's outstanding paths after this command's own rule. */
 	readonly pending: readonly string[];
 	/** The pending effects, in the order the run applies them. */
@@ -90,6 +93,7 @@ export class PlanUpdateChanges {
 		const byteWrites: { path: string; content: Uint8Array }[] = [];
 		const created: string[] = [];
 		const notes: string[] = [];
+		const retiredLayout: RetiredLayout[] = [];
 
 		for (const entry of distributable) {
 			const mode = clearance.modes.get(entry.source);
@@ -185,6 +189,12 @@ export class PlanUpdateChanges {
 				if (newSplit === null || protectedBytes(newSplit) !== protectedBytes(split)) {
 					return { ok: false, failure: invalid(`outside-marker mismatch: ${destinationPath}`) };
 				}
+				// The evidence is read from the text this run leaves behind, so a
+				// condition the write resolves never becomes pending.
+				const evidence = retiredLayoutOf(destination, rendered.text);
+				if (evidence !== null) {
+					retiredLayout.push(evidence);
+				}
 				textWrites.push({ path: destinationPath, content: rendered.text });
 			}
 		}
@@ -212,9 +222,24 @@ export class PlanUpdateChanges {
 				deletions,
 				created,
 				notes,
-				pending: normalizePending(document.pending, nonRegionDestinations(document, clearance.modes)),
+				retiredLayout,
+				pending: appendPending(
+					normalizePending(document.pending, nonRegionDestinations(document, clearance.modes)),
+					retiredLayout.map((item) => item.destination),
+				),
 				payload,
 			},
 		};
 	}
+}
+
+/** Add each path once, preserving the order the destination already declared. */
+function appendPending(pending: readonly string[], additions: readonly string[]): readonly string[] {
+	const next = [...pending];
+	for (const path of additions) {
+		if (!next.includes(path)) {
+			next.push(path);
+		}
+	}
+	return next;
 }

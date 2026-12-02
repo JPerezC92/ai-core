@@ -1096,6 +1096,26 @@ describe("region mode", () => {
 		vi.clearAllMocks();
 	});
 
+	test("a destination whose core already matches keeps its retired layout in pending and in the blocker", async () => {
+		const destinationText =
+			"# Old title\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+			"<!-- project:begin -->\nowned\n<!-- project:end -->\n";
+		const destinationPath = `${SYNCHRONIZATION_DESTINATION_ROOT}/${BOUND_SOURCE}`;
+		const { useCase, bindings, layout } = makeBindingUpdate({
+			mode: "region",
+			existing: [destinationPath],
+			destinationText,
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(true);
+		expect(bindings.save.mock.calls[0]?.[1].pending).toEqual([BOUND_SOURCE]);
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+		]);
+	});
+
 	test("a declared but absent region target is created from the source and named as created", async () => {
 		const { useCase, destinations, destinationPath } = makeBindingUpdate({
 			mode: "region",

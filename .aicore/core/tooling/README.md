@@ -1,8 +1,8 @@
 # Shared development tooling standards
 
-This directory is the canonical source of the shared formatting, linting and compiler standards. It holds the rules; a project holds its own configuration that consumes them. Every file here is distributed to a destination unchanged, and a project never edits one in place.
+This directory is the canonical source of the shared formatting, linting and compiler standards. It holds the rules; a project holds its own configuration that consumes them. A project never edits one of these files in place.
 
-**Receiving these files is not adopting them.** They arrive as part of the shared distribution. They install nothing, change no project configuration, format nothing, and authorize no edit. Adoption is a separate, authorized task in the project that consumes them.
+**Receiving these files is not adopting them.** They arrive as part of the shared core. They install nothing, change no project configuration, format nothing, and authorize no edit. Adoption is a separate, authorized task in the project that consumes them.
 
 **If a file this document names is missing, report the missing resource and stop the affected adoption.** Never skip an applicable standard, substitute a local guess, or proceed as though the standard did not exist.
 
@@ -186,7 +186,7 @@ An exception is a setting that **weakens** a canonical rule: a different quote s
 
 Receiving updated canonical files is not authorization to modify project-owned configuration, install a dependency, or change existing code.
 
-- A new canonical file version arrives with the shared distribution.
+- A new canonical file version arrives with the shared core.
 - Re-read this document when the tested versions change; a dependency update is a separate, authorized action.
 - A canonical change that alters formatting or linting results is reported as a potential behavior change before the project runs the formatter or the linter over its tree.
 - After an update, re-verify effective consumption (below). A canonical change and a local exception may conflict; the exception is revisited by its owner, never discarded silently.
@@ -205,8 +205,8 @@ Prefer the tools' own output over a hand-written checker:
 | The compiler standards still apply                       | `tsc --showConfig -p .` prints the effective compiler options and the resolved file list; the inherited options must be present                                            |
 | Formatting and linting responsibilities stay separate    | The formatter's linter is disabled and the linter performs no formatting; neither tool is configured to take the other's place                                             |
 
-## Distribution
+## Arrival and updates
 
-Every file here is distributed unchanged and cannot be excluded from a destination's distribution: the distributed skills resolve their compiler configuration from this directory, so a destination receives the whole directory or none of it — an opt-out cannot partially remove it.
+Every file here arrives whole and cannot be excluded from a project: the shared skills resolve their compiler configuration from this directory, so a project receives the whole directory or none of it — an opt-out cannot partially remove it.
 
-That is a **mandatory inclusion** guarantee, not a transactional one. Synchronization is not transactional: a failed run can leave some of these files written and others not, and it never rolls back what it already wrote. A later `apply` completes the set. Nothing here claims atomic delivery, automatic rollback, or unconditional recovery.
+That is a **mandatory inclusion** guarantee, not a transactional one. An update is not transactional: a failed run can leave some of these files written and others not, and it never rolls back what it already wrote. A later update completes the set. Nothing here claims atomic delivery, automatic rollback, or unconditional recovery.

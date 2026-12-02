@@ -8,7 +8,7 @@
  * difference: one drift report per run is the operator contract.
  */
 
-import { CLEARANCE_FILENAME, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
+import { CLEARANCE_FILENAME, MODE_MERGE, MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
 import {
 	bindingModeConflict,
 	destinationDrift,
@@ -24,7 +24,12 @@ import { isMerged } from "#domain/synchronization/merge.ts";
 import { editorMismatch, effectiveEditor } from "#domain/synchronization/editor-profile.ts";
 import { frontmatterIsCurrent, splitFrontmatter } from "#domain/synchronization/frontmatter.ts";
 import { splitRegions } from "#domain/synchronization/regions.ts";
-import { missingRegionSources } from "#domain/synchronization/reconciliation.ts";
+import {
+	missingRegionSources,
+	retiredLayoutOf,
+	retiredLayoutReason,
+	type RetiredLayout,
+} from "#domain/synchronization/reconciliation.ts";
 import type {
 	BindingsStore,
 	ClearanceStore,
@@ -147,11 +152,37 @@ export class VerifyDestinations {
 		}
 
 		const stalePending = plan.pending.filter((path) => nonRegion.has(path));
+
+		// A managed file's own layout can still owe a one-time cleanup after the
+		// core region matches: `apply` and `init` record it in `pending`, and this
+		// run reports it even when the destination has already cleared that list.
+		const retiredLayout: RetiredLayout[] = [];
+		for (const entry of withheld.distributable) {
+			if (clearance.modes.get(entry.source) !== MODE_REGION) {
+				continue;
+			}
+			for (const destination of entry.destinations) {
+				const destinationPath = layout.join(request.destinationRoot, destination);
+				if (!(await layout.isFile(destinationPath))) {
+					continue;
+				}
+				const destinationText = await destinations.readText(destinationPath);
+				if (destinationText === null) {
+					continue;
+				}
+				const evidence = retiredLayoutOf(destination, destinationText);
+				if (evidence !== null) {
+					retiredLayout.push(evidence);
+				}
+			}
+		}
+
 		await layout.syncBlocker(
 			request.destinationRoot,
 			plan,
 			normalizePending(plan.pending, nonRegion),
 			missingRegionSources(withheld.requiresReconciliation),
+			retiredLayout,
 		);
 
 		// A retired source is reported, not repaired: the destination has to run the
@@ -180,6 +211,16 @@ export class VerifyDestinations {
 				drift(
 					"stale raw-bound pending paths cannot be reconciled: " +
 						`${stalePending.join(", ")}; run apply or init to normalize the stale binding state`,
+				),
+			);
+		}
+
+		const retirement = retiredLayout[0];
+		if (retirement !== undefined) {
+			return failed(
+				drift(
+					`retired layout: ${retirement.destination} (${retiredLayoutReason(retirement)}); ` +
+						"the destination is not current until this project reconciles it",
 				),
 			);
 		}

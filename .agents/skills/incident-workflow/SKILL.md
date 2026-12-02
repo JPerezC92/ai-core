@@ -272,8 +272,8 @@ This project's incident-workflow validator script is `node .agents/skills/incide
 
 ### Register paths
 
-- Shared baseline symptom catalog: `.aicore/core/knowledge/diagnostics/symptoms.md` (rows `S-xx`); AICore-managed, never edited by this project.
-- Shared problem model and rules: `.aicore/core/knowledge/diagnostics/problems.md`; AICore-managed and ships without rows.
+- Shared baseline symptom catalog: `.aicore/core/knowledge/diagnostics/symptoms.md` (rows `S-xx`); core-managed, never edited by this project.
+- Shared problem model and rules: `.aicore/core/knowledge/diagnostics/problems.md`; core-managed and arrives without rows.
 - Project symptom catalog: `incidents/diagnostics/symptoms.md` (rows `LOCAL:S-xx`).
 - Project problem register: `incidents/diagnostics/problems.md` (rows `P-NNN`; `Team: incident`; `case:` / `pack:` pointers).
 

@@ -23,7 +23,7 @@ An existing Claude Code agent spec lives at `.claude/agents/{name}.md`. Migratin
 | `name`                             | `name` (file name becomes agent name)                                                                          |
 | `description`                      | `description`                                                                                                  |
 | `team`                             | dropped (not an OpenCode concept)                                                                              |
-| `tools: Read, Write, Edit, ...`    | `permission.read: allow` / `permission.edit: allow` / etc.                                                     |
+| `tools: Read, Write, Edit, ...`    | `permissions` rules — e.g. `{ action: read, resource: "*", effect: allow }`                                    |
 | `model: sonnet/opus/haiku/inherit` | `model: provider/model-id` (map `sonnet` → `anthropic/claude-sonnet-4-20250514`, etc.)                         |
 | `color`                            | `color`                                                                                                        |
 | (no mode field)                    | `mode: subagent` (this skill's migration-intent selection for child agents, not the OpenCode omission default) |
@@ -59,11 +59,11 @@ Classify the requested operation as exactly one of:
 
 #### Step 0.3 — Conditionally read
 
-| Trigger                                  | File                                                               | Why                                                                                                      |
-| ---------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Scenario = `modify`                      | `.opencode/agents/<name>.md`                                       | Surface current spec before rewriting; preserve tone/structure unless explicitly changing                |
-| Scenario = `migrate`                     | The Claude Code agent's file                                       | Source of truth for the conversion; inspect its persona-bearing prose for the target runtime's manner H4 |
-| Agent will have specific permission keys | another existing agent as live reference (consulted at write-time) | Permission-key semantics reference                                                                       |
+| Trigger                                   | File                                                               | Why                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Scenario = `modify`                       | `.opencode/agents/<name>.md`                                       | Surface current spec before rewriting; preserve tone/structure unless explicitly changing                |
+| Scenario = `migrate`                      | The Claude Code agent's file                                       | Source of truth for the conversion; inspect its persona-bearing prose for the target runtime's manner H4 |
+| Agent will have specific permission rules | another existing agent as live reference (consulted at write-time) | Permission-rule semantics reference                                                                      |
 
 #### Step 0.4 — Missing-file handling (degraded mode)
 
@@ -71,7 +71,7 @@ If any Step 0.2 file is absent, proceed in **degraded mode**: rely on the embedd
 
 ### What I do
 
-Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent can be a **primary agent** (main session), a **subagent** (child session through the `subagent` tool), or **all** (either primary or child session). I collect the mode, system prompt body, permission model, and optional config (model, temperature, color, hidden flag, etc.); validate against OpenCode guidelines; and write the agent markdown file. A separate, non-default sub-flow migrates Claude Code agent specs to OpenCode.
+Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent can be a **primary agent** (main session), a **subagent** (child session through the `subagent` tool), or **all** (either primary or child session). I collect the mode, system prompt body, permission rules, and optional platform configuration (model, steps, color, hidden flag, etc.); validate against OpenCode guidelines; and write the agent markdown file. A separate, non-default sub-flow migrates Claude Code agent specs to OpenCode.
 
 ### When to use me
 
@@ -97,7 +97,7 @@ Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent
      - **A.** Overwrite the existing file
      - **B.** Pick a different name
      - **C.** Abort
-3. Require an explicit authored `mode`: `primary`, `subagent`, or `all`. If mode is missing, report to Cipher 🔓 (Lead Orchestrator); select **subagent** when the request already implies child-only intent, and write that value explicitly. This is the skill's intent-based selection, not the platform default: OpenCode V2 defaults a new custom agent to `primary` when mode is omitted ([Modes and Options / Mode](https://opencode.ai/v2/docs/agents)).
+3. Require an explicit authored `mode`: `primary`, `subagent`, or `all`. If mode is missing, report to Cipher 🔓 (Lead Orchestrator); select **subagent** when the request already implies child-only intent, and write that value explicitly. This is the skill's intent-based selection, not the platform default: OpenCode V2 defaults a new custom agent to `primary` when mode is omitted ([Agents / Modes](https://opencode.ai/docs/agents)).
 4. Branch to the matching sub-flow (primary, subagent, or all) — see sections below.
 5. **Step 5 — Consistency check.** Verify the agent's `description` frontmatter field covers every major capability declared in the body (system prompt). A **subagent** description states WHAT it does and WHEN to dispatch it. A **primary** description is a brief behavioral summary, not a skill-style `Use when …` trigger. An **all** description satisfies both: a behavioral summary plus WHAT it does and WHEN to dispatch it as a child. For example:
    - If the body says "I review pull requests" but the description says "I write docs" → mismatch.
@@ -110,16 +110,16 @@ Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent
 
    ```
    - [ ] File is `.opencode/agents/<name>.md` — a single markdown file, not a folder
-   - [ ] Frontmatter `name` matches file basename and is kebab-case
+   - [ ] Frontmatter `name`, when present, matches file basename and is kebab-case; omitting it leaves the path-derived agent ID
    - [ ] `description` 1-1024 chars, no `<`, `>`; subagent WHAT + WHEN to dispatch; primary behavioral summary, not a skill trigger; all satisfies both capability-based requirements
    - [ ] No `claude-` or `anthropic-` prefix
    - [ ] No unfilled `{...}` placeholders
    - [ ] Total under 5,000 words; body under 500 lines; static blocks >30 lines extracted
    - [ ] Contract: frontmatter has `name`, `description`, and explicit `mode` (`primary` | `subagent` | `all`); all passes the relevant checks for both capabilities without expanding permissions or role authority
-   - [ ] Contract: frontmatter has repository-metadata `version` in SemVer MAJOR.MINOR.PATCH form (`local-version` only on destination-derived specs)
+   - [ ] Contract: frontmatter carries no repository version metadata — neither `version` nor `local-version` is a platform field or an authored value here
     - [ ] Contract: technical framing present — H1 inside the core region, no persona reference line, and a governed roster spec's manner carried as a `#### Working manner` H4 at the end of `### Your Role` (no `> **Rule layout:**` marker)
    - [ ] Contract: if the Rulebook states language-specific rules, it opens with a language-agnostic subsection before the first language section, and no language section suspends the clean-architecture contract
-     - [ ] Contract: follow the runtime-spec section contract defined in this skill — do not invent a competing layout. Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair immediately after the frontmatter closing `---`. Under `## Mandatory core`, a governed roster spec carries all eight H3s — Your Role, Roster Context, Rulebook, Workflow, Tools and References, Output Format, Stop and Report, Hard Rules — and a custom non-roster spec omits `### Roster Context` explicitly and keeps the other seven; `### Hard Rules` carries that spec's hard prohibitions. The authored order belongs to the spec being written: an existing runtime is never restructured to satisfy a sequence, and no order is imposed on a new one. Persona-bearing manner lives in the runtime that owns the role — a `#### Working manner` H4 inside `### Your Role`, never a separate profile file or reference line; shared conduct belongs to the root runtime. Optional project markers only for evidenced local configuration, actual local grants, selected bindings, or local history. A command named in the body is a reference form, not a grant; the frontmatter `permission` block is the configured grant.
+     - [ ] Contract: follow the runtime-spec section contract defined in this skill — do not invent a competing layout. Exactly one `<!-- core:begin -->` … `<!-- core:end -->` pair immediately after the frontmatter closing `---`. Under `## Mandatory core`, a governed roster spec carries all eight H3s — Your Role, Roster Context, Rulebook, Workflow, Tools and References, Output Format, Stop and Report, Hard Rules — and a custom non-roster spec omits `### Roster Context` explicitly and keeps the other seven; `### Hard Rules` carries that spec's hard prohibitions. The authored order belongs to the spec being written: an existing runtime is never restructured to satisfy a sequence, and no order is imposed on a new one. Persona-bearing manner lives in the runtime that owns the role — a `#### Working manner` H4 inside `### Your Role`, never a separate profile file or reference line; shared conduct belongs to the root runtime. Optional project markers only for evidenced local configuration, actual local grants, selected bindings, or local history. A command named in the body is a reference form, not a grant; the frontmatter `permissions` rules are the configured grant.
    ```
 
    If any check FAILS, fix safe defects or report to Cipher 🔓 (Lead Orchestrator) before the write step (Step 10). Never invoke the user-facing `question` tool from a delegated run. Mandatory portable requirements, runtime validity, and shared/core agent-contract obligations cannot be waived by a generic override. A legitimate discretionary project-local exception must be explicitly permitted by its owning rule, approved by its authorized owner, and recorded with scope and rationale; it resolves that local choice, never a mandatory-check failure or a conflict with core. If the authority or applicability is unclear, stop and report rather than treating the check as optional.
@@ -153,22 +153,64 @@ When the initial `name` or `mode` arguments are missing, invalid, or ambiguous, 
 
 Clean parse + clean validation = **no form** — agent proceeds directly. Later missing decisions are reported to Cipher 🔓 (Lead Orchestrator), not asked via the user-facing `question` tool on a delegated run.
 
+### Frontmatter contract (OpenCode V2)
+
+A Markdown agent's frontmatter accepts the same fields as an `agents` configuration entry, plus an optional `name` string. V1 frontmatter is deprecated: write V2 fields only.
+
+| Field         | Meaning                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description` | string; OpenCode shows it to the model choosing a subagent                                                                                                              |
+| `mode`        | `primary`, `subagent`, or `all`                                                                                                                                         |
+| `model`       | `provider/model` with an optional `#variant`, e.g. `opencode/deepseek-v4.1-flash#review`                                                                                |
+| `permissions` | ordered rules array; see below                                                                                                                                          |
+| `steps`       | positive integer; the model-step allowance before a forced summary                                                                                                      |
+| `hidden`      | boolean visibility option for listings and the subagent catalog; never a security boundary                                                                              |
+| `color`       | six-digit hex value                                                                                                                                                     |
+| `disabled`    | boolean; removes the agent at that point in configuration loading                                                                                                       |
+| `request`     | `headers` / `body` overlay. V2 preserves it but does not send it with model requests, so sampling settings belong on a model variant, never here                        |
+| `name`        | optional string; overrides the path-derived agent ID. Omit it, or keep it equal to any `agents.<id>` key in the configuration, so both definitions merge into one agent |
+
+The document body is the agent's `system` prompt. Do not add a `system` frontmatter field to a Markdown agent.
+
+A file is read as one format. When its frontmatter contains any of `permissions`, `request`, `system`, or `disabled`, OpenCode reads it as V2 and ignores V1 fields in it — `tools`, `permission`, `temperature`, `top_p`, `prompt`, `disable`, `maxSteps` — logging a warning. Convert a file's frontmatter all at once instead of mixing formats.
+
+There is no `version` field: an agent definition carries no repository version metadata.
+
+#### Permission rules
+
+Each rule is `{ action, resource, effect }`: `action` names the tool or permission action, `resource` is the path, command, agent ID or other value matched by it, and `effect` is `allow`, `ask`, or `deny`. Both `action` and `resource` accept wildcards.
+
+Rules are evaluated in order and **the last matching rule wins**, so a broad rule goes before its exceptions. The actions this skill writes are:
+
+| Action                  | Covers                                              |
+| ----------------------- | --------------------------------------------------- |
+| `shell`                 | Shell commands                                      |
+| `edit`                  | Edit, write and patch tools                         |
+| `subagent`              | Child agents; the `resource` is the target agent ID |
+| `read`, `glob`, `grep`  | Local discovery tools                               |
+| `webfetch`, `websearch` | Web tools                                           |
+| `skill`                 | Skill loading                                       |
+| `external_directory`    | Paths outside the project                           |
+
+An `*` action with an `*` resource is a valid broad rule. `read`, `edit`, and `external_directory` resources expand `~` and `$HOME`; `shell` resources remain raw command text. V2 accepts `lsp` configuration but runs no language servers and exposes no LSP tools, so no `lsp` permission action is authored.
+
+**V2 does not ask before access outside the project.** Write `{ action: external_directory, resource: "*", effect: "ask" }` (or `deny`) whenever the agent must keep that boundary; never describe an agent as confined to its worktree while relying on the platform default.
+
+The V1 action names differ: `bash` is now `shell`, `task` is now `subagent`, and `write`/`patch` are now `edit`. A V1 key in a V2 file is ignored with a warning, leaving the agent less restricted than its prose claims.
+
 ### Sub-flow: primary agent
 
 Take each field from the request; report missing required fields to Cipher 🔓 (Lead Orchestrator), then build the frontmatter:
 
-| Field         | Required? | Notes                                                                                                                                        |
-| ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`        | yes       | must be `primary`                                                                                                                            |
-| `description` | yes       | 1–1024 chars; brief behavioral summary, NOT a usage trigger                                                                                  |
-| `model`       | optional  | `provider/model-id` format; defaults to the globally configured model                                                                        |
-| `temperature` | optional  | 0.0–1.0; lower is more focused, higher is more creative                                                                                      |
-| `top_p`       | optional  | 0.0–1.0; alternative to temperature                                                                                                          |
-| `color`       | optional  | hex (`#FF5733`) or theme name (`primary`, `secondary`, `accent`, `success`, `warning`, `error`, `info`)                                      |
-| `steps`       | optional  | positive integer; max agentic iterations before forced summary                                                                               |
-| `disable`     | optional  | `true` to disable the agent                                                                                                                  |
-| `prompt`      | optional  | external prompt file path; if unset, the markdown body IS the system prompt                                                                  |
-| `permission`  | optional  | take keys from the request; typical keys for a primary agent: `edit`, `bash`, `webfetch`, `websearch`, `skill`, `task`, `external_directory` |
+| Field         | Required? | Notes                                                                                                                                      |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mode`        | yes       | must be `primary`                                                                                                                          |
+| `description` | yes       | 1–1024 chars; brief behavioral summary, NOT a usage trigger                                                                                |
+| `model`       | optional  | `provider/model` with optional `#variant`; defaults to the globally configured model                                                       |
+| `color`       | optional  | six-digit hex                                                                                                                              |
+| `steps`       | optional  | positive integer; model steps before a forced summary                                                                                      |
+| `disabled`    | optional  | `true` to disable the agent                                                                                                                |
+| `permissions` | optional  | take rules from the request; a typical boundary covers `edit`, `shell`, `webfetch`, `websearch`, `skill`, `subagent`, `external_directory` |
 
 > `hidden` controls visibility across modes, not security; do not reject it solely because mode is `primary`.
 
@@ -176,20 +218,16 @@ Take each field from the request; report missing required fields to Cipher 🔓 
 
 Take each field from the request; report missing required fields to Cipher 🔓 (Lead Orchestrator), then build the frontmatter:
 
-| Field             | Required? | Notes                                                                                                                   |
-| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `mode`            | yes       | must be `subagent`                                                                                                      |
-| `description`     | yes       | 1–1024 chars; WHAT it does and WHEN to dispatch it                                                                      |
-| `model`           | optional  | defaults to the model of the invoking primary agent                                                                     |
-| `temperature`     | optional  | 0.0–1.0                                                                                                                 |
-| `top_p`           | optional  | 0.0–1.0                                                                                                                 |
-| `color`           | optional  | hex or theme name                                                                                                       |
-| `steps`           | optional  | positive integer                                                                                                        |
-| `disable`         | optional  | `true` to disable the agent                                                                                             |
-| `hidden`          | optional  | controls visibility in normal listings, interactive discovery, and the subagent catalog; not a security boundary        |
-| `prompt`          | optional  | external prompt file path; if unset, the markdown body IS the system prompt                                             |
-| `permission`      | optional  | typically more restrictive than primary; typical keys: `read`, `edit`, `bash`, `webfetch`, `skill`                      |
-| `permission.task` | optional  | controls which other subagents this one can invoke via the Task tool; uses glob patterns with last-match-wins semantics |
+| Field         | Required? | Notes                                                                                           |
+| ------------- | --------- | ----------------------------------------------------------------------------------------------- |
+| `mode`        | yes       | must be `subagent`                                                                              |
+| `description` | yes       | 1–1024 chars; WHAT it does and WHEN to dispatch it                                              |
+| `model`       | optional  | defaults to the model of the invoking primary agent                                             |
+| `color`       | optional  | six-digit hex                                                                                   |
+| `steps`       | optional  | positive integer                                                                                |
+| `disabled`    | optional  | `true` to disable the agent                                                                     |
+| `hidden`      | optional  | controls visibility in normal listings, interactive discovery, and the subagent catalog         |
+| `permissions` | optional  | typically more restrictive than primary; a `subagent` rule names the child agents it may launch |
 
 ### Sub-flow: all (primary or child session)
 
@@ -199,44 +237,22 @@ Use only the requested or evidenced permission configuration and existing role a
 
 ### Validation rules (centralized)
 
-| Field             | Rule                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`            | `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 chars, no leading/trailing `-`, no `--`                                                                   |
-| `description`     | 1–1024 chars                                                                                                                               |
-| `mode`            | Explicit `primary` \| `subagent` \| `all` required by this skill; platform omission default for a new custom agent is `primary`, not `all` |
-| `temperature`     | 0.0–1.0 (typical range)                                                                                                                    |
-| `top_p`           | 0.0–1.0 (typical range)                                                                                                                    |
-| `color`           | hex (`#RRGGBB`) or theme name                                                                                                              |
-| `steps`           | positive integer                                                                                                                           |
-| `hidden`          | boolean, visibility option across all modes; not a permission grant                                                                        |
-| `disable`         | boolean                                                                                                                                    |
-| `model`           | `provider/model-id` format                                                                                                                 |
-| `prompt`          | string with `{file:./path}` syntax for external file, or omit to use the body                                                              |
-| `permission` keys | see the table below                                                                                                                        |
+| Field         | Rule                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`        | `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 chars, no leading/trailing `-`, no `--`; absent or equal to the path-derived ID                           |
+| `description` | 1–1024 chars                                                                                                                               |
+| `mode`        | Explicit `primary` \| `subagent` \| `all` required by this skill; platform omission default for a new custom agent is `primary`, not `all` |
+| `color`       | six-digit hex `#RRGGBB`                                                                                                                    |
+| `steps`       | positive integer                                                                                                                           |
+| `hidden`      | boolean, visibility option across all modes; not a permission grant                                                                        |
+| `disabled`    | boolean                                                                                                                                    |
+| `model`       | `provider/model` with optional `#variant`                                                                                                  |
+| `request`     | `headers` / `body` overlay; preserved but not sent, so it is never where a restriction or sampling value is placed                         |
+| `permissions` | ordered `{ action, resource, effect }` rules; last match wins; see `#### Permission rules`                                                 |
+| format        | no V1 field — `tools`, `permission`, `temperature`, `top_p`, `prompt`, `disable`, `maxSteps` — beside a V2 field                           |
+| `version`     | absent; not a platform field and not repository metadata this skill writes                                                                 |
 
-#### Permission keys reference
-
-| Key                  | Tools it gates                                        |
-| -------------------- | ----------------------------------------------------- |
-| `read`               | `read`                                                |
-| `edit`               | `write`, `edit`, `apply_patch`                        |
-| `glob`               | `glob`                                                |
-| `grep`               | `grep`                                                |
-| `list`               | `list`                                                |
-| `bash`               | `bash`                                                |
-| `task`               | `task`                                                |
-| `external_directory` | any tool reading/writing outside the project worktree |
-| `todowrite`          | `todowrite`, `todoread`                               |
-| `webfetch`           | `webfetch`                                            |
-| `websearch`          | `websearch`                                           |
-| `lsp`                | `lsp`                                                 |
-| `skill`              | `skill`                                               |
-| `question`           | `question`                                            |
-| `doom_loop`          | recovery prompts when agent is stuck                  |
-
-Each permission key accepts either a shorthand action (`"allow" | "ask" | "deny"`) or a pattern→action object for fine-grained control. **Last matching rule wins.**
-
-This table names which keys gate which tools. It is a reference, not a grant. Example command strings elsewhere in this skill are reference forms. They do not authorize installing packages, changing permission config, selecting a runner, or executing a command. The grant that is actually configured is the `permission` block written into that agent's frontmatter (plus any evidenced local grant in a project region). Do not treat a reference command as permission to edit `opencode.json` / `opencode.jsonc`.
+This table states which fields a written agent may carry. It is a reference, not a grant. Example command strings elsewhere in this skill are reference forms. They do not authorize installing packages, changing permission config, selecting a runner, or executing a command. The grant that is actually configured is the `permissions` rules written into that agent's frontmatter (plus any evidenced local grant in a project region). Do not treat a reference command as permission to edit `opencode.json` / `opencode.jsonc`.
 
 ### Examples
 
@@ -248,7 +264,7 @@ A **governed roster spec** carries all eight H3s: `Your Role`, `Roster Context`,
 
 A **custom non-roster agent** omits `### Roster Context` explicitly, and still keeps `Your Role`, `Rulebook`, `Workflow`, `Tools and References`, `Output Format`, `Stop and Report`, and `Hard Rules` inside the core markers.
 
-Reusable review, documentation, and diagnostic rules belong in core. Add `<!-- project:begin -->` … `<!-- project:end -->` only when the spec actually contains evidenced local configuration, actual local grants, selected operational bindings, or local history. A command named in the body is a reference form. The frontmatter `permission` block is the configured grant. Writing a reference command does not authorize installing packages, editing permission config, or running that command.
+Reusable review, documentation, and diagnostic rules belong in core. Add `<!-- project:begin -->` … `<!-- project:end -->` only when the spec actually contains evidenced local configuration, actual local grants, selected operational bindings, or local history. A command named in the body is a reference form. The frontmatter `permissions` rules are the configured grant. Writing a reference command does not authorize installing packages, editing permission config, or running that command.
 
 #### Governed roster spec
 
@@ -292,9 +308,11 @@ Use this when the user has an existing Claude Code agent spec and wants an OpenC
 - **Name rejected**: check for uppercase letters, underscores, leading/trailing hyphens, or double hyphens.
 - **Description rejected**: ensure it is between 1 and 1024 characters.
 - **`hidden: true` visibility confusion**: V2 hides agents from normal listings, interactive discovery, and the subagent catalog across modes. This is not a security boundary; use permissions to restrict behavior.
-- **`task: deny` not preventing user invocation**: Task permissions gate which subagents an agent can invoke via the Task tool. Users can still invoke any subagent directly via the `@` autocomplete menu. This is by design.
-- **Permission glob pattern not matching**: in `permission.bash` and `permission.task`, the **last matching rule wins**. Put the broad `*` wildcard first and the specific patterns after it, so a later specific rule overrides the wildcard.
-- **`prompt` file not found**: when using `prompt: "{file:./prompts/foo.txt}"`, the path is relative to the directory containing the configuration file (`opencode.json` / `opencode.jsonc`), not the agent file. For a project configuration stored inside the editor's own directory — `.opencode/opencode.jsonc` — that directory is `.opencode/`, not the project root, so a file under `<project>/.opencode/prompts/` is named `{file:./prompts/foo.txt}` and one under `<project>/prompts/` is named `{file:../prompts/foo.txt}`.
-- **Body not being used as system prompt**: if `prompt` is set to an external file, the body markdown is ignored. Remove `prompt` (or set it to empty) to use the body.
+- **`subagent` rule not preventing user invocation**: `subagent` permissions gate which child agents an agent may launch through the `subagent` tool. A user can still select any subagent directly. This is by design.
+- **Permission rule not matching**: a `shell` or `subagent` rule set is evaluated in order and the **last matching rule wins**. Put the broad `*` rule first and the specific rules after it, so a later specific rule overrides the wildcard.
+- **V1 field silently ignored**: a frontmatter containing `permissions`, `request`, `system`, or `disabled` is read as V2, and its V1 fields (`tools`, `permission`, `temperature`, `top_p`, `prompt`, `disable`, `maxSteps`) are ignored with a log warning. Convert the whole frontmatter at once; do not rely on a mixed file.
+- **Access outside the project never asks**: V2 allows `external_directory` by default. Add an `ask` or `deny` rule for it when the agent must keep that boundary.
+- **`request` settings have no effect**: V2 preserves `request` but does not send it with model requests. Put sampling settings on a model variant and refer to it as `provider/model#variant`.
+- **Prompt not taking effect**: the Markdown body is the agent's system prompt. Keep the prompt in the body and do not add a `system` frontmatter field to a Markdown agent.
 - **Mode missing or ambiguous**: write an explicit `primary`, `subagent`, or `all`; request-implied child-only intent selects `subagent`, not a platform default. Otherwise report the missing decision before writing. Do not reject `hidden` based solely on mode.
 - **Missing core markers or section contract**: the written file must match the runtime-spec section contract (Step 6). A markerless body, optional heading layout, or reusable rules parked in a project region fails prevalidation. Fix the shape; do not treat a reference command in the body as permission to change grants.

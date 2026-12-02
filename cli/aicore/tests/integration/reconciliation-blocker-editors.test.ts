@@ -100,6 +100,46 @@ describe("the blocker's unresolved-source section", () => {
 	});
 });
 
+describe("the blocker's retired-metadata section", () => {
+	test("it names the narrow cleanup and protects the core region", async () => {
+		const destination = join(root, "opencode");
+		await mkdir(destination);
+		const rootFile = join(destination, ROOT_FILE);
+		await writeFile(rootFile, ROOT_TEXT, "utf8");
+
+		await layout.syncBlocker(
+			destination,
+			makeBindingsDocument({ editor: "opencode" }),
+			[ROOT_FILE, ".opencode/agents/reviewer.md"],
+			[],
+			[
+				{ destination: ROOT_FILE, preCoreBody: true, retiredKeys: [] },
+				{
+					destination: ".opencode/agents/reviewer.md",
+					preCoreBody: false,
+					retiredKeys: ["version", "local-version"],
+				},
+			],
+		);
+
+		const text = await readFile(rootFile, "utf8");
+		expect(text).toContain("RETIRED METADATA");
+		expect(text).toContain("move what belongs to this project");
+		expect(text).toContain("`version`, `local-version`");
+		expect(text).toContain("Delete only those keys");
+		expect(text).toContain(
+			"Never edit, move or delete anything between `<!-- core:begin -->` and `<!-- core:end -->`",
+		);
+		expect(text.startsWith(ROOT_TEXT)).toBe(true);
+	});
+
+	test("a destination with no retired structure receives no such section", async () => {
+		const text = await syncInto("opencode");
+
+		expect(text).not.toContain("RETIRED METADATA");
+	});
+});
+
 describe("the blocker's project-configuration section", () => {
 	test("Cursor omits it and keeps every shared paragraph", async () => {
 		const opencode = await syncInto("opencode");
