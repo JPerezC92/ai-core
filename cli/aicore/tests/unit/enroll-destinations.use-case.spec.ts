@@ -616,7 +616,7 @@ describe("raw enrollment", () => {
 		expect(arrangement.destinations.writeText).not.toHaveBeenCalled();
 		expect(savedDocument(arrangement.bindings)?.pending).toEqual([BOUND_SOURCE]);
 		expect(arrangement.layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
-			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+			{ destination: BOUND_SOURCE, preCoreBody: true, title: null, retiredKeys: [] },
 		]);
 	});
 

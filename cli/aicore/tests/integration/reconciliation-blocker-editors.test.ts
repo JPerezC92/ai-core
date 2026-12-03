@@ -113,10 +113,11 @@ describe("the blocker's retired-metadata section", () => {
 			[ROOT_FILE, ".opencode/agents/reviewer.md"],
 			[],
 			[
-				{ destination: ROOT_FILE, preCoreBody: true, retiredKeys: [] },
+				{ destination: ROOT_FILE, preCoreBody: true, title: null, retiredKeys: [] },
 				{
 					destination: ".opencode/agents/reviewer.md",
 					preCoreBody: false,
+					title: null,
 					retiredKeys: ["version", "local-version"],
 				},
 			],
@@ -137,6 +138,32 @@ describe("the blocker's retired-metadata section", () => {
 		const text = await syncInto("opencode");
 
 		expect(text).not.toContain("RETIRED METADATA");
+	});
+
+	test("each root title finding names the one local edit the owner makes", async () => {
+		const destination = join(root, "title");
+		await mkdir(destination);
+		const rootFile = join(destination, ROOT_FILE);
+		await writeFile(rootFile, ROOT_TEXT, "utf8");
+
+		await layout.syncBlocker(
+			destination,
+			makeBindingsDocument({ editor: "opencode" }),
+			[ROOT_FILE],
+			[],
+			[
+				{ destination: ROOT_FILE, preCoreBody: false, title: "missing", retiredKeys: [] },
+				{ destination: "other/AGENTS.md", preCoreBody: false, title: "misplaced", retiredKeys: [] },
+				{ destination: "third/AGENTS.md", preCoreBody: false, title: "duplicate", retiredKeys: [] },
+			],
+		);
+
+		const text = await readFile(rootFile, "utf8");
+		expect(text).toContain("no document title above `<!-- core:begin -->`");
+		expect(text).toContain("the document title is inside the project region");
+		expect(text).toContain("a second document title appears inside the project region");
+		expect(text).toContain("the single title line above it");
+		expect(text.startsWith(ROOT_TEXT)).toBe(true);
 	});
 });
 

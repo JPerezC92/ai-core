@@ -14,7 +14,7 @@
  * coordinator's to assemble from it.
  */
 
-import { MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
+import { MODE_MERGE, MODE_RAW, ROLE_ROOT } from "#domain/synchronization/constants.ts";
 import {
 	type AbsentSource,
 	type BindingEntry,
@@ -24,10 +24,10 @@ import {
 } from "#domain/synchronization/bindings.ts";
 import { drift, invalid, type SynchronizationFailure } from "#domain/synchronization/failures.ts";
 import { splitFrontmatter } from "#domain/synchronization/frontmatter.ts";
-import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
+import { omitMcpServersOf, rootRoleOf } from "#domain/synchronization/clearance.ts";
 import { mergeTopLevel } from "#domain/synchronization/merge.ts";
 import { protectedBytes, renderInitFile, renderWithRegion, splitRegions } from "#domain/synchronization/regions.ts";
-import { retiredLayoutOf, type RetiredLayout } from "#domain/synchronization/reconciliation.ts";
+import { retiredLayoutOf, managedDocumentKind, type RetiredLayout } from "#domain/synchronization/reconciliation.ts";
 import type { DestinationFiles, FilesystemLayout, PlannedPayload, SourceFiles } from "#domain/synchronization/ports.ts";
 
 import type { ClearanceModes } from "./clearance-modes.ts";
@@ -161,17 +161,23 @@ export class PlanUpdateChanges {
 				return { ok: false, failure: invalid(`invalid source markers: ${sourcePath}`) };
 			}
 			const sourceText = await sources.readText(sourcePath);
-			const sourceFrontmatter = sourceText === null ? "" : splitFrontmatter(sourceText).frontmatter;
+			const role = rootRoleOf(clearance.entries?.get(entry.source));
+			// A root document's frontmatter is its own: the source supplies no
+			// metadata for it, so a refresh never transfers source keys into it.
+			const sourceFrontmatter =
+				role === ROLE_ROOT || sourceText === null ? "" : splitFrontmatter(sourceText).frontmatter;
 
 			for (const destination of entry.destinations) {
 				const destinationPath = layout.join(request.destinationRoot, destination);
+				const kind = managedDocumentKind(destination, role);
 				if (!(await layout.isFile(destinationPath))) {
 					if (await layout.exists(destinationPath)) {
 						return { ok: false, failure: drift(`missing destination: ${destinationPath}`) };
 					}
 					textWrites.push({
 						path: destinationPath,
-						content: renderInitFile("", read.core, sourceFrontmatter).text,
+						content: renderInitFile("", read.core, sourceFrontmatter, { promoteTitle: kind === "root" })
+							.text,
 					});
 					created.push(destination);
 					continue;
@@ -191,7 +197,7 @@ export class PlanUpdateChanges {
 				}
 				// The evidence is read from the text this run leaves behind, so a
 				// condition the write resolves never becomes pending.
-				const evidence = retiredLayoutOf(destination, rendered.text);
+				const evidence = retiredLayoutOf(destination, rendered.text, kind);
 				if (evidence !== null) {
 					retiredLayout.push(evidence);
 				}

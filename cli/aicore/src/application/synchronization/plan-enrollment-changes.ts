@@ -5,9 +5,10 @@
  * command that creates a merge target, and only when this run newly bound it and
  * the path is absent. A markerless region destination is initialized from the
  * source and keeps its prior body in a project region, which records the
- * reconciliation report entry and the outstanding path. A raw destination that
- * already holds the source's bytes is not written again, and an unchanged region
- * destination is not refreshed.
+ * reconciliation report entry and the outstanding path; a root document's one
+ * unambiguous leading H1 is promoted out of that body to its own title above the
+ * core region. A raw destination that already holds the source's bytes is not
+ * written again, and an unchanged region destination is not refreshed.
  *
  * Every refusal preserves `init`'s own precedence: a missing source, a missing
  * destination that this run did not bind, malformed markers, and an
@@ -15,7 +16,13 @@
  * payload effects are derived from those writes exactly once.
  */
 
-import { ACTION_INITIALIZED, ACTION_REFRESHED, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
+import {
+	ACTION_INITIALIZED,
+	ACTION_REFRESHED,
+	MODE_MERGE,
+	MODE_RAW,
+	ROLE_ROOT,
+} from "#domain/synchronization/constants.ts";
 import {
 	type AbsentSource,
 	type BindingEntry,
@@ -25,12 +32,16 @@ import {
 } from "#domain/synchronization/bindings.ts";
 import { drift, invalid, type SynchronizationFailure } from "#domain/synchronization/failures.ts";
 import { splitFrontmatter } from "#domain/synchronization/frontmatter.ts";
-import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
+import { omitMcpServersOf, rootRoleOf } from "#domain/synchronization/clearance.ts";
 import { mergeTopLevel } from "#domain/synchronization/merge.ts";
 import { hasExactCoreMarkerLines } from "#domain/synchronization/markers.ts";
-import { type ReconciliationEntry } from "#domain/synchronization/reconciliation.ts";
+import {
+	managedDocumentKind,
+	type ReconciliationEntry,
+	retiredLayoutOf,
+	type RetiredLayout,
+} from "#domain/synchronization/reconciliation.ts";
 import { protectedBytes, renderInitFile, renderWithRegion, splitRegions } from "#domain/synchronization/regions.ts";
-import { retiredLayoutOf, type RetiredLayout } from "#domain/synchronization/reconciliation.ts";
 import type { DestinationFiles, FilesystemLayout, PlannedPayload, SourceFiles } from "#domain/synchronization/ports.ts";
 
 import type { ClearanceModes } from "./clearance-modes.ts";
@@ -182,18 +193,24 @@ export class PlanEnrollmentChanges {
 				return { ok: false, failure: invalid(`invalid source markers: ${sourcePath}`) };
 			}
 			const sourceText = await sources.readText(sourcePath);
-			const sourceFrontmatter = sourceText === null ? "" : splitFrontmatter(sourceText).frontmatter;
+			const role = rootRoleOf(clearance.entries?.get(entry.source));
+			// A root document's frontmatter is its own: the source never supplies
+			// metadata for it, so nothing of the source's is transferred into it.
+			const sourceFrontmatter =
+				role === ROLE_ROOT || sourceText === null ? "" : splitFrontmatter(sourceText).frontmatter;
 
 			for (const destination of entry.destinations) {
 				const destinationPath = layout.join(request.destinationRoot, destination);
 				const destinationContent = await destinations.readText(destinationPath);
+				const kind = managedDocumentKind(destination, role);
 				if (destinationContent === null) {
 					if (await layout.exists(destinationPath)) {
 						return { ok: false, failure: drift(`missing destination: ${destinationPath}`) };
 					}
 					textWrites.push({
 						path: destinationPath,
-						content: renderInitFile("", read.core, sourceFrontmatter).text,
+						content: renderInitFile("", read.core, sourceFrontmatter, { promoteTitle: kind === "root" })
+							.text,
 					});
 					reportEntries.push({ destination, source: entry.source, action: ACTION_INITIALIZED });
 					pending = appendOnce(pending, destination);
@@ -204,11 +221,13 @@ export class PlanEnrollmentChanges {
 					if (hasExactCoreMarkerLines(destinationContent)) {
 						return { ok: false, failure: invalid(`invalid destination markers: ${destinationPath}`) };
 					}
-					const rendered = renderInitFile(destinationContent, read.core, sourceFrontmatter);
+					const rendered = renderInitFile(destinationContent, read.core, sourceFrontmatter, {
+						promoteTitle: kind === "root",
+					});
 					if (rendered.skipped !== "") {
 						notes.push(`frontmatter not refreshed: ${destinationPath} (${rendered.skipped})`);
 					}
-					const evidence = retiredLayoutOf(destination, rendered.text);
+					const evidence = retiredLayoutOf(destination, rendered.text, kind);
 					if (evidence !== null) {
 						retiredLayout.push(evidence);
 					}
@@ -225,7 +244,7 @@ export class PlanEnrollmentChanges {
 				if (newSplit === null || protectedBytes(newSplit) !== protectedBytes(split)) {
 					return { ok: false, failure: invalid(`outside-marker mismatch: ${destinationPath}`) };
 				}
-				const evidence = retiredLayoutOf(destination, rendered.text);
+				const evidence = retiredLayoutOf(destination, rendered.text, kind);
 				if (evidence !== null) {
 					retiredLayout.push(evidence);
 				}

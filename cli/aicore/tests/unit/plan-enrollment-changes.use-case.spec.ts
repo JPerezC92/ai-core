@@ -150,7 +150,9 @@ describe("region mode", () => {
 		const plan = outcome.ok ? outcome.plan : null;
 		expect(plan?.textWrites).toEqual([]);
 		expect(plan?.reportEntries).toEqual([]);
-		expect(plan?.retiredLayout).toEqual([{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] }]);
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: true, title: null, retiredKeys: [] },
+		]);
 		expect(plan?.pending).toEqual([BOUND_SOURCE]);
 	});
 
@@ -169,6 +171,137 @@ describe("region mode", () => {
 		expect(outcome.ok).toBe(true);
 		expect(outcome.ok && outcome.plan.textWrites).toEqual([]);
 		expect(outcome.ok && outcome.plan.reportEntries).toEqual([]);
+	});
+
+	test("a markerless root document promotes its one leading H1 above the core region", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("# Cipher — Project\n\nthis project's own rules\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content).toBe(
+			"# Cipher — Project\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\nthis project's own rules\n<!-- project:end -->\n",
+		);
+		// The promoted title resolves the condition in this run, so it never becomes pending.
+		expect(plan?.retiredLayout).toEqual([]);
+	});
+
+	test("competing headings are not promoted and are recorded for reconciliation", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("# One\n\n# Two\n\nthis project's own rules\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content.startsWith("<!-- core:begin -->")).toBe(true);
+		expect(plan?.textWrites[0]?.content).toContain("# One\n\n# Two\n");
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "duplicate", retiredKeys: [] },
+		]);
+		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
+	test("a Setext leading title is not promoted and is reported from the project region", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("Cipher — Project\n================\n\nproject notes\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content.startsWith("<!-- core:begin -->")).toBe(true);
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "misplaced", retiredKeys: [] },
+		]);
+	});
+
+	test("an H1 that follows other content is left in place and reported", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("project notes\n\n# Cipher — Project\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content.startsWith("<!-- core:begin -->")).toBe(true);
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "misplaced", retiredKeys: [] },
+		]);
+	});
+
+	test("a root document with no title is recorded as an intermediate state", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("this project's own rules\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "missing", retiredKeys: [] },
+		]);
+		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
+	test("an agent definition keeps its own H1 convention and is never promoted", async () => {
+		const agent = ".opencode/agents/reviewer.md";
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue("# Reviewer\n\nreview only\n");
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument({ bindings: [{ source: agent, destinations: [agent], declaredMode: "region" }] }),
+				await makeClearance({ [agent]: { mode: "region" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content.startsWith("<!-- core:begin -->")).toBe(true);
+		expect(plan?.textWrites[0]?.content).toContain(
+			"<!-- project:begin -->\n# Reviewer\n\nreview only\n<!-- project:end -->",
+		);
 	});
 });
 

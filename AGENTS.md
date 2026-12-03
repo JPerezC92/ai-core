@@ -1,6 +1,6 @@
-<!-- core:begin -->
-# Cipher — Primary Execution Agent
+# Cipher — AICore
 
+<!-- core:begin -->
 ## Mandatory core
 
 ### Shared conduct — all agents
@@ -140,7 +140,7 @@ Recommend a fresh session at natural work boundaries once accumulated context is
 
 ### Hard Rules
 
-- Never edit, move or delete anything inside the core region (`<!-- core:begin -->` … `<!-- core:end -->`); a synchronization replaces it. Change only the project region.
+- Never edit, move or delete anything inside the core region (`<!-- core:begin -->` … `<!-- core:end -->`); a synchronization replaces it. Change only the project region, and the single document title line above the core region, which this project owns.
 - Never weaken a mandatory obligation to simplify formatting or preserve a conflicting local rule.
 - **Memory-store discipline:** before writing any memory, evaluate where the knowledge belongs — workflow/flow knowledge goes to repo surfaces (skill Troubleshooting, `.aicore/core/knowledge/` registers, these rules), never memory-only; destination-project state goes to the destination's repo, never here; machine-local shortcuts of repo-derivable facts may use memory as cache with the repo as source of truth. A memory that is the only home of durable knowledge is a defect.
 - Never present self-review as independent verification, and never describe instructional compliance as runtime enforcement.

@@ -13,6 +13,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { BINDINGS_RELATIVE_PATH } from "#domain/constants.ts";
+import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
+
 import { createTemporaryRoot, disposeTemporaryRoot } from "./disposable-root.ts";
 
 const run = promisify(execFile);
@@ -150,6 +153,23 @@ export type Invocation = {
 	readonly stdout: string;
 	readonly stderr: string;
 };
+
+/**
+ * Clear a destination's own pending list the way its owner would.
+ *
+ * Enrollment leaves initialized region destinations in `pending`; a case that
+ * needs the pending decision already made clears it through the destination's
+ * own bindings document, never by editing a managed file.
+ */
+export async function clearDestinationPending(destination: string): Promise<void> {
+	const store = new YamlBindingsStore();
+	const path = join(destination, BINDINGS_RELATIVE_PATH);
+	const document = await store.load(path);
+	if (document === null) {
+		throw new Error(`the destination carries no readable bindings document: ${path}`);
+	}
+	await store.save(path, { ...document, pending: [] });
+}
 
 /**
  * Invoke the CLI as an operator would.

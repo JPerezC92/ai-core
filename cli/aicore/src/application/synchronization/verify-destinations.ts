@@ -8,7 +8,7 @@
  * difference: one drift report per run is the operator contract.
  */
 
-import { CLEARANCE_FILENAME, MODE_MERGE, MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
+import { CLEARANCE_FILENAME, MODE_MERGE, MODE_RAW, MODE_REGION, ROLE_ROOT } from "#domain/synchronization/constants.ts";
 import {
 	bindingModeConflict,
 	destinationDrift,
@@ -19,12 +19,13 @@ import {
 	withheldSources,
 } from "#domain/synchronization/bindings.ts";
 import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
-import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
+import { omitMcpServersOf, rootRoleOf } from "#domain/synchronization/clearance.ts";
 import { isMerged } from "#domain/synchronization/merge.ts";
 import { editorMismatch, effectiveEditor } from "#domain/synchronization/editor-profile.ts";
 import { frontmatterIsCurrent, splitFrontmatter } from "#domain/synchronization/frontmatter.ts";
 import { splitRegions } from "#domain/synchronization/regions.ts";
 import {
+	managedDocumentKind,
 	missingRegionSources,
 	retiredLayoutOf,
 	retiredLayoutReason,
@@ -148,7 +149,13 @@ export class VerifyDestinations {
 			}
 			sourceCores.set(entry.source, read.core);
 			const text = await sources.readText(sourcePath);
-			sourceFrontmatters.set(entry.source, text === null ? "" : splitFrontmatter(text).frontmatter);
+			const role = rootRoleOf(clearance.entries?.get(entry.source));
+			// A root document's frontmatter is its own: a refresh never transfers
+			// source metadata into it, so no source keys are compared against it.
+			sourceFrontmatters.set(
+				entry.source,
+				role === ROLE_ROOT || text === null ? "" : splitFrontmatter(text).frontmatter,
+			);
 		}
 
 		const stalePending = plan.pending.filter((path) => nonRegion.has(path));
@@ -156,11 +163,15 @@ export class VerifyDestinations {
 		// A managed file's own layout can still owe a one-time cleanup after the
 		// core region matches: `apply` and `init` record it in `pending`, and this
 		// run reports it even when the destination has already cleared that list.
+		// A root document's title is actionable only once its core region matches,
+		// so a stale managed region is reported as its own drift instead.
 		const retiredLayout: RetiredLayout[] = [];
 		for (const entry of withheld.distributable) {
 			if (clearance.modes.get(entry.source) !== MODE_REGION) {
 				continue;
 			}
+			const role = rootRoleOf(clearance.entries?.get(entry.source));
+			const sourceCore = sourceCores.get(entry.source) ?? "";
 			for (const destination of entry.destinations) {
 				const destinationPath = layout.join(request.destinationRoot, destination);
 				if (!(await layout.isFile(destinationPath))) {
@@ -170,7 +181,16 @@ export class VerifyDestinations {
 				if (destinationText === null) {
 					continue;
 				}
-				const evidence = retiredLayoutOf(destination, destinationText);
+				const split = splitRegions(destinationText);
+				// Root title evidence is actionable only once the managed region
+				// matches: before that, a title move would fight the pending refresh.
+				const managedContentCurrent = split !== null && split.region === sourceCore;
+				const evidence = retiredLayoutOf(
+					destination,
+					destinationText,
+					managedDocumentKind(destination, role),
+					managedContentCurrent,
+				);
 				if (evidence !== null) {
 					retiredLayout.push(evidence);
 				}

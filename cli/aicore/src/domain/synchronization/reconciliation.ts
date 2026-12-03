@@ -19,11 +19,17 @@ import {
 	RECONCILE_BODY_TAIL,
 	RECONCILE_END,
 	RETIRED_FRONTMATTER_KEYS,
+	ROLE_ROOT,
 } from "./constants.ts";
 import type { EditorProfile } from "./editor-profile.ts";
 import type { AbsentSource, WithheldReason } from "./bindings.ts";
 import { frontmatterKeys, splitFrontmatter } from "./frontmatter.ts";
-import { findReconcileBlock, splitLinesWithTerminators } from "./markers.ts";
+import {
+	findReconcileBlock,
+	lineWithoutTerminator,
+	splitLinesWithTerminators,
+	unfencedLineIndices,
+} from "./markers.ts";
 import { splitRegions } from "./regions.ts";
 
 /** The editors whose delivery includes the project-configuration file. */
@@ -58,23 +64,138 @@ export type MissingRegionSource = {
 /**
  * A destination-owned cleanup a managed file's own layout still requires.
  *
- * The evidence is structural, not semantic: a body above the core begin marker,
- * and retired frontmatter keys a distributed agent definition no longer
- * declares. Neither is proof that the content is obsolete — the instruction the
- * blocker carries asks the destination owner to decide line by line what to
- * move into the project region and what to delete.
+ * The evidence is structural, not semantic: content above the core begin marker
+ * that a root document may not carry, a root title that is missing or not above
+ * the core region, and retired frontmatter keys a distributed file no longer
+ * declares. None of it is proof that the content is obsolete — the instruction
+ * the blocker carries asks the destination owner to decide line by line what to
+ * keep, move into the project region, or delete.
  */
 export type RetiredLayout = {
 	readonly destination: string;
-	/** Non-empty post-frontmatter content above the core begin marker. */
+	/** Pre-core content the document may not carry above the core begin marker. */
 	readonly preCoreBody: boolean;
+	/** A root document's title verdict, or `null` when its title is correctly placed. */
+	readonly title: RootTitleFinding | null;
 	/** Retired frontmatter keys the file still declares, in authored order. */
 	readonly retiredKeys: readonly string[];
 };
 
+/** A root document's title when it is not exactly one H1 above the core region. */
+export type RootTitleFinding = "missing" | "misplaced" | "duplicate";
+
+/** The document role a managed region file plays, which decides its title rules. */
+export type ManagedDocumentKind = "root" | "agent" | "document";
+
+/** Markdown's ATX level-one heading: up to three spaces, one `#`, then a space or the line end. */
+const HEADING_ONE = /^ {0,3}#(?:[ \t]|$)/u;
+
 /** Whether a destination path is an agent definition, where retired keys apply. */
 function isAgentDefinition(destination: string): boolean {
 	return /(^|\/)agents\/[^/]+\.md$/u.test(destination);
+}
+
+/**
+ * Read the document role a managed path plays.
+ *
+ * The clearance role is authoritative: the root runtime file declares it. A
+ * path under an agent directory is an agent definition; every other managed
+ * Markdown document only owes the ordinary pre-core rule.
+ */
+export function managedDocumentKind(destination: string, role: string | null): ManagedDocumentKind {
+	if (role === ROLE_ROOT) {
+		return "root";
+	}
+	return isAgentDefinition(destination) ? "agent" : "document";
+}
+
+/** A Setext level-one underline: up to three spaces, one or more `=`, then the line end. */
+const SETEXT_ONE_UNDERLINE = /^ {0,3}=+[ \t]*$/u;
+
+/** The level-one headings a document's lines carry, and their underline lines. */
+type HeadingOneScan = {
+	/** ATX headings — the only form a canonical root title may use. */
+	readonly atx: readonly number[];
+	/** Every level-one heading, ATX or Setext, in authored order. */
+	readonly all: readonly number[];
+	/** The underline lines of Setext level-one headings. */
+	readonly underlines: ReadonlySet<number>;
+};
+
+/**
+ * Read a document's level-one headings in both Markdown forms.
+ *
+ * A heading is read only outside a fenced code block: an ATX line, or a
+ * non-blank paragraph line directly above a `=` underline. Indented code is not
+ * a heading, and a heading written inside a blockquote or as raw HTML is quoted
+ * content rather than a Markdown heading. Reading both forms keeps an
+ * alternative representation from hiding a duplicate title.
+ */
+function scanHeadingOne(lines: readonly string[]): HeadingOneScan {
+	const unfenced = unfencedLineIndices(lines);
+	const unfencedSet = new Set(unfenced);
+	const atx: number[] = [];
+	const all = new Set<number>();
+	for (const index of unfenced) {
+		if (HEADING_ONE.test(lineWithoutTerminator(lines[index] ?? ""))) {
+			atx.push(index);
+			all.add(index);
+		}
+	}
+	const underlines = new Set<number>();
+	for (const index of unfenced) {
+		if (all.has(index)) {
+			continue;
+		}
+		const next = index + 1;
+		if (
+			unfencedSet.has(next) &&
+			lineWithoutTerminator(lines[index] ?? "").trim() !== "" &&
+			SETEXT_ONE_UNDERLINE.test(lineWithoutTerminator(lines[next] ?? ""))
+		) {
+			all.add(index);
+			underlines.add(next);
+		}
+	}
+	return { atx, all: [...all].sort((left, right) => left - right), underlines };
+}
+
+/**
+ * Read a root document's title evidence.
+ *
+ * A root document may carry exactly one H1, above the core begin marker, and it
+ * must be written as an ATX line. Its project region may hold no H1 at all: that
+ * duplicates the title or misplaces it. A Setext level-one heading is detected
+ * but is not the canonical title form, so it is reported as content to reconcile
+ * rather than silently accepted.
+ */
+function rootTitleEvidence(preCore: string, afterCore: string): Pick<RetiredLayout, "preCoreBody" | "title"> {
+	const preCoreLines = splitLinesWithTerminators(preCore);
+	const preCoreHeadings = scanHeadingOne(preCoreLines);
+	const extraPreCoreContent = preCoreLines.some(
+		(line, index) =>
+			line.trim() !== "" && !preCoreHeadings.all.includes(index) && !preCoreHeadings.underlines.has(index),
+	);
+	const projectHeadings = scanHeadingOne(splitLinesWithTerminators(afterCore)).all.length;
+	const nonCanonicalTitle = preCoreHeadings.atx.length === 0 && preCoreHeadings.all.length > 0;
+
+	let title: RootTitleFinding | null = null;
+	if (preCoreHeadings.atx.length === 0) {
+		if (projectHeadings > 1) {
+			title = "duplicate";
+		} else if (projectHeadings === 1) {
+			title = "misplaced";
+		} else if (!nonCanonicalTitle) {
+			title = "missing";
+		}
+	} else if (preCoreHeadings.atx.length === 1 && projectHeadings > 0) {
+		title = "duplicate";
+	}
+
+	return {
+		preCoreBody: extraPreCoreContent || preCoreHeadings.all.length > 1 || nonCanonicalTitle,
+		title,
+	};
 }
 
 /**
@@ -83,30 +204,56 @@ function isAgentDefinition(destination: string): boolean {
  * `null` means the file owes no layout cleanup. A markerless file owes none
  * here: enrollment moves its whole body into the project region, so nothing is
  * left above the core marker. Retired keys are read only from a parsed
- * frontmatter and only on an agent definition, so an unrelated tool's or
+ * frontmatter and only on a root or agent document, so an unrelated tool's or
  * schema's version field is never reported.
+ *
+ * `managedContentCurrent` states whether the file's core region already matches
+ * the source. Root title evidence is established only from that state: while the
+ * managed region is stale, a title move would fight the pending refresh, so the
+ * run reports the managed drift instead. Every other finding is reported in both
+ * states.
  */
-export function retiredLayoutOf(destination: string, content: string): RetiredLayout | null {
+export function retiredLayoutOf(
+	destination: string,
+	content: string,
+	kind: ManagedDocumentKind = "document",
+	managedContentCurrent = true,
+): RetiredLayout | null {
 	const split = splitRegions(content);
 	if (split === null) {
 		return null;
 	}
 	const { frontmatter, body } = splitFrontmatter(split.before);
-	const preCoreBody = body.trim() !== "";
-	const retiredKeys = isAgentDefinition(destination)
-		? frontmatterKeys(frontmatter).filter((key) => RETIRED_FRONTMATTER_KEYS.includes(key))
-		: [];
-	if (!preCoreBody && retiredKeys.length === 0) {
+	const evidence =
+		kind === "root"
+			? rootTitleEvidence(body, split.after)
+			: { preCoreBody: body.trim() !== "", title: null as RootTitleFinding | null };
+	const title = managedContentCurrent ? evidence.title : null;
+	const retiredKeys =
+		kind === "root" || kind === "agent"
+			? frontmatterKeys(frontmatter).filter((key) => RETIRED_FRONTMATTER_KEYS.includes(key))
+			: [];
+	if (!evidence.preCoreBody && title === null && retiredKeys.length === 0) {
 		return null;
 	}
-	return { destination, preCoreBody, retiredKeys };
+	return { destination, preCoreBody: evidence.preCoreBody, title, retiredKeys };
 }
+
+/** How one root title finding reads in a report line and in the blocker. */
+const TITLE_PHRASE: Readonly<Record<RootTitleFinding, string>> = {
+	missing: "no document title above the core begin marker",
+	misplaced: "the document title is inside the project region, not above the core begin marker",
+	duplicate: "a second document title appears inside the project region",
+};
 
 /** How one destination's retirement evidence reads in a report line. */
 export function retiredLayoutReason(item: RetiredLayout): string {
 	const parts: string[] = [];
 	if (item.preCoreBody) {
-		parts.push("content above the core begin marker");
+		parts.push("content above the core begin marker other than a single title");
+	}
+	if (item.title !== null) {
+		parts.push(TITLE_PHRASE[item.title]);
 	}
 	if (item.retiredKeys.length > 0) {
 		parts.push(`retired frontmatter keys: ${item.retiredKeys.join(", ")}`);
@@ -132,7 +279,22 @@ function retiredLayoutSection(retired: readonly RetiredLayout[]): readonly strin
 	for (const item of retired) {
 		if (item.preCoreBody) {
 			lines.push(
-				`> - \`${item.destination}\` — content above \`<!-- core:begin -->\`. Review every line: move what belongs to this project (its title, its identity, its own instructions) into the \`<!-- project:begin -->\` … \`<!-- project:end -->\` region, and delete what is obsolete (an old title, a retired version marker). Leave nothing above \`<!-- core:begin -->\`.`,
+				`> - \`${item.destination}\` — content above \`<!-- core:begin -->\` other than the single title line. Keep one \`#\` title line above \`<!-- core:begin -->\` as this project's own document title; move what belongs to this project (its instructions, its identity notes) into the \`<!-- project:begin -->\` … \`<!-- project:end -->\` region, and delete what is obsolete (an old heading, a retired version marker).`,
+			);
+		}
+		if (item.title === "missing") {
+			lines.push(
+				`> - \`${item.destination}\` — no document title above \`<!-- core:begin -->\`. Add exactly one line, \`# <this project's own title>\`, before \`<!-- core:begin -->\`. Every other line stays where it is.`,
+			);
+		}
+		if (item.title === "misplaced") {
+			lines.push(
+				`> - \`${item.destination}\` — the document title is inside the project region. Move that title line to the top of the file, above \`<!-- core:begin -->\`, and write it as a single \`#\` line. Leave the rest of the project region where it is.`,
+			);
+		}
+		if (item.title === "duplicate") {
+			lines.push(
+				`> - \`${item.destination}\` — a second document title appears inside the project region. Keep the title above \`<!-- core:begin -->\` and delete the duplicate heading there; delete a line beside it only when that line adds nothing beyond repeating the title. Keep everything else.`,
 			);
 		}
 		if (item.retiredKeys.length > 0) {
@@ -144,7 +306,7 @@ function retiredLayoutSection(retired: readonly RetiredLayout[]): readonly strin
 	}
 	lines.push(
 		">",
-		"> This cleanup is the only edit this block allows outside the project region. Never edit, move or delete anything between `<!-- core:begin -->` and `<!-- core:end -->`.",
+		"> This cleanup is the only edit this block allows outside the project region: the project region itself and the single title line above it. Never edit, move or delete anything between `<!-- core:begin -->` and `<!-- core:end -->`.",
 		">",
 	);
 	return lines;

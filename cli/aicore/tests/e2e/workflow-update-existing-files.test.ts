@@ -192,10 +192,12 @@ describe("updating an enrolled destination rewrites managed content and preserve
 			expect(deliveredCore).toBe(source);
 			expect(deliveredCore).toContain(CORE_UPDATE_LINE);
 
-			// The destination's project region is preserved byte for byte.
+			// The destination's project region is preserved byte for byte, and the
+			// document's own title stays above the core region where it belongs.
 			const deliveredProjectRegion = afterMarkerLine(deliveredRoot, CORE_END);
 			expect(deliveredProjectRegion).toBe(installedProjectRegion);
-			expect(deliveredProjectRegion).toContain("# Fixture project");
+			expect(deliveredProjectRegion).not.toContain("# Fixture project");
+			expect(deliveredRoot.startsWith("# Fixture project\n\n<!-- core:begin -->")).toBe(true);
 
 			// Raw mode is updated to the new source bytes, exactly.
 			expect(await readFile(join(fixture.destination, RAW_FILE), "utf8")).toBe(

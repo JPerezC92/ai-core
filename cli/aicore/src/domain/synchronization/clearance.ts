@@ -142,6 +142,11 @@ export function omitMcpServersOf(entry: ClearanceEntry | undefined): ReadonlySet
 	return new Set(entry.omitMcpServers);
 }
 
+/** The root role a cleared source declares, or `null` when it declares none. */
+export function rootRoleOf(entry: ClearanceEntry | undefined): typeof ROLE_ROOT | null {
+	return entry !== undefined && entry.kind === "file" ? entry.role : null;
+}
+
 export function expandClearance(
 	entries: ReadonlyMap<string, ClearanceEntry>,
 	enumerated: ReadonlyMap<string, readonly string[]>,
