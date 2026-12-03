@@ -1,11 +1,13 @@
 # Root document title contract
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-03
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-02
 > **Objective:** Correct the root instruction document's title ownership and structural detection, restore one general instruction-rewrite accounting obligation, and correct the agent permission-grant guidance, so a destination can hold a project-owned title above the managed core region and reach a verified `current`.
-> **Branch:** N/A — no Git operation is authorized for this unit; Herald 📯 (Release Manager) owns branch evidence.
-> **Delivery:** One coherent work unit in three slices: (A) engine structural detection and enrollment promotion; (B) application wiring, verification ordering and blocker wording; (C) distributed documentation, durable feature requirements and targeted regression coverage. No commit, push, publication or live destination synchronization.
+> **Branch:** fix/core-sync/root-document-title (base 98ba2b8337ec5c30f5dd71613f74262135991fc1)
+> **Delivery:** One coherent work unit in three slices: (A) engine structural detection and enrollment promotion; (B) application wiring, verification ordering and blocker wording; (C) distributed documentation, durable feature requirements and targeted regression coverage. No push, publication or live destination synchronization.
 > **Runner:** `pnpm --dir cli/aicore test`, `pnpm --dir cli/aicore test:e2e`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`, `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features`
 
 ## Specs
@@ -27,11 +29,11 @@
 
 ## Tasks
 
-- T1 | S1, S5, S6, S9, S12 | inline (the domain rule owns the title contract and its promotion) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T2 | S2, S3, S7, S8, S10, S11 | inline (application wiring, verification ordering and blocker wording) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T3 | S1, S13, S14 | inline (distributed documentation contract) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T4 | S1, S13, S14 | inline (durable feature requirements) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T5 | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12 | inline (targeted regression coverage and full check run) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S5, S6, S9, S12 | inline (the domain rule owns the title contract and its promotion) — Cipher 🔓 (Lead Orchestrator) | done | commit: cd67f2a67fbdf976a1b881d90a08a04b4e427b60
+- T2 | S2, S3, S7, S8, S10, S11 | inline (application wiring, verification ordering and blocker wording) — Cipher 🔓 (Lead Orchestrator) | done | commit: cd67f2a67fbdf976a1b881d90a08a04b4e427b60
+- T3 | S1, S13, S14 | inline (distributed documentation contract) — Cipher 🔓 (Lead Orchestrator) | done | commit: cd67f2a67fbdf976a1b881d90a08a04b4e427b60
+- T4 | S1, S13, S14 | inline (durable feature requirements) — Cipher 🔓 (Lead Orchestrator) | done | commit: cd67f2a67fbdf976a1b881d90a08a04b4e427b60
+- T5 | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12 | inline (targeted regression coverage and full check run) — Cipher 🔓 (Lead Orchestrator) | done | commit: cd67f2a67fbdf976a1b881d90a08a04b4e427b60
 
 ## Log
 
@@ -45,4 +47,6 @@
 - L8 — Self-review (Mode A, not independent verification) over the 26 changed paths: caller/return consistency of `retiredLayoutOf`/`renderInitFile`/`rootRoleOf`, kind scoping, frontmatter non-refresh consistency between planners and `check`, one-condition-per-run ordering, comment accuracy and dead code. Three comment-drift defects were found and fixed (enrollment module comment, verification evidence comment); no functional defect found. Residual limits stay named in the delivery report.
 - L9 — State: implementation and targeted tests are delivered locally and uncommitted, so every task row remains `in progress` and this record stays active. Commit, push, publication and any live destination synchronization await explicit authorization; nothing was committed or run against a real destination.
 - L10 — Narrow final checks, 2026-12-03. (a) Root frontmatter: confirmed by code and tests that a root document's frontmatter is never generated and never refreshed from the source, that legitimate unrelated keys are preserved and produce no frontmatter drift, that a retired `version` key is still reported, and that title/duplicate findings stay actionable; documented in `README.md` and the operator skill's frontmatter troubleshooting entry, with two verification cases added. (b) Heading boundary: detection now scans both Markdown level-one forms through the existing unfenced-line reader — ATX is the only canonical title, while a Setext pair above the marker is reported as non-canonical content and a Setext heading inside the project region is reported as misplaced or duplicated, so an alternative representation cannot hide a duplicate; fenced and indented code are excluded and a raw-HTML heading is ordinary content (disclosed limitation). No Markdown parser or dependency was added. (c) Verification re-run after these corrections supersedes L7's counts: `pnpm --dir cli/aicore test` 30 files, 278 passed, 1 skipped; `pnpm --dir cli/aicore test:e2e` 20 files, 34 passed; `pnpm verify` exit 0 (444 files, no format fixes); both validators exit 0.
+- L11 — Git delivery, reported by Herald 📯 (Release Manager): base and current checkout were `98ba2b8337ec5c30f5dd71613f74262135991fc1` (`= origin/main`, `#249`); branch `fix/core-sync/root-document-title` created from that base; one work-unit commit `cd67f2a67fbdf976a1b881d90a08a04b4e427b60` carries exactly 27 paths — the reported 26 plus `cli/aicore/src/domain/synchronization/constants.ts`, which I had omitted from my earlier count and whose only change is the blocker's permanent-rule title bullet; 1239 insertions, 136 deletions; the working tree was clean afterwards; both pre-existing stashes, every other branch, all tags and all remote refs were unchanged; nothing was pushed.
+- L12 — Close: delivered and closed with `Disposition: completed`. Every `S#` is verified on the content carried by `cd67f2a67fbdf976a1b881d90a08a04b4e427b60` and the checks at L10/L11: S1 by `AGENTS.md` carrying exactly one H1 above `<!-- core:begin -->` and none inside the region, plus the e2e structure assertion; S2 and S3 by the fresh-enrollment e2e (refused for the missing title, current after the owner adds it); S4 by the rename e2e (check, apply, check all current, no pending); S5 and S6 by the promotion and competing-heading cases at unit and e2e level; S7 by the verification cases and the e2e runs that clear pending and check directly; S8 by the kind-scoping and fence cases; S9 by the retired-metadata-beside-title case and the preserved project-region assertions; S10 by the stale-core suppression and independent-key cases; S11 by the post-reconciliation e2e (refused, moved, then current across a repeated apply); S12 by the two root-frontmatter verification cases and the no-transfer planner case; S13 by the distributed accounting bullet and the unchanged source-only neutrality text; S14 by the corrected authoring skill and the absence of any configuration or agent-definition path from the commit. Affected durable requirements R25/R26 of `core-synchronization` and R1 of `agent-workforce` are re-verified by those checks; `instruction-context` R8 was read and left unchanged. No independent review was requested, so no verdict or reviewer identity is claimed; verification is automated checks plus Mode A self-review, and the closure edit this entry belongs to is delivered by the branch's closure commit, which cannot name itself.
 
