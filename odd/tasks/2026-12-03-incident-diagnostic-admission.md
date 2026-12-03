@@ -1,11 +1,13 @@
 # Incident diagnostic admission and reuse
 
-> **Status:** active
+> **Status:** closed
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-03
+> **Closed:** 2026-12-03
+> **Disposition:** completed
 > **Objective:** Align diagnostic admission, recurrence recording, the reusable-pack contract, duplicate prevention and durable-record wording with a verified observable failure signature that carries sufficient evidence while the root cause remains undetermined.
-> **Branch:** main (local working-tree change; no branch created)
-> **Delivery:** One documentation work unit spanning the shared diagnostic contract, the incident-workflow instructions and the durable ticket-record template, delivered as local working-tree changes for user review. No commit, push, pull request or merge in this delivery.
+> **Branch:** `fix/incident-workflow/align-diagnostic-admission`
+> **Delivery:** One documentation work unit spanning the shared diagnostic contract, the incident-workflow instructions and the durable ticket-record template, delivered as one local work-unit commit on a dedicated branch; the record's closure edit rides a follow-up commit on the same branch. No push, pull request or merge in this delivery.
 > **Runner:** `pnpm --dir .agents/skills/incident-workflow exec vitest run`; `pnpm --dir cli/aicore test`; `pnpm --dir cli/aicore test:e2e`; `pnpm verify`; `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`; `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features`; `pnpm aicore check`
 
 Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) before creating or maintaining this record. Its creation, delivery, change and closure procedures are canonical; this template illustrates their layout, not another policy definition.
@@ -25,10 +27,10 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 
 ## Tasks
 
-- T1 | S1, S2, S4, S9 | inline (shared instruction and contract correction owned by this repository; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T2 | S3, S5, S6 | inline (shared instruction correction owned by this repository; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T3 | S7, S8 | inline (single-owner contract consolidation; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T4 | S10 | inline (durable-record template and synthesis wording; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S4, S9 | inline (shared instruction and contract correction owned by this repository; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
+- T2 | S3, S5, S6 | inline (shared instruction correction owned by this repository; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
+- T3 | S7, S8 | inline (single-owner contract consolidation; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
+- T4 | S10 | inline (durable-record template and synthesis wording; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
 
 ## Log
 
@@ -97,5 +99,7 @@ The user also decided: an undetermined root cause is written as `undetermined` w
 
   Durable feature record account for `odd/features/incident-handling.md`: R7 to R11 are added for the admitted capabilities, each ticked because the change delivers it and its walkthrough and checks establish it. R1 is affected by the admission and occurrence change and was re-verified; its tick stands. R2 to R6 are unaffected and were not re-verified. No requirement was reworded or retired.
 
-  Outstanding: the four task rows stay `in progress` with `commit: pending` because the user withheld commit, push, pull request and merge, and a `done` row requires a commit identifier that does not exist yet. The delivery is presented for the user's review.
+  Outstanding: none for this delivery. The four task rows are carried to `done` by the work-unit commit named in the closing entry below.
+
+- L5 — Close: 2026-12-03 — the approved corrections are delivered and verified in commit `00591791046f650335493e74aeb16b82462d37ac` on branch `fix/incident-workflow/align-diagnostic-admission`; the requirement account, prose walkthrough, verification results and self-review outcome are in L4, and the durable requirements are in `odd/features/incident-handling.md`. Zero findings remain open and every applicable check passed; `pnpm aicore check` was not applicable to this delivery, as recorded in L4. No push, pull request or merge was performed, and this closure edit is carried by the follow-up commit on the same branch.
 
