@@ -137,10 +137,14 @@ describe("initial synchronization creates the managed destination", () => {
 				expect(delivered, path).toBe(source);
 			}
 
-			// The markerless destination's previous body was preserved into its
-			// project region rather than discarded: the whole body, byte for byte.
+			// The markerless destination's own title was promoted above the core
+			// region, and the rest of its body was preserved into the project region
+			// rather than discarded.
 			const deliveredRoot = await readFile(join(fixture.destination, ROOT_FILE), "utf8");
-			expect(betweenMarkerLines(deliveredRoot, PROJECT_BEGIN, PROJECT_END)).toBe(fixture.body);
+			expect(deliveredRoot.startsWith("# Fixture project\n\n<!-- core:begin -->")).toBe(true);
+			expect(betweenMarkerLines(deliveredRoot, PROJECT_BEGIN, PROJECT_END)).toBe(
+				fixture.body.replace(/^# Fixture project\n\n/u, ""),
+			);
 
 			// Merge mode: the created destination carries the source's top-level
 			// values, and its QMD index is this destination folder's name.

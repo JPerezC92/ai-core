@@ -1112,7 +1112,7 @@ describe("region mode", () => {
 		expect(outcome.ok).toBe(true);
 		expect(bindings.save.mock.calls[0]?.[1].pending).toEqual([BOUND_SOURCE]);
 		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
-			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+			{ destination: BOUND_SOURCE, preCoreBody: true, title: null, retiredKeys: [] },
 		]);
 	});
 

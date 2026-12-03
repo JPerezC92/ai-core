@@ -149,6 +149,32 @@ A synced surface carries no destination-local version field, in the root runtime
 
 A destination's **active runtime** carries destination-only identity: its root runtime spec names the destination project and holds its own context in the project region, with no AICore identity, repository, management-tool, reuse-guide, provenance, or lineage reference. Source identity stays authoritative in the adopter's `.aicore/core.yaml` bindings, which are the provenance record.
 
+### Root document layout
+
+The root instruction document `AGENTS.md` carries one project-owned heading — an unmarked H1 naming the project — above the core region:
+
+```markdown
+# Cipher — <project identity>
+
+<!-- core:begin -->
+## Mandatory core
+...
+<!-- core:end -->
+
+<!-- project:begin -->
+## Project scope
+...
+<!-- project:end -->
+```
+
+The title belongs to the destination: synchronization preserves its bytes, never writes it, and never derives one from a directory name. The project region and that single title line are the only project-owned areas; the core region stays shared, and it carries no root-document H1. The title is an ATX H1 (`# …`); a Setext level-one heading (`Title` over a `=` underline) is still detected, but as non-canonical content above the marker or as a duplicate, never silently accepted, and the destination converts it. Headings are read only outside fenced and indented code; a heading written as raw HTML is ordinary content.
+
+Root YAML frontmatter is legitimate destination-owned metadata and is preserved: it is never generated and never refreshed from the source. `check` therefore reports no frontmatter drift for a root document. A retired `version` or `local-version` key in it is reported as the same one-time reconciliation item as elsewhere, and unrelated keys are left alone.
+
+A markerless document is enrolled with its one unambiguous leading H1 promoted to the title position; competing headings are left where they are for the destination to resolve. When the title is absent, inside the project region, or duplicated, the run records the destination in `pending` and the blocker states the one-line local edit. A missing title is therefore an intermediate enrollment state, never an accepted final one.
+
+`AGENTS.md` is an instruction document, not an agent definition. Neither supported editor documents a frontmatter contract for it, so it has none: synchronization never generates root frontmatter, never transfers source metadata into it, and preserves existing root frontmatter apart from reporting a retired version key. Agent definitions, skills and the merged configuration keep their own native contracts.
+
 ### Neutral core and source-owned state
 
 Each destination records its bound source files and the pinned core revision in its own `.aicore/core.yaml` bindings file, with its reconciliation reports under `.aicore/reconciliation/`. AICore keeps no adopter registry and no cross-destination verification checker — destination bindings are destination-owned state. Every other shipped AICore surface stays neutral and names no adopter (gitignored temporal output is not shipped).

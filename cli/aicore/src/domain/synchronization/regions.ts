@@ -13,7 +13,9 @@ import {
 	findCoreMarkers,
 	hasExactCoreMarkerLines,
 	hasExactProjectMarkerLines,
+	lineWithoutTerminator,
 	splitLinesWithTerminators,
+	unfencedLineIndices,
 } from "./markers.ts";
 
 /** A marked file split into the bytes before, inside and after its region. */
@@ -114,6 +116,44 @@ export function renderWithRegion(
 	};
 }
 
+/** Markdown's ATX level-one heading: up to three spaces, one `#`, then a space or the line end. */
+const HEADING_ONE = /^ {0,3}#(?:[ \t]|$)/u;
+
+/** A destination body split into a promoted title and the rest. */
+type PromotedTitle = {
+	readonly preamble: string;
+	readonly body: string;
+};
+
+/**
+ * Lift one unambiguous leading H1 out of a markerless destination body.
+ *
+ * Promotion happens only when the destination says one thing about its own
+ * identity: exactly one H1 exists in the whole body and it is the first
+ * non-blank line. Two competing headings, or an H1 that follows other content,
+ * are left exactly where they are — the destination owner resolves them through
+ * reconciliation, and this renderer never chooses an identity.
+ */
+function promoteLeadingTitle(body: string): PromotedTitle {
+	const lines = splitLinesWithTerminators(body);
+	const headings = unfencedLineIndices(lines).filter((index) =>
+		HEADING_ONE.test(lineWithoutTerminator(lines[index] ?? "")),
+	);
+	const [titleIndex] = headings;
+	if (headings.length !== 1 || titleIndex === undefined) {
+		return { preamble: "", body };
+	}
+	const leading = lines.slice(0, titleIndex);
+	if (leading.some((line) => line.trim() !== "")) {
+		return { preamble: "", body };
+	}
+	const rest = lines.slice(titleIndex + 1);
+	while (rest.length > 0 && (rest[0] ?? "").trim() === "") {
+		rest.shift();
+	}
+	return { preamble: `${lineWithoutTerminator(lines[titleIndex] ?? "")}\n`, body: rest.join("") };
+}
+
 /**
  * Rebuild a markerless destination as a core region plus a project region.
  *
@@ -122,26 +162,32 @@ export function renderWithRegion(
  * frontmatter instead, because there is nothing of the destination's to keep.
  * The frontmatter always ends on its own line so the core begin marker stays an
  * exact line; the source core fills the new core region; everything after the
- * frontmatter moves verbatim into the new project region.
+ * frontmatter moves verbatim into the new project region, except a single
+ * unambiguous leading H1 that a root document promotes to its own title above
+ * the core region.
  */
 export function renderInitFile(
 	destinationContent: string,
 	sourceCore: string,
 	sourceFrontmatter: string,
+	options: { readonly promoteTitle?: boolean } = {},
 ): RenderedRegion {
 	const { frontmatter, body } = splitFrontmatter(destinationContent);
 	const refresh =
 		frontmatter === ""
 			? { text: sourceFrontmatter, skipped: "" }
 			: refreshFrontmatter(frontmatter, sourceFrontmatter);
+	const promoted = options.promoteTitle === true ? promoteLeadingTitle(body) : { preamble: "", body };
+	const title = promoted.preamble === "" ? "" : `${promoted.preamble}\n`;
 	return {
 		text:
 			ensureTrailingNewline(refresh.text) +
+			title +
 			`${CORE_BEGIN}\n` +
 			ensureTrailingNewline(sourceCore) +
 			`${CORE_END}\n\n` +
 			`${PROJECT_BEGIN}\n` +
-			ensureTrailingNewline(body) +
+			ensureTrailingNewline(promoted.body) +
 			`${PROJECT_END}\n`,
 		skipped: refresh.skipped,
 	};

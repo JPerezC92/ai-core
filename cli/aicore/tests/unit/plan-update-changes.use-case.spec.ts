@@ -152,8 +152,88 @@ describe("region mode", () => {
 		const plan = outcome.ok ? outcome.plan : null;
 		// The evidence is the destination's own, so the run owes reconciliation even
 		// though the managed core region is already current.
-		expect(plan?.retiredLayout).toEqual([{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] }]);
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: true, title: null, retiredKeys: [] },
+		]);
 		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
+	test("a root title inside the project region is recorded as the one local action", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue(
+			"<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\n# Cipher — Project\n\nthis project's own rules\n<!-- project:end -->\n",
+		);
+		layout.isFile.mockResolvedValue(true);
+		layout.exists.mockResolvedValue(true);
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.retiredLayout).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "misplaced", retiredKeys: [] },
+		]);
+		expect(plan?.pending).toEqual([BOUND_SOURCE]);
+	});
+
+	test("an existing root title is preserved unchanged by the write", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		sources.readText.mockResolvedValue("");
+		destinations.readText.mockResolvedValue(
+			"# Cipher — Renamed\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\nowned\n<!-- project:end -->\n",
+		);
+		layout.isFile.mockResolvedValue(true);
+		layout.exists.mockResolvedValue(true);
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		expect(plan?.textWrites[0]?.content.startsWith("# Cipher — Renamed\n\n<!-- core:begin -->")).toBe(true);
+		expect(plan?.retiredLayout).toEqual([]);
+		expect(plan?.pending).toEqual([]);
+	});
+
+	test("existing root frontmatter keeps its keys and receives none from the source", async () => {
+		const { planner, sources, destinations, layout } = makePlanner();
+		sources.readCore.mockResolvedValue({ kind: "core", core: "core body\n" });
+		// A source that declares metadata must never transfer it into the root document.
+		sources.readText.mockResolvedValue("---\nversion: 9.9.9\n---\n");
+		destinations.readText.mockResolvedValue(
+			"---\ntitle: kept\n---\n\n# Cipher — Project\n\n<!-- core:begin -->\ncore body\n<!-- core:end -->\n\n" +
+				"<!-- project:begin -->\nowned\n<!-- project:end -->\n",
+		);
+		layout.isFile.mockResolvedValue(true);
+		layout.exists.mockResolvedValue(true);
+
+		const outcome = await planner.execute(
+			makeRequest(
+				makeBindingsDocument(),
+				await makeClearance({ [BOUND_SOURCE]: { mode: "region", role: "root" } }, layout),
+			),
+		);
+
+		expect(outcome.ok).toBe(true);
+		const plan = outcome.ok ? outcome.plan : null;
+		const content = plan?.textWrites[0]?.content ?? "";
+		expect(content.startsWith("---\ntitle: kept\n---\n")).toBe(true);
+		expect(content).not.toContain("version: 9.9.9");
+		expect(plan?.retiredLayout).toEqual([]);
 	});
 
 	test("a destination without markers is refused as invalid markers", async () => {

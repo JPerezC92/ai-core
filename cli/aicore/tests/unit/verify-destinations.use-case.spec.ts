@@ -346,12 +346,12 @@ describe("retired managed layout", () => {
 		const failure = outcome.ok ? null : outcome.failure;
 		expect(failure?.code).toBe("drift");
 		expect(failure?.message).toBe(
-			`retired layout: ${BOUND_SOURCE} (content above the core begin marker); ` +
+			`retired layout: ${BOUND_SOURCE} (content above the core begin marker other than a single title); ` +
 				"the destination is not current until this project reconciles it",
 		);
 		// The blocker carries the same evidence the refusal names.
 		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
-			{ destination: BOUND_SOURCE, preCoreBody: true, retiredKeys: [] },
+			{ destination: BOUND_SOURCE, preCoreBody: true, title: null, retiredKeys: [] },
 		]);
 	});
 
@@ -372,7 +372,7 @@ describe("retired managed layout", () => {
 				"the destination is not current until this project reconciles it",
 		);
 		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
-			{ destination: agent, preCoreBody: false, retiredKeys: ["version"] },
+			{ destination: agent, preCoreBody: false, title: null, retiredKeys: ["version"] },
 		]);
 	});
 
@@ -400,6 +400,132 @@ describe("retired managed layout", () => {
 		expect(outcome.ok).toBe(true);
 		expect(outcome.ok && outcome.message).toBe("current");
 		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([]);
+	});
+});
+
+describe("root document title currency", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	/** One bound root-role source under the destination path the case names. */
+	function bindRoot(): RegionArrangement {
+		return {
+			document: makeBindingsDocument({
+				bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "region" }],
+				pending: [],
+			}),
+			clearance: { [BOUND_SOURCE]: { mode: "region", role: "root" } },
+		};
+	}
+
+	test("exactly one title above the core region is current", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: `# Cipher — Project\n\n${marked(REGION_CORE, "owned\n")}`,
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(true);
+		expect(outcome.ok && outcome.message).toBe("current");
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([]);
+	});
+
+	test("a root document with no title is refused even when its pending list is already empty", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: marked(REGION_CORE, "owned\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.code).toBe("drift");
+		expect(failure?.message).toBe(
+			`retired layout: ${BOUND_SOURCE} (no document title above the core begin marker); ` +
+				"the destination is not current until this project reconciles it",
+		);
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: "missing", retiredKeys: [] },
+		]);
+	});
+
+	test("a title left inside the project region is refused after the managed refresh", async () => {
+		const { useCase } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: marked(REGION_CORE, "# Cipher — Project\n\nowned\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.message).toBe(
+			`retired layout: ${BOUND_SOURCE} (the document title is inside the project region, ` +
+				"not above the core begin marker); the destination is not current until this project reconciles it",
+		);
+	});
+
+	test("legitimate root frontmatter is preserved and does not block currency", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: `---\ntitle: kept\nmodel: local\n---\n# Cipher — Project\n\n${marked(REGION_CORE, "owned\n")}`,
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(true);
+		expect(outcome.ok && outcome.message).toBe("current");
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([]);
+	});
+
+	test("a retired key in root frontmatter blocks currency while the other key is untouched", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent:
+				"---\ntitle: kept\nversion: 1.0.0\n---\n# Cipher — Project\n\n" + marked(REGION_CORE, "owned\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.code).toBe("drift");
+		expect(failure?.message).toContain("retired frontmatter keys: version");
+		expect(failure?.message).not.toContain("title: kept");
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([
+			{ destination: BOUND_SOURCE, preCoreBody: false, title: null, retiredKeys: ["version"] },
+		]);
+	});
+
+	test("a stale managed region is reported as drift, and the title demand is withheld", async () => {
+		const { useCase, layout } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: marked("superseded core\n", "# Cipher — Project\n\nowned\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.message).toBe(`region drift: G:/projects/destination/${BOUND_SOURCE}`);
+		expect(layout.syncBlocker.mock.calls[0]?.[4]).toEqual([]);
+	});
+
+	test("a stale managed region still reports an independent retired key", async () => {
+		const { useCase } = makeRegionVerification({
+			...bindRoot(),
+			destinationContent: marked("superseded core\n", "owned\n", "---\nversion: 1.0.0\n---\n"),
+		});
+
+		const outcome = await useCase.execute(makeSynchronizationRequest({ editor: "opencode" }));
+
+		expect(outcome.ok).toBe(false);
+		const failure = outcome.ok ? null : outcome.failure;
+		expect(failure?.message).toContain("retired layout:");
+		expect(failure?.message).toContain("retired frontmatter keys: version");
 	});
 });
 
