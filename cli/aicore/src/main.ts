@@ -33,13 +33,7 @@ import { PlanDistribution } from "#application/synchronization/plan-distribution
 import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { toCommandArguments } from "#delivery/command-arguments.ts";
-import {
-	EXIT_INVALID,
-	EXIT_OK,
-	exitStatusForFailure,
-	renderReport,
-	renderSync,
-} from "#delivery/reporting.ts";
+import { EXIT_INVALID, EXIT_OK, exitStatusForFailure, renderReport, renderSync } from "#delivery/reporting.ts";
 import { ConsoleStreamWriter, type StreamWriter } from "#delivery/stream-writer.ts";
 import {
 	reportFileSystemFailure,

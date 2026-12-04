@@ -715,9 +715,7 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		const bindings = mock<BindingsStore>();
 		bindings.load.mockResolvedValue(
 			makeBindingsDocument({
-				bindings: [
-					{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_RAW },
-				],
+				bindings: [{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_RAW }],
 			}),
 		);
 		const clearance = mock<ClearanceStore>();

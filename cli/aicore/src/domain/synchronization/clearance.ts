@@ -13,7 +13,7 @@
 
 import { BINDING_MODES, type BindingMode, CLEARANCE_SCHEMA, MODE_MERGE } from "./constants.ts";
 import { EDITOR_PROFILES, type EditorDelivery, type EditorProfile, isEditorProfile } from "./editor-profile.ts";
-import { isAbsolutePath, isSafeRelativePath } from "./paths.ts";
+import { isSafeRelativePath } from "./paths.ts";
 
 /** One cleared source path with its mode. */
 export type ClearanceRecord = {
@@ -371,10 +371,6 @@ function readDelivery(
 		return `cleared record for ${path} declares an unsafe ${editor} destination: ${destination}`;
 	}
 	return { kind: "delivered", destination };
-}
-
-function isAbsolutePathLike(path: string): boolean {
-	return isAbsolutePath(path);
 }
 
 /** The path components that never hold distribution content. */
