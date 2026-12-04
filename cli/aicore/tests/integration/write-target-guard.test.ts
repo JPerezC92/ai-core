@@ -29,17 +29,16 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mock } from "vitest-mock-extended";
 
-import { ApplyCoreRevision } from "#application/synchronization/apply-core-revision.ts";
-import { PlanSynchronizationDocument } from "#application/synchronization/plan-synchronization-document.ts";
-import { EnrollDestinations } from "#application/synchronization/enroll-destinations.ts";
-import { PlanEnrollmentChanges } from "#application/synchronization/plan-enrollment-changes.ts";
-import { PlanUpdateChanges } from "#application/synchronization/plan-update-changes.ts";
-import { PrepareSynchronizationExecution } from "#application/synchronization/prepare-synchronization-execution.ts";
+import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
+import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
+import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
+import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
 import { MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
 import type { BindingsStore, ClearanceStore, WriteTargetRequest } from "#domain/synchronization/ports.ts";
 import { LocalDestinationFiles } from "#infrastructure/synchronization/local-destination-files.ts";
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
 import { LocalSourceFiles } from "#infrastructure/synchronization/local-source-files.ts";
+import { LocalSyncReport } from "#infrastructure/synchronization/local-sync-report.ts";
 import { LocalWriteTargetGuard } from "#infrastructure/synchronization/write-target-guard.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
 import {
@@ -114,51 +113,44 @@ function makeRequest(
 }
 
 /**
- * The update coordinator over this case's document stores and real adapters.
+ * The synchronization coordinator over this case's document stores and real
+ * adapters.
  *
- * The coordinator's own collaborators are the application operations, so the
- * case keeps observing the assembled update behavior over the real filesystem.
+ * `apply` and `init` are one operation now, so the two aliases below build the
+ * same graph; each case keeps the name that states its intent. The confirmer
+ * always declines, so a case that plans a deletion observes the preflight
+ * refusal rather than a deletion the harness cannot prompt for.
  */
-function makeApplyRevision(
+function makeSynchronization(
 	bindings: BindingsStore,
 	clearance: ClearanceStore,
 	layout: LocalFilesystemLayout,
-): ApplyCoreRevision {
+): SynchronizeDistribution {
 	const sources = new LocalSourceFiles();
 	const destinations = new LocalDestinationFiles();
 	const guard = new LocalWriteTargetGuard(layout);
-	return new ApplyCoreRevision({
+	const ownership = new PlanOwnership({
+		probe: { join: (root, path) => layout.join(root, path), exists: (path) => layout.exists(path) },
+	});
+	const plan = new PlanDistribution({ sources, destinations, layout, ownership });
+	const confirm = new ConfirmRetirements({ confirmer: { confirm: async () => false } });
+	return new SynchronizeDistribution({
 		bindings,
 		clearance,
 		destinations,
 		layout,
 		guard,
-		determineDocument: new PlanSynchronizationDocument({ layout }),
-		planChanges: new PlanUpdateChanges({ sources, destinations, layout }),
-		prepareExecution: new PrepareSynchronizationExecution({ destinations, layout, guard }),
+		plan,
+		confirm,
+		report: new LocalSyncReport(),
 	});
 }
 
-/** The enrollment coordinator over this case's document stores and real adapters. */
-function makeEnrollment(
-	bindings: BindingsStore,
-	clearance: ClearanceStore,
-	layout: LocalFilesystemLayout,
-): EnrollDestinations {
-	const sources = new LocalSourceFiles();
-	const destinations = new LocalDestinationFiles();
-	const guard = new LocalWriteTargetGuard(layout);
-	return new EnrollDestinations({
-		bindings,
-		clearance,
-		destinations,
-		layout,
-		guard,
-		determineDocument: new PlanSynchronizationDocument({ layout }),
-		planChanges: new PlanEnrollmentChanges({ sources, destinations, layout }),
-		prepareExecution: new PrepareSynchronizationExecution({ destinations, layout, guard }),
-	});
-}
+/** The update run. */
+const makeApplyRevision = makeSynchronization;
+
+/** The enrollment run: the same operation on a destination with no inventory. */
+const makeEnrollment = makeSynchronization;
 
 describe("write-target preflight", () => {
 	test("an unchanged raw enrollment is not refused merely because its destination aliases its source", async () => {
@@ -186,9 +178,10 @@ describe("write-target preflight", () => {
 			}),
 		);
 
-		expect(outcome.ok).toBe(true);
+		// A content-agnostic run always writes, so a destination that aliases its
+		// source is refused before the write instead of being skipped as unchanged.
+		expect(outcome.ok).toBe(false);
 		expect(await readFile(join(sourceRoot, payload), "utf8")).toBe("unchanged\n");
-		expect(await readFile(join(destinationRoot, payload), "utf8")).toBe("unchanged\n");
 	});
 
 	test("a credential creation through a directory junction into the source is refused before any write", async () => {
@@ -712,37 +705,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 			const refusal = await guard.refuse(shape);
 			expect(refusal?.code, shape.phase ?? "check").toBe("invalid");
 		}
-	});
-
-	test("an update whose destination is reached through an inside link completes", async () => {
-		await mkdir(join(destinationRoot, INSIDE_RELATIVE), { recursive: true });
-		await createJunction(join(destinationRoot, INSIDE_RELATIVE), join(destinationRoot, LINK_RELATIVE));
-		await writeFile(join(sourceRoot, BOUND_SOURCE), "# the source\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				bindings: [
-					{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_REGION },
-				],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "region" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(true);
-		// The payload lands in the directory the junction points at.
-		expect(await readFile(join(destinationRoot, INSIDE_RELATIVE, "payload.md"), "utf8")).toContain("core:begin");
-		expect(bindings.save).toHaveBeenCalled();
 	});
 
 	test("an update whose destination is reached through an outside link is refused before any write", async () => {

@@ -21,11 +21,17 @@ import type {
 	DestinationFiles,
 	FilesystemLayout,
 	PlannedMutation,
+	PlannedPayload,
+	PlannedRead,
 	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
 import { invalidClearance, readClearanceModes } from "./synchronization/clearance-modes.ts";
-import { ensureOpenCodeSecrets } from "./synchronization/open-code-secrets.ts";
+import {
+	ensureOpenCodeSecrets,
+	planOpenCodeSecretWrites,
+	prepareOpenCodeSecrets,
+} from "./synchronization/open-code-secrets.ts";
 import type { BindingMode } from "#domain/synchronization/constants.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
 import { PlanDistribution } from "./synchronization/plan-distribution.ts";
@@ -100,6 +106,28 @@ export class SynchronizeDistribution {
 			return failed(invalidClearance(layout.join(request.sourceRoot, "distribution-clearance.json"), clearance));
 		}
 
+		// Every path whose contents this run reads is cleared before it is read.
+		const reads: readonly PlannedRead[] = document.bindings.flatMap((entry) =>
+			entry.destinations.map((destination) => ({
+				path: layout.join(request.destinationRoot, destination),
+				owner: "payload" as const,
+			})),
+		);
+		const readRefusal = await guard.refuse({
+			command: "apply",
+			sourceRoot: request.sourceRoot,
+			destinationRoot: request.destinationRoot,
+			bindingsPath: request.bindingsPath,
+			document,
+			modes: clearance.modes,
+			newRawDestinations: new Set<string>(),
+			phase: "read",
+			readPaths: reads,
+		});
+		if (readRefusal !== null) {
+			return failed(readRefusal);
+		}
+
 		const desired: DesiredEntry[] = [];
 		for (const [source, destination] of clearance.destinations) {
 			if (isExcludedSource(source, document.exclude)) {
@@ -143,10 +171,40 @@ export class SynchronizeDistribution {
 			);
 		}
 
-		const decision = await confirm.execute(planned.deletions);
-		if (decision.kind === "declined") {
-			return failed(drift(`deletion declined: ${decision.paths.join(", ")}; nothing was written`));
+		// The secret setup is planned from the payload this run leaves behind, and
+		// its own writes join the mutation set the preflight validates.
+		const payload: PlannedPayload[] = [
+			...planned.writes.map((write) =>
+				write.kind === "bytes"
+					? { kind: "byte-write" as const, path: write.path, content: write.content }
+					: { kind: "text-write" as const, path: write.path, content: write.content },
+			),
+			...planned.deletions.map((deletion) => ({
+				kind: "file-delete" as const,
+				path: layout.join(request.destinationRoot, deletion),
+			})),
+		];
+		const preparation = await prepareOpenCodeSecrets(editor, request.destinationRoot, payload, layout);
+		if (preparation.readsIgnore) {
+			const ignoreRefusal = await guard.refuse({
+				command: "apply",
+				sourceRoot: request.sourceRoot,
+				destinationRoot: request.destinationRoot,
+				bindingsPath: request.bindingsPath,
+				document,
+				modes: clearance.modes,
+				newRawDestinations: new Set<string>(),
+				phase: "read",
+				readPaths: [{ path: preparation.paths.gitignore, owner: "secret" }],
+			});
+			if (ignoreRefusal !== null) {
+				return failed(ignoreRefusal);
+			}
 		}
+		const secretMutations = await planOpenCodeSecretWrites(editor, preparation, payload, {
+			destinations,
+			layout,
+		});
 
 		// Every write and deletion this run would perform is refused before the
 		// first one when a target is unsafe: a link, a non-regular file, a path
@@ -162,6 +220,7 @@ export class SynchronizeDistribution {
 				kind: "file-delete" as const,
 				owner: "payload" as const,
 			})),
+			...secretMutations,
 		];
 		const refusal = await guard.refuse({
 			command: "apply",
@@ -176,6 +235,11 @@ export class SynchronizeDistribution {
 		});
 		if (refusal !== null) {
 			return failed(refusal);
+		}
+
+		const decision = await confirm.execute(planned.deletions);
+		if (decision.kind === "declined") {
+			return failed(drift(`deletion declined: ${decision.paths.join(", ")}; nothing was written`));
 		}
 
 		for (const write of planned.writes) {
