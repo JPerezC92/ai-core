@@ -1,6 +1,6 @@
 # Accepted debt register
 
-A single register in `.aicore/core/knowledge/debt.md` holds every accepted, non-blocking deferred work item with the evidence that justified deferral, the criteria for clearing it and the explicit deferral decision, so a deferred obligation stays visible instead of living only in a change record, a review summary or a report. The register holds open debts only; retired entries live in Git history.
+An accepted, non-blocking deferred work item is held in the project's own debt register — the file that project's instructions declare — with the evidence that justified deferral, the criteria for clearing it and the explicit deferral decision, so a deferred obligation stays visible instead of living only in a change record, a review summary or a report. The register holds open debts only; retired entries live in Git history. The entry format, allocation rules and register requirement are owned by `.aicore/core/knowledge/debt-policy.md`; the register is project data and is never distributed.
 
 **Status:** partial
 

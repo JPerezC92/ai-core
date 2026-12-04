@@ -32,8 +32,8 @@
 - T7 | S7 | inline (deletion confirmation) — Cipher 🔓 (Lead Orchestrator) | done | commit: 20135e45cd007e23d513acb3a7c1b3986ac86582
 - T8 | S8 | inline (report content and discoverability) — Cipher 🔓 (Lead Orchestrator) | done | commit: 20135e45cd007e23d513acb3a7c1b3986ac86582
 - T9 | S9 | inline (inventory ownership semantics) — Cipher 🔓 (Lead Orchestrator) | done | commit: 20135e45cd007e23d513acb3a7c1b3986ac86582
-- T10 | S10 | inline (trimmed check) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T11 | S1 | inline (feature contract rewrite) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T10 | S10 | inline (trimmed check) — Cipher 🔓 (Lead Orchestrator) | done | commit: 5d5eff319eb3b8273bfe4fda650c9edf27c7dcf8
+- T11 | S1 | inline (feature contract rewrite) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
 - T12 | S1 | inline (adoption documentation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
 
 ## Log
