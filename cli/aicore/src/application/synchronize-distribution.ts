@@ -23,6 +23,7 @@ import type {
 	PlannedMutation,
 	PlannedPayload,
 	PlannedRead,
+	SyncReportWriter,
 	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
@@ -36,11 +37,6 @@ import type { BindingMode } from "#domain/synchronization/constants.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
 import { PlanDistribution } from "./synchronization/plan-distribution.ts";
 import { ConfirmRetirements } from "./synchronization/confirm-retirements.ts";
-
-/** Writes the blocked run's destination-local report and returns its path. */
-export type SyncReportWriter = {
-	write(destinationRoot: string, report: string): Promise<string>;
-};
 
 /** What one synchronization run is asked to do. */
 export type SynchronizeDistributionRequest = {
@@ -155,15 +151,22 @@ export class SynchronizeDistribution {
 		}
 
 		if (planned.kind === "blocked") {
-			const path = await report.write(
+			const collisions = planned.collisions;
+			const written = await report.write(
 				request.destinationRoot,
-				renderCollisionReport({ destination: request.destinationRoot, collisions: planned.collisions }),
+				renderCollisionReport({ destination: request.destinationRoot, collisions }),
 			);
+			// The report is a convenience; its failure must not cost the operator the
+			// only diagnostic the run produces, so the collisions are named here either
+			// way and the report's own failure is stated beside them.
+			const reportOutcome = written.ok
+				? `Report: ${written.path}`
+				: `The report could not be written: ${written.reason}`;
 			return failed(
 				drift(
-					`ownership collision on ${String(planned.collisions.length)} path(s): ${planned.collisions
+					`ownership collision on ${String(collisions.length)} path(s): ${collisions
 						.map((collision) => collision.path)
-						.join(", ")}. Nothing was written. Report: ${path}`,
+						.join(", ")}. Nothing was written. ${reportOutcome}`,
 				),
 			);
 		}

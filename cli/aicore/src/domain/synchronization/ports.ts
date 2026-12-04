@@ -131,3 +131,20 @@ export interface WriteTargetGuard {
 	/** Return the refusal these write targets earn, or `null` when all are safe. */
 	refuse(request: WriteTargetRequest): Promise<SynchronizationFailure | null>;
 }
+
+/** The outcome of writing a blocked run's destination-local report. */
+export type SyncReportWrite =
+	| { readonly ok: true; readonly path: string }
+	| { readonly ok: false; readonly reason: string };
+
+export interface SyncReportWriter {
+	/**
+	 * Write the blocked run's report and return its path, or report why the
+	 * destination could not be written.
+	 *
+	 * A report is a diagnostic, never the run's safety guarantee: when the
+	 * destination refuses the write, the refusal is a value so the caller can
+	 * still state the collisions. Any other exception stays an exception.
+	 */
+	write(destinationRoot: string, report: string): Promise<SyncReportWrite>;
+}

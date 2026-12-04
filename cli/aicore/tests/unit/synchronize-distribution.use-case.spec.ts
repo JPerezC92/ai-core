@@ -28,6 +28,8 @@ const REVISION = "0123456789abcdef0123456789abcdef01234567";
 type Harness = {
 	readonly plan?: unknown;
 	readonly guardRefusal?: boolean;
+	/** Whether the report destination refuses the write. */
+	readonly reportRefusal?: string;
 };
 
 /** Build the coordinator over fakes that record every effect. */
@@ -91,7 +93,9 @@ function build(harness: Harness = {}) {
 	const report = {
 		write: async (_root: string, text: string) => {
 			reports.push(text);
-			return "/dest/.aicore/sync-report.md";
+			return harness.reportRefusal === undefined
+				? { ok: true as const, path: "/dest/.aicore/sync-report.md" }
+				: { ok: false as const, reason: harness.reportRefusal };
 		},
 	};
 	const guard = {
@@ -142,6 +146,34 @@ describe("the synchronization coordinator", () => {
 		expect(outcome.ok ? "" : outcome.failure.message).toContain("/dest/.aicore/sync-report.md");
 		expect(run.reports).toHaveLength(1);
 		expect(run.reports[0]).toContain("`a.md`");
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	test("a report that cannot be written still names every collision and the failure", async () => {
+		const run = build({
+			plan: {
+				execute: async () => ({
+					kind: "blocked",
+					collisions: [
+						{ path: "a.md", reason: "the path already exists and is not owned" },
+						{ path: "b.md", reason: "the path already exists and is not owned" },
+					],
+				}),
+			},
+			reportRefusal: "EACCES: permission denied, open '/dest/.aicore/sync-report.md'",
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(false);
+		const message = outcome.ok ? "" : outcome.failure.message;
+		// The diagnostic the report would have carried survives the report's failure.
+		expect(message).toContain("ownership collision on 2 path(s)");
+		expect(message).toContain("a.md");
+		expect(message).toContain("b.md");
+		expect(message).toContain("could not be written");
+		expect(message).toContain("EACCES");
 		expect(run.written).toEqual([]);
 		expect(run.saved).toEqual([]);
 	});
