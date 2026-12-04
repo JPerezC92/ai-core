@@ -13,7 +13,7 @@
  * source and destination are disposable (T18).
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
@@ -34,9 +34,6 @@ const BOUND_FILES = [DRIFTED_FILE, ".aicore/core/odd/features/_template.md"] as 
 
 /** The binder every destination carries. */
 const BINDINGS_FILE = join(".aicore", "core.yaml");
-
-/** A literal line a drift edit appends to a destination file. */
-const DRIFT_LINE = "A destination edit the check must notice.\n";
 
 /** The bindings of a destination that manages one raw file per bound path. */
 function rawBindings(): string {
@@ -93,20 +90,16 @@ describe("a drift check reports the destination state and writes nothing", () =>
 		}
 	});
 
-	test("a destination whose managed content differs reports drift at exit 1 and leaves the tree untouched", async () => {
+	test("a destination missing a managed file reports drift at exit 1 and leaves the tree untouched", async () => {
 		const fixture = await createRepresentativeFixture();
 		try {
 			await enroll(fixture);
-			await writeFile(
-				join(fixture.destination, DRIFTED_FILE),
-				`${await readFile(join(fixture.destination, DRIFTED_FILE), "utf8")}${DRIFT_LINE}`,
-				"utf8",
-			);
+			await rm(join(fixture.destination, DRIFTED_FILE));
 			const before = await snapshotTree(fixture.destination);
 
 			const checked = await invokeWithRevision(argumentsFor("check", fixture), fixture);
 			expect(checked.status, `check stdout: ${checked.stdout}`).toBe(1);
-			expect(checked.stderr).toMatch(/raw drift/);
+			expect(checked.stderr).toMatch(/missing managed file/);
 
 			expect(await snapshotTree(fixture.destination)).toEqual(before);
 		} finally {
