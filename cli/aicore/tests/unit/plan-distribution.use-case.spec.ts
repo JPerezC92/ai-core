@@ -106,6 +106,39 @@ describe("planning a distribution", () => {
 		expect(plan.managed).toEqual([]);
 	});
 
+	test("a source declared as a Cursor rule is written with the always-applied frontmatter and its own text", async () => {
+		const plan = await build({
+			desired: [
+				{
+					source: "agent-contract.md",
+					destination: ".cursor/rules/agent-contract.mdc",
+					mode: "raw",
+					format: "cursor-rule",
+				},
+			],
+			sources: { [`${SOURCE_ROOT}/agent-contract.md`]: "# Agent contract\n\nBody.\n" },
+		});
+
+		expect(plan.kind).toBe("planned");
+		if (plan.kind !== "planned") return;
+		expect(plan.writes).toHaveLength(1);
+		const write = plan.writes[0];
+		expect(write?.kind).toBe("text");
+		if (write?.kind !== "text") return;
+		expect(write.content).toBe("---\nalwaysApply: true\n---\n\n# Agent contract\n\nBody.\n");
+	});
+
+	test("a source with no declared format is copied verbatim", async () => {
+		const plan = await build({
+			desired: [{ source: "a.md", destination: "a.md", mode: "raw" }],
+			sources: { [`${SOURCE_ROOT}/a.md`]: "# A\n" },
+		});
+
+		expect(plan.kind).toBe("planned");
+		if (plan.kind !== "planned") return;
+		expect(plan.writes[0]?.kind).toBe("bytes");
+	});
+
 	test("a desired path whose source is gone fails the plan instead of writing an empty file", async () => {
 		const plan = await build({ desired: [{ source: "a.md", destination: "a.md", mode: "raw" }] });
 

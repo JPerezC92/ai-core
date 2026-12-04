@@ -12,7 +12,14 @@
  */
 
 import { BINDING_MODES, type BindingMode, CLEARANCE_SCHEMA, MODE_MERGE } from "./constants.ts";
-import { EDITOR_PROFILES, type EditorDelivery, type EditorProfile, isEditorProfile } from "./editor-profile.ts";
+import {
+	EDITOR_PROFILES,
+	type DeliveryFormat,
+	type EditorDelivery,
+	type EditorProfile,
+	isDeliveryFormat,
+	isEditorProfile,
+} from "./editor-profile.ts";
 import { isSafeRelativePath } from "./paths.ts";
 
 /** One cleared source path with its mode. */
@@ -50,6 +57,8 @@ export type ClearanceExpansion = {
 	readonly modes: ReadonlyMap<string, BindingMode>;
 	/** The destination path of every source this editor receives. */
 	readonly destinations: ReadonlyMap<string, string>;
+	/** The framing each destination receives; a source absent here is verbatim. */
+	readonly formats: ReadonlyMap<string, DeliveryFormat>;
 };
 
 const RECORD_FIELDS: ReadonlySet<string> = new Set(["mode", "editors", "omit_mcp_servers"]);
@@ -113,6 +122,14 @@ function deliveryForEditor(path: string, entry: ClearanceEntry, editor: EditorPr
 	return { kind: "delivered", destination: path };
 }
 
+/** Merge-mode MCP server names a destination must not receive. */
+export function omitMcpServersOf(entry: ClearanceEntry | undefined): ReadonlySet<string> {
+	if (entry === undefined || entry.kind !== "file") {
+		return new Set();
+	}
+	return new Set(entry.omitMcpServers);
+}
+
 /**
  * Map every cleared path, and every enumerated file under a cleared directory
  * root, to its distribution mode and its destination for one editor.
@@ -124,14 +141,6 @@ function deliveryForEditor(path: string, entry: ClearanceEntry, editor: EditorPr
  * A source the editor does not receive joins neither map: it is not cleared for
  * that editor and cannot be synchronized to it.
  */
-/** Merge-mode MCP server names a destination must not receive. */
-export function omitMcpServersOf(entry: ClearanceEntry | undefined): ReadonlySet<string> {
-	if (entry === undefined || entry.kind !== "file") {
-		return new Set();
-	}
-	return new Set(entry.omitMcpServers);
-}
-
 export function expandClearance(
 	entries: ReadonlyMap<string, ClearanceEntry>,
 	enumerated: ReadonlyMap<string, readonly string[]>,
@@ -139,14 +148,19 @@ export function expandClearance(
 ): ClearanceExpansion {
 	const modes = new Map<string, BindingMode>();
 	const destinations = new Map<string, string>();
+	const formats = new Map<string, DeliveryFormat>();
 	for (const [path, entry] of entries) {
 		const delivery = deliveryForEditor(path, entry, editor);
 		if (delivery.kind === "omitted") {
 			continue;
 		}
+		const format = delivery.format;
 		if (entry.kind === "file") {
 			modes.set(path, entry.mode);
 			destinations.set(path, delivery.destination);
+			if (format !== undefined && format !== "verbatim") {
+				formats.set(path, format);
+			}
 			continue;
 		}
 		for (const relativePath of enumerated.get(path) ?? []) {
@@ -157,7 +171,7 @@ export function expandClearance(
 			destinations.set(path + relativePath, delivery.destination + relativePath);
 		}
 	}
-	return { modes, destinations };
+	return { modes, destinations, formats };
 }
 
 /** The registry record covering one path, with a root's relative path when it is one. */
@@ -342,18 +356,31 @@ function readDelivery(
 	if (!isRecord(rawDelivery)) {
 		return `cleared record for ${path} has an invalid ${editor} delivery`;
 	}
-	const unknown = Object.keys(rawDelivery).find((key) => key !== "destination" && key !== "omitted");
+	const unknown = Object.keys(rawDelivery).find(
+		(key) => key !== "destination" && key !== "omitted" && key !== "format",
+	);
 	if (unknown !== undefined) {
 		return `cleared record for ${path} has an unknown ${editor} delivery field: ${unknown}`;
 	}
 	const omitted = rawDelivery["omitted"];
 	const destination = rawDelivery["destination"];
+	const format = rawDelivery["format"];
+	if (format !== undefined && (typeof format !== "string" || !isDeliveryFormat(format))) {
+		const shown = typeof format === "string" ? format : JSON.stringify(format);
+		return `cleared record for ${path} declares an unknown ${editor} delivery format: ${shown}`;
+	}
+	if (format === "cursor-rule" && directoryRoot) {
+		return `cleared record for ${path} declares a directory root that cannot carry a ${editor} rule format`;
+	}
 	if (omitted !== undefined && destination !== undefined) {
 		return `cleared record for ${path} declares both a destination and an omission for ${editor}`;
 	}
 	if (omitted !== undefined) {
 		if (omitted !== true) {
 			return `cleared record for ${path} declares a non-true omission for ${editor}`;
+		}
+		if (format !== undefined) {
+			return `cleared record for ${path} declares a format for an omitted ${editor} delivery`;
 		}
 		return { kind: "omitted" };
 	}
@@ -369,7 +396,9 @@ function readDelivery(
 	if (!isSafeRelativePath(destination)) {
 		return `cleared record for ${path} declares an unsafe ${editor} destination: ${destination}`;
 	}
-	return { kind: "delivered", destination };
+	return format === "cursor-rule"
+		? { kind: "delivered", destination, format: "cursor-rule" }
+		: { kind: "delivered", destination };
 }
 
 /** The path components that never hold distribution content. */

@@ -11,6 +11,8 @@
 
 import { MODE_MERGE, type BindingMode } from "#domain/synchronization/constants.ts";
 import type { Collision } from "#domain/synchronization/collision-report.ts";
+import type { DeliveryFormat } from "#domain/synchronization/editor-profile.ts";
+import { CURSOR_RULE_FRONTMATTER } from "#domain/synchronization/editor-profile.ts";
 import type { SynchronizationFailure } from "#domain/synchronization/failures.ts";
 import { drift, invalid } from "#domain/synchronization/failures.ts";
 import { mergeTopLevel } from "#domain/synchronization/merge.ts";
@@ -27,6 +29,8 @@ export type DesiredEntry = {
 	readonly mode: BindingMode;
 	/** Merge mode only: server names a destination never receives. */
 	readonly omitMcpServers?: readonly string[];
+	/** The framing this destination receives; absent means verbatim. */
+	readonly format?: DeliveryFormat;
 };
 
 /** One write the run performs. */
@@ -129,6 +133,14 @@ export class PlanDistribution {
 			const bytes = await sources.readBytes(sourcePath);
 			if (bytes === null) {
 				return { kind: "failed", failure: drift(`missing source: ${sourcePath}`) };
+			}
+			if (desired.format === "cursor-rule") {
+				// A Cursor destination must load a rule's own text: the file is written
+				// behind the always-applied frontmatter, and its bytes are otherwise the
+				// source's own. One canonical file therefore serves both editors.
+				const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+				writes.push({ kind: "text", path: destinationPath, content: CURSOR_RULE_FRONTMATTER + text });
+				continue;
 			}
 			writes.push({ kind: "bytes", path: destinationPath, content: bytes });
 		}

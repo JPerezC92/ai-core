@@ -64,7 +64,7 @@ Roster changes are a user decision.
 
 ## Instruction routing
 
-OpenCode loads this contract and `.aicore/core/knowledge/agent-rules.md` in full. A project on Cursor receives no configured instruction list: it reads the Core contract and the Core rules through its native rule file. The workflow entry is read on the applicable triggers below in either harness; it is not automatically loaded by a path reference.
+OpenCode loads this contract and `.aicore/core/knowledge/agent-rules.md` in full through its configured `instructions` list. A project on Cursor receives both texts as always-applied rules in `.cursor/rules/`, which its editor and its CLI load into every session. The workflow entry is read on the applicable triggers below in either harness; it is not automatically loaded by a path reference.
 
 Every other owner is reached by reading it **before** the named action:
 

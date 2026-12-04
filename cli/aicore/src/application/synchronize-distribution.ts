@@ -130,11 +130,13 @@ export class SynchronizeDistribution {
 			if (mode === undefined) {
 				continue;
 			}
+			const format = clearance.formats.get(source);
 			desired.push({
 				source,
 				destination,
 				mode,
 				omitMcpServers: [...omitMcpServersOf(clearance.entries.get(source))],
+				...(format === undefined ? {} : { format }),
 			});
 		}
 

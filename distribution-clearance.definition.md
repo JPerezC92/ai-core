@@ -12,12 +12,12 @@ The source-side registry that declares what the Core distributes. It lives at th
 
 ## Record kinds
 
-| Kind                  | Key                                                                                                                                              | Record                                                                            | Meaning                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Harness configuration | `.opencode/opencode.jsonc`                                                                                                                       | `{"mode": "merge", "omit_mcp_servers": ["system-one", "qmd"], "editors": {…}}`    | the one documented shared-ownership exception; see **Merge exception**                                          |
-| Whole-file document   | any individually cleared file                                                                                                                    | `{"mode": "raw"}`                                                                 | delivered byte-for-byte; the source is authoritative for the entire file and the destination owns no part of it |
-| Directory root        | e.g. `.aicore/core/architecture/`, `.aicore/core/tooling/`, `.aicore/core/knowledge/diagnostics/`, `.agents/skills/<name>/`, `.opencode/agents/` | `{"mode": "raw"}`                                                                 | every enumerated file under the root is delivered whole                                                         |
-| Editor-specific row   | any row carrying `"editors": {…}`                                                                                                                | `{"mode": …, "editors": {"<editor>": {"destination": "…"} \| {"omitted": true}}}` | the row names what each editor receives and where; see **Editor profiles**                                      |
+| Kind                  | Key                                                                                                                                              | Record                                                                                           | Meaning                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Harness configuration | `.opencode/opencode.jsonc`                                                                                                                       | `{"mode": "merge", "omit_mcp_servers": ["system-one", "qmd"], "editors": {…}}`                   | the one documented shared-ownership exception; see **Merge exception**                                          |
+| Whole-file document   | any individually cleared file                                                                                                                    | `{"mode": "raw"}`                                                                                | delivered byte-for-byte; the source is authoritative for the entire file and the destination owns no part of it |
+| Directory root        | e.g. `.aicore/core/architecture/`, `.aicore/core/tooling/`, `.aicore/core/knowledge/diagnostics/`, `.agents/skills/<name>/`, `.opencode/agents/` | `{"mode": "raw"}`                                                                                | every enumerated file under the root is delivered whole                                                         |
+| Editor-specific row   | any row carrying `"editors": {…}`                                                                                                                | `{"mode": …, "editors": {"<editor>": {"destination": "…", "format": "…"} \| {"omitted": true}}}` | the row names what each editor receives and where; see **Editor profiles**                                      |
 
 Agent specs are covered by the `.opencode/agents/` directory root: every file under it is delivered whole, and there is no separate persona tier or project-owned part.
 
@@ -33,10 +33,21 @@ A run enumerates each root and adds every file it holds, except dependency insta
 
 ## Editor profiles
 
-- `opencode` receives every shared row, its agents under `.opencode/agents/`, and the merged configuration.
-- `cursor` receives the same shared rows and its agents under `.cursor/agents/`; the configuration row is `{"omitted": true}` for it.
+- `opencode` receives every shared row, its agents under `.opencode/agents/`, and the merged configuration. OpenCode loads the Core contract and rules through the `instructions` list in that configuration.
+- `cursor` receives the same shared rows and its agents under `.cursor/agents/`; the configuration row is `{"omitted": true}` for it. Cursor loads a rule's own text and never a file a rule points at, so the contract and rules are cleared a second time for that editor alone, under `format: "cursor-rule"`, and land as `.cursor/rules/*.mdc`.
 
 A row that declares `editors` names every supported editor exactly once, with either one safe destination path or `{"omitted": true}`.
+
+## Delivery format
+
+A delivered destination may declare `"format"`:
+
+| Format        | Effect                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `verbatim`    | the default: the source bytes are written unchanged                                                              |
+| `cursor-rule` | the source bytes are written behind `---\nalwaysApply: true\n---`, so Cursor loads the file as an always-on rule |
+
+The format is framing, not interpretation: the engine prepends a fixed prefix and never reads, parses or compares the payload. It applies to a single cleared file only; a directory root cannot carry it, and an omitted delivery cannot declare one.
 
 ## Validation
 

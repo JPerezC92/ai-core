@@ -14,10 +14,28 @@
       }
     },
     ".aicore/core/knowledge/agent-contract.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "editors": {
+        "opencode": {
+          "destination": ".aicore/core/knowledge/agent-contract.md"
+        },
+        "cursor": {
+          "destination": ".cursor/rules/agent-contract.mdc",
+          "format": "cursor-rule"
+        }
+      }
     },
     ".aicore/core/knowledge/agent-rules.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "editors": {
+        "opencode": {
+          "destination": ".aicore/core/knowledge/agent-rules.md"
+        },
+        "cursor": {
+          "destination": ".cursor/rules/agent-rules.mdc",
+          "format": "cursor-rule"
+        }
+      }
     },
     ".aicore/core/knowledge/agent-workflow.md": {
       "mode": "raw"

@@ -13,7 +13,7 @@ import type { SourceFacts } from "#domain/synchronization/bindings.ts";
 import { type ClearanceEntry, deliveryDeclaredFor, expandClearance } from "#domain/synchronization/clearance.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import type { PathInspection } from "#domain/ports/path-inspection.ts";
-import type { EditorProfile } from "#domain/synchronization/editor-profile.ts";
+import type { EditorProfile, DeliveryFormat } from "#domain/synchronization/editor-profile.ts";
 import { type SynchronizationFailure, invalid } from "#domain/synchronization/failures.ts";
 import type { ClearanceStore } from "#domain/synchronization/ports.ts";
 
@@ -22,6 +22,8 @@ export type ClearanceModes = {
 	readonly modes: ReadonlyMap<string, BindingMode>;
 	/** The destination path of every source this editor receives. */
 	readonly destinations: ReadonlyMap<string, string>;
+	/** The framing each destination receives; a source absent here is verbatim. */
+	readonly formats: ReadonlyMap<string, DeliveryFormat>;
 	readonly entries: ReadonlyMap<string, ClearanceEntry> | null;
 	readonly exists: boolean;
 	/** Why a present registry was rejected, or `null` when it parsed. */
@@ -46,6 +48,7 @@ export async function readClearanceModes(
 		return {
 			modes: new Map<string, BindingMode>(),
 			destinations: new Map<string, string>(),
+			formats: new Map<string, DeliveryFormat>(),
 			entries: null,
 			exists: loaded.exists,
 			reason: loaded.reason,
@@ -61,6 +64,7 @@ export async function readClearanceModes(
 	return {
 		modes: expansion.modes,
 		destinations: expansion.destinations,
+		formats: expansion.formats,
 		entries: loaded.entries,
 		exists: loaded.exists,
 		reason: null,

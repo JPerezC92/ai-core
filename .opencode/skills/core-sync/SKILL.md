@@ -1,6 +1,6 @@
 ---
 name: core-sync
-description: "Distribute exclusively Core-owned files from a source checkout into a destination at a pinned revision: create, update, recreate and retire whole files, detect ownership collisions before any write, and report a blocked run in a destination-local document. Never interprets, compares or merges distributed content. Use when delivering shared rules, skills, agents or documents to a project, when retiring a distributed file, or when a synchronization reports an ownership collision."
+description: "Distribute exclusively Core-owned files from a source checkout into a destination at a pinned revision: create, update, recreate and retire whole files, detect ownership collisions before any write, and report a blocked run in a destination-local document. Never interprets or compares distributed content. Use when delivering shared rules, skills, agents or documents to a project, when retiring a distributed file, or when a synchronization reports an ownership collision."
 license: MIT
 compatibility: opencode
 metadata:
@@ -14,7 +14,9 @@ Deliver the destination's Core-owned files from a pinned source revision and kee
 
 The engine is content-agnostic. It copies bytes, creates what is missing, retires what left the distribution, and refuses to touch a path a destination already owns. It does not compare historical versions, detect local edits, merge content, consult Git or reconstruct earlier files.
 
-**One documented exception.** The OpenCode configuration `.opencode/opencode.jsonc` is delivered by top-level key merge: source keys win, destination-only keys survive, and the `mcp` key merges by server name so destination-only servers persist and a same-named server is source-wins. Every other distributed path is whole-file.
+**One documented merge exception.** The OpenCode configuration `.opencode/opencode.jsonc` is delivered by top-level key merge: source keys win, destination-only keys survive, and the `mcp` key merges by server name so destination-only servers persist and a same-named server is source-wins. Every other distributed path is whole-file.
+
+**Framing, not interpretation.** A cleared row may declare a delivery `format` for one editor. `verbatim` is the default; `cursor-rule` writes the same source bytes behind `---\nalwaysApply: true\n---` so a Cursor destination loads the file as an always-on rule, which is how its contract and rules arrive. The engine prepends that fixed prefix and never reads, parses or compares the payload.
 
 ## Ownership and inventory
 
