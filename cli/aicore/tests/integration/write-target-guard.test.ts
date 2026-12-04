@@ -66,13 +66,12 @@ const PAYLOAD_RELATIVE = "docs/guide.md";
 const ESCAPING_PAYLOAD_RELATIVE = "../outside/payload.md";
 
 /** The root runtime file's name, which the layout resolves when none is detected. */
-const ROOT_FILE = "AGENTS.md";
 
 let root: string;
 let rootPrefix: string;
 let sourceRoot: string;
 let destinationRoot: string;
-const guard = new LocalWriteTargetGuard(new LocalFilesystemLayout());
+const guard = new LocalWriteTargetGuard();
 
 beforeEach(async () => {
 	const created = await createTemporaryRoot(ROOT_PREFIX);
@@ -128,7 +127,7 @@ function makeSynchronization(
 ): SynchronizeDistribution {
 	const sources = new LocalSourceFiles();
 	const destinations = new LocalDestinationFiles();
-	const guard = new LocalWriteTargetGuard(layout);
+	const guard = new LocalWriteTargetGuard();
 	const ownership = new PlanOwnership({
 		probe: { join: (root, path) => layout.join(root, path), exists: (path) => layout.exists(path) },
 	});
@@ -408,20 +407,6 @@ describe("write-target preflight", () => {
 		expect(await guard.refuse(makeRequest())).toBeNull();
 	});
 
-	test("an init whose raw creation would become the implicit root is refused", async () => {
-		// No root is recorded and the destination holds no instruction file, so a
-		// raw destination named AGENTS.md would become the root file itself.
-		const refusal = await guard.refuse(
-			makeRequest(PAYLOAD_RELATIVE, {
-				command: "init",
-				newRawDestinations: new Set(["AGENTS.md"]),
-			}),
-		);
-
-		expect(refusal?.code).toBe("invalid");
-		expect(refusal?.message).toContain("default root would alias newly created raw destination");
-	});
-
 	test("a target that shares the inode of a source-tree file is refused", async () => {
 		const sourceFile = join(sourceRoot, "shared-source.md");
 		const payload = join(destinationRoot, PAYLOAD_RELATIVE);
@@ -468,41 +453,6 @@ describe("write-target preflight", () => {
 });
 
 describe("reads over a directory and the secret setup's writes", () => {
-	test("a binding that owns the instruction root is refused before the root is overwritten", async () => {
-		const rootFile = join(destinationRoot, ROOT_FILE);
-		await writeFile(rootFile, "# the destination's own instructions\n");
-		await writeFile(join(sourceRoot, BOUND_SOURCE), "# the source\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				bindings: [{ source: BOUND_SOURCE, destinations: [ROOT_FILE], declaredMode: MODE_RAW }],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		const failure = outcome.ok ? null : outcome.failure;
-		// A raw binding on the instruction root aliases it: the refusal is the
-		// malformed-input class, not a drift report.
-		expect(failure?.code).toBe("invalid");
-		expect(failure?.message).toBe(
-			`invalid write target: root write target aliases non-region destination: ${rootFile}`,
-		);
-		expect(await readFile(rootFile, "utf8")).toBe("# the destination's own instructions\n");
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
 	test("a managed destination that is a directory is refused as an unsafe write target", async () => {
 		const payload = join(destinationRoot, PAYLOAD_RELATIVE);
 		await mkdir(payload, { recursive: true });
@@ -785,31 +735,6 @@ describe("root and alias refusals", () => {
 		expect(refusal?.code).toBe("invalid");
 		expect(refusal?.message).toBe(
 			`invalid write target: distinct write targets alias after resolution: ${aliased} and ${aliased}`,
-		);
-	});
-
-	test("an init whose root target aliases a non-region destination is refused", async () => {
-		// The supported instruction file is absent, so this init has no explicit
-		// root and a raw creation at that name would become the root itself.
-		const refusal = await guard.refuse({
-			command: "init",
-			sourceRoot,
-			destinationRoot,
-			bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			document: makeBindingsDocument({
-				root: null,
-				bindings: [{ source: BOUND_SOURCE, destinations: [ROOT_FILE], declaredMode: MODE_RAW }],
-			}),
-			modes: new Map([[BOUND_SOURCE, MODE_RAW]]),
-			newRawDestinations: new Set([ROOT_FILE]),
-		});
-
-		expect(refusal?.code).toBe("invalid");
-		// The aliasing root/payload pair is refused before the later
-		// planned-creation arm is reached; both refuse the same input.
-		expect(refusal?.message).toBe(
-			`invalid write target: root write target aliases non-region destination: ` +
-				join(destinationRoot, ROOT_FILE),
 		);
 	});
 });

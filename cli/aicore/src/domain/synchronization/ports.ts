@@ -84,10 +84,6 @@ export interface FilesystemLayout {
 	 * disk".
 	 */
 	enumerateFilesUnder(root: string): Promise<readonly string[]>;
-	/** The destination root runtime file's path. */
-	resolveRootFile(destinationRoot: string, document: BindingsDocument): Promise<string>;
-	/** The destination instruction root present on disk, or `null`. */
-	detectRootFile(destinationRoot: string): Promise<string | null>;
 }
 
 /** One path whose contents a command reads, with the owner of that path. */

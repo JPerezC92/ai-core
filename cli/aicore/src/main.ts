@@ -129,7 +129,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		sources: new LocalSourceFiles(),
 		destinations: new LocalDestinationFiles(),
 		layout,
-		guard: new LocalWriteTargetGuard(layout),
+		guard: new LocalWriteTargetGuard(),
 	};
 
 	// The distribution engine is composed here, at the composition root, and

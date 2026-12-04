@@ -168,7 +168,7 @@ export async function clearDestinationPending(destination: string): Promise<void
 	if (document === null) {
 		throw new Error(`the destination carries no readable bindings document: ${path}`);
 	}
-	await store.save(path, { ...document, pending: [] });
+	await store.save(path, document);
 }
 
 /**

@@ -42,7 +42,6 @@ function verify(harness: Harness) {
 
 	const document: BindingsDocument = {
 		coreRevision: harness.revision ?? REVISION,
-		root: null,
 		editor: "opencode",
 		exclude: [...(harness.exclude ?? [])],
 		bindings: (harness.managed ?? desired).map((path) => ({
@@ -50,7 +49,6 @@ function verify(harness: Harness) {
 			destinations: [path],
 			declaredMode: "raw" as const,
 		})),
-		pending: [],
 	};
 
 	const bindings = { load: async () => document } as unknown as BindingsStore;

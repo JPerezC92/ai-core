@@ -9,9 +9,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
-import { ROOT_CANDIDATES } from "#domain/synchronization/constants.ts";
 import { excludedFromDistribution } from "#domain/synchronization/clearance.ts";
-import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import type { FilesystemLayout } from "#domain/synchronization/ports.ts";
 
 import { ensureDirectory, isMissing, readEntryKind } from "./local-files.ts";
@@ -77,29 +75,6 @@ export class LocalFilesystemLayout implements FilesystemLayout {
 		};
 		await walk(root);
 		return collected.sort();
-	}
-
-	async resolveRootFile(destinationRoot: string, document: BindingsDocument): Promise<string> {
-		if (document.root !== null) {
-			return join(destinationRoot, document.root);
-		}
-		const detected = await this.detectRootFile(destinationRoot);
-		if (detected !== null) {
-			return join(destinationRoot, detected);
-		}
-		// No instruction root was detected, so the root runtime file's own name is
-		// resolved and reported missing by the reader: the blocker write is skipped
-		// rather than being written into a file this tool guessed at.
-		return join(destinationRoot, ROOT_CANDIDATES[0] ?? "AGENTS.md");
-	}
-
-	async detectRootFile(destinationRoot: string): Promise<string | null> {
-		for (const candidate of ROOT_CANDIDATES) {
-			if ((await readKind(join(destinationRoot, candidate))) === "file") {
-				return candidate;
-			}
-		}
-		return null;
 	}
 }
 

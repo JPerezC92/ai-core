@@ -34,11 +34,9 @@ export const BOUND_SOURCE = "AGENTS.md";
 export function makeBindingsDocument(overrides: Partial<BindingsDocument> = {}): BindingsDocument {
 	return {
 		coreRevision: REVISION,
-		root: null,
 		editor: "opencode",
 		exclude: [],
 		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "raw" }],
-		pending: [],
 		...overrides,
 	};
 }

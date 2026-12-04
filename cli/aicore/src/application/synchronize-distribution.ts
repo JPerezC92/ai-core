@@ -80,11 +80,9 @@ export class SynchronizeDistribution {
 		}
 		const document: BindingsDocument = loaded ?? {
 			coreRevision: request.sourceRevision,
-			root: null,
 			editor: null,
 			exclude: [],
 			bindings: [],
-			pending: [],
 		};
 		const editor = effectiveEditor(request.editor, document.editor);
 		const mismatch = editorMismatch(document.editor, request.editor);
@@ -258,10 +256,8 @@ export class SynchronizeDistribution {
 		const pinned: BindingsDocument = {
 			...document,
 			coreRevision: request.sourceRevision,
-			root: null,
 			editor: editor ?? null,
 			bindings: groupBySource(desired),
-			pending: [],
 		};
 		await bindings.save(request.bindingsPath, pinned);
 

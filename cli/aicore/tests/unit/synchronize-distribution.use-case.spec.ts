@@ -43,11 +43,9 @@ function build(harness: Harness = {}) {
 
 	const document: BindingsDocument = {
 		coreRevision: null,
-		root: null,
 		editor: "opencode",
 		exclude: [],
 		bindings: [],
-		pending: [],
 	};
 
 	const bindings = {

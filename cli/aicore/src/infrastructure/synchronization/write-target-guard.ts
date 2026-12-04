@@ -16,21 +16,9 @@ import type { BigIntStats } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 
-import {
-	type BindingMode,
-	MODE_MERGE,
-	MODE_RAW,
-	RECONCILIATION_DIRECTORY,
-	RECONCILIATION_FILENAME,
-	ROOT_CANDIDATES,
-} from "#domain/synchronization/constants.ts";
+import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { type SynchronizationFailure, invalid } from "#domain/synchronization/failures.ts";
-import type {
-	FilesystemLayout,
-	PlannedRead,
-	WriteTargetGuard,
-	WriteTargetRequest,
-} from "#domain/synchronization/ports.ts";
+import type { PlannedRead, WriteTargetGuard, WriteTargetRequest } from "#domain/synchronization/ports.ts";
 import {
 	type FileIdentity,
 	pathIdentity,
@@ -47,12 +35,6 @@ import {
 import { isFileSystemError, isMissing } from "./local-files.ts";
 
 export class LocalWriteTargetGuard implements WriteTargetGuard {
-	readonly #layout: FilesystemLayout;
-
-	constructor(layout: FilesystemLayout) {
-		this.#layout = layout;
-	}
-
 	/**
 	 * Observe the targets and return the preflight refusal, if any.
 	 *
@@ -82,8 +64,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			return await this.#refuseMutations(request, sourceRoot, destinationRoot);
 		}
 
-		const rootPath = await this.#layout.resolveRootFile(request.destinationRoot, request.document);
-		const targets: WriteTargetObservation[] = [await observe("root", rootPath)];
+		const targets: WriteTargetObservation[] = [];
 		if (request.command === "apply" || request.command === "init") {
 			for (const entry of request.document.bindings) {
 				for (const destination of entry.destinations) {
@@ -91,14 +72,6 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 				}
 			}
 			targets.push(await observe("bindings", request.bindingsPath));
-		}
-		if (request.command === "init") {
-			targets.push(
-				await observe(
-					"report",
-					join(dirname(request.bindingsPath), RECONCILIATION_DIRECTORY, RECONCILIATION_FILENAME),
-				),
-			);
 		}
 
 		const facts: WriteTargetFacts = {
@@ -108,10 +81,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
 			nonRegionDestinations: await this.#nonRegionDestinations(request),
-			implicitRoot:
-				request.command === "init" && request.document.root === null
-					? await observeImplicitRoot(request.destinationRoot)
-					: null,
+			implicitRoot: null,
 			plannedRawCreations: await plannedRawCreations(request.destinationRoot, request.newRawDestinations),
 		};
 		return refuseWriteTargets(facts);
@@ -129,8 +99,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 		sourceRoot: string,
 		destinationRoot: string,
 	): Promise<SynchronizationFailure | null> {
-		const rootPath = await this.#layout.resolveRootFile(request.destinationRoot, request.document);
-		const reads: readonly PlannedRead[] = [{ path: rootPath, owner: "root" }, ...(request.readPaths ?? [])];
+		const reads: readonly PlannedRead[] = [...(request.readPaths ?? [])];
 		const observed: WriteTargetObservation[] = [];
 		for (const read of reads) {
 			observed.push(await observe(writeTargetKind(read.owner), read.path));
@@ -152,8 +121,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 		sourceRoot: string,
 		destinationRoot: string,
 	): Promise<SynchronizationFailure | null> {
-		const rootPath = await this.#layout.resolveRootFile(request.destinationRoot, request.document);
-		const targets: WriteTargetObservation[] = [await observe("root", rootPath)];
+		const targets: WriteTargetObservation[] = [];
 		for (const mutation of request.mutations ?? []) {
 			const kind = writeTargetKind(mutation.owner);
 			const observed = await observe(kind, mutation.path);
@@ -169,10 +137,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
 			nonRegionDestinations: await this.#nonRegionDestinations(request),
-			implicitRoot:
-				request.command === "init" && request.document.root === null
-					? await observeImplicitRoot(request.destinationRoot)
-					: null,
+			implicitRoot: null,
 			plannedRawCreations: await plannedRawCreations(request.destinationRoot, request.newRawDestinations),
 		});
 	}
@@ -219,18 +184,6 @@ async function observe(kind: WriteTargetKind, path: string): Promise<WriteTarget
 		regularFile: observed?.isFile() ?? false,
 		directory: observed?.isDirectory() ?? false,
 		identity: identityOf(observed),
-	};
-}
-
-async function observeImplicitRoot(
-	destinationRoot: string,
-): Promise<{ readonly path: string; readonly resolvedPath: string; readonly regularFile: boolean }> {
-	const path = join(destinationRoot, ROOT_CANDIDATES[0] ?? "AGENTS.md");
-	const observed = await statOrNull(path);
-	return {
-		path,
-		resolvedPath: await realPathOf(path),
-		regularFile: observed?.isFile() ?? false,
 	};
 }
 

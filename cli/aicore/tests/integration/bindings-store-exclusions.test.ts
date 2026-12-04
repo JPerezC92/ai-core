@@ -132,14 +132,13 @@ function bindingsText(
 		"  destinations:",
 		`  - ${overrides.destination ?? AGENT_SOURCE}`,
 		...(overrides.mode === undefined ? [] : [`  mode: ${overrides.mode}`]),
-		`pending: ${overrides.pending ?? "[]"}`,
 		"",
 	];
 	return lines.join("\n");
 }
 
 describe("the persisted document's schema", () => {
-	it("is written with the schema label, the pinned revision, the mapping and an empty pending list", async () => {
+	it("is written with the schema label, the pinned revision and the mapping", async () => {
 		await new YamlBindingsStore().save(
 			bindingsPath,
 			makeBindingsDocument({
@@ -152,25 +151,18 @@ describe("the persisted document's schema", () => {
 		expect(text).toContain(`core_revision: "${REVISION}"`);
 		expect(text).toMatch(/^- source: \.opencode\/agents\/herald\.md$/m);
 		expect(text).toMatch(/^  - \.opencode\/agents\/herald\.md$/m);
-		expect(text).toMatch(/^pending: \[\]$/m);
 
 		// Reading the file back yields the document it was written from.
 		expect(await new YamlBindingsStore().load(bindingsPath)).toEqual({
 			coreRevision: REVISION,
-			root: null,
 			editor: "opencode",
 			exclude: [],
 			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
-			pending: [],
 		});
 	});
 
-	it("refuses a document whose schema label, revision or pending shape is malformed", async () => {
-		const malformed = [
-			bindingsText({ schema: "2" }),
-			bindingsText({ coreRevision: "deadbeef" }),
-			bindingsText({ pending: "5" }),
-		];
+	it("refuses a document whose schema label or revision is malformed", async () => {
+		const malformed = [bindingsText({ schema: "2" }), bindingsText({ coreRevision: "deadbeef" })];
 		for (const text of malformed) {
 			await writeFile(bindingsPath, text, "utf8");
 			expect(await new YamlBindingsStore().load(bindingsPath), text).toBeNull();

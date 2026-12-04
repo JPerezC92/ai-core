@@ -51,9 +51,6 @@ export function readDocumentText(text: string): unknown {
 /** Render a bindings document. */
 export function writeBindingsDocument(record: BindingsRecord): string {
 	const lines: string[] = [`schema: ${String(record.schema)}`, `core_revision: ${scalar(record.core_revision)}`];
-	if (record.root !== undefined) {
-		lines.push(`root: ${scalar(record.root)}`);
-	}
 	if (record.editor !== undefined) {
 		lines.push(`editor: ${scalar(record.editor)}`);
 	}
@@ -73,14 +70,6 @@ export function writeBindingsDocument(record: BindingsRecord): string {
 			for (const destination of entry.destinations) {
 				lines.push(`  - ${scalar(destination)}`);
 			}
-		}
-	}
-	if (record.pending.length === 0) {
-		lines.push("pending: []");
-	} else {
-		lines.push("pending:");
-		for (const path of record.pending) {
-			lines.push(`- ${scalar(path)}`);
 		}
 	}
 	return `${lines.join("\n")}\n`;
