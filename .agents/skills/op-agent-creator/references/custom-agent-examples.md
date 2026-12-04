@@ -4,7 +4,7 @@
 
 `.opencode/agents/docs-writer.md`:
 
-**Example notes.** This is a custom non-roster agent, so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permissions` rule set is the configured grant (`shell` denied); a command named in prose is a reference form only and does not authorize running it or changing permission config.
+**Example notes.** This is a custom non-roster agent, so the spec omits `### Roster Context`. Its reusable rules stay in `## Mandatory core` and the file has no project-owned part. The frontmatter `permissions` rule set is the configured grant (`shell` denied); a command named in prose is a reference form only and does not authorize running it or changing permission config.
 
 ```markdown
 ---
@@ -16,7 +16,6 @@ permissions:
     resource: "*"
     effect: deny
 ---
-<!-- core:begin -->
 # Docs Writer
 
 ## Mandatory core
@@ -54,14 +53,13 @@ If the source behavior is missing or contradicted, stop and report the gap. Do n
 
 - Never edit source code.
 - Never publish without human review.
-<!-- core:end -->
 ```
 
 ### Hidden subagent — `internal-helper`
 
 `.opencode/agents/internal-helper.md`:
 
-**Example notes.** This is a custom non-roster agent (hidden via `hidden: true`), so the spec omits `### Roster Context`. Its reusable rules stay in core and it has no project region. The frontmatter `permissions` rule set is the configured grant (`edit` denied, `shell` asks); a command named in prose is a reference form only and does not authorize running it, installing packages, or changing permission config.
+**Example notes.** This is a custom non-roster agent (hidden via `hidden: true`), so the spec omits `### Roster Context`. Its reusable rules stay in `## Mandatory core` and the file has no project-owned part. The frontmatter `permissions` rule set is the configured grant (`edit` denied, `shell` asks); a command named in prose is a reference form only and does not authorize running it, installing packages, or changing permission config.
 
 ```markdown
 ---
@@ -77,7 +75,6 @@ permissions:
     resource: "*"
     effect: ask
 ---
-<!-- core:begin -->
 # Internal Helper
 
 ## Mandatory core
@@ -114,5 +111,4 @@ If the question or scope is missing, stop and report the gap. Do not guess a dia
 
 - Never edit files.
 - Never run destructive commands.
-<!-- core:end -->
 ```
