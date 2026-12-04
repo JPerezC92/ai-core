@@ -19,6 +19,8 @@ This catalog is the fixed, durable index of error-signature classes shared by in
 
 - IDs are durable and immutable: an `S-xx` is never deleted, renumbered, or reused. New baseline classes are appended with approval; a destination creates its own classes in the project register instead, using the `LOCAL:` namespace.
 - A baseline class matches only when every **Required signal** is present in the ticket text; any **Exclusion** present disqualifies the class even when the required signals are present.
+- A class's **Required signals** must be satisfiable from the ticket context available at initial identification. Conditions that need later diagnostic execution belong in the class's canonical diagnostic procedure or in the problem row's `Discriminators`, not in its **Required signals**.
+- A class's **Required signals** never depend on the outcome of executing a reusable identification pack, so that pack stays discoverable before it has been executed.
 - Only this catalog and the project's local catalog match a symptom class. Ticket archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill sources — they never match a class and never issue an identification verdict.
 - Every problem row MUST reference at least one class defined here or in the project's local catalog.
 - Routing is canonical — no workaround before the canonical diagnostic runs (version-first and stop-and-ask per `.aicore/core/knowledge/agent-rules.md`).
