@@ -54,7 +54,7 @@ Keep proposed routing rows distinguishable from confirmed executed routes: a pro
 
 Application assignment rows follow the same maintenance rule: a confirmed mapping names the application, the receiving group, the resolved assignee and the evidence that established the mapping, and is updated rather than duplicated when the group, the person, or the policy changes.
 
-Routing-history maintenance does not postpone diagnostic admission. The early confirmed-root-cause admission and pre-collapse obligations belong to `incident-workflow`, independently of whether a route has executed or a routing-history row is ready.
+Routing-history maintenance does not postpone diagnostic admission. Admission and pre-collapse obligations are governed by `incident-workflow`, independently of whether a route has executed or a routing-history row is ready.
 
 <!-- core:end -->
 
