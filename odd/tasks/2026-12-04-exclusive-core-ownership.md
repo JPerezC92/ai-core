@@ -1,6 +1,8 @@
 # Exclusive Core ownership
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-04
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-04
 > **Objective:** Replace shared-ownership distribution with exclusively owned files: a project-owned instruction file, a Core-owned contract and policies, a content-agnostic CLI with an ownership preflight, and a review skill for instruction conflicts.
@@ -33,8 +35,8 @@
 - T8 | S8 | inline (report content and discoverability) — Cipher 🔓 (Lead Orchestrator) | done | commit: 20135e45cd007e23d513acb3a7c1b3986ac86582
 - T9 | S9 | inline (inventory ownership semantics) — Cipher 🔓 (Lead Orchestrator) | done | commit: 20135e45cd007e23d513acb3a7c1b3986ac86582
 - T10 | S10 | inline (trimmed check) — Cipher 🔓 (Lead Orchestrator) | done | commit: 5d5eff319eb3b8273bfe4fda650c9edf27c7dcf8
-- T11 | S1 | inline (feature contract rewrite) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T12 | S1 | inline (adoption documentation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T11 | S1 | inline (feature contract rewrite) — Cipher 🔓 (Lead Orchestrator) | done | commit: 4dffe80
+- T12 | S1 | inline (adoption documentation) — Cipher 🔓 (Lead Orchestrator) | done | commit: e7f009c653a4db1cd340d2ceccb95c9aefdf9746
 
 ## Log
 
@@ -47,6 +49,7 @@
 - L7 — 2026-12-04 — Commit `abba90cd87680cca82544e68b10b7908e7e3d006` on `refactor/core/exclusive-ownership` carries T1–T4 (25 files, one rename pair). T5 begun: the pure lifecycle table `cli/aicore/src/domain/synchronization/lifecycle.ts` and its spec `tests/unit/lifecycle.spec.ts` added; `pnpm --dir cli/aicore exec vitest run tests/unit/lifecycle.spec.ts` → 9 passed, exit 0. The module is not yet wired: `plan-update-changes` and `plan-enrollment-changes` still carry the old modes. Pointer: those paths.
 - L8 — 2026-12-04 — Commit `20135e45cd007e23d513acb3a7c1b3986ac86582` carries T5–T9 (45 files: 18 modified, 13 obsolete e2e specs deleted, 14 added). The engine now decides every path by the lifecycle table, blocks on a collected collision set with the destination-local report, confirms planned deletions, records the desired set as the inventory, and no longer reads distributed content. `pnpm verify:full` → all gates green: format, lint, typecheck, 307 unit, 99 integration, 12 e2e, every skill suite and the MCP suite. Pointer: the commit and this Log.
 - L9 — 2026-12-04 — Commits `5d5eff3` (trimmed verification), `bbfbca8` (unsafe-target guard restored in the distribution engine) and `4dffe80` (feature contracts) land the remaining engine and record work. T12 written: `README.md` adoption, ownership, retirement, migration and root-layout sections rewritten to the exclusive-ownership model; `.opencode/skills/core-sync/SKILL.md` rewritten as the operator contract at `3.0.0`; `distribution-clearance.definition.md` rewritten to the current record kinds; `op-skill-creator` and `op-agent-creator` corrected to the markerless raw-bound contract; `AGENTS.md` operator boundary updated. `pnpm verify:full` green again (291 unit, 99 integration, 12 e2e, skills and MCP). Pointer: those paths.
+- L10 — Close: 2026-12-04 — all ten Specs delivered: exclusive ownership with the documented configuration exception, the project-owned `AGENTS.md` plus the injected contract, the review skill, the debt and escalation policy split, the lifecycle table, the complete collision preflight, the confirmed retirement, the destination-local report, the ownership inventory and the presence-only verification. Commits: `abba90c`, `20135e4`, `5d5eff3`, `bbfbca8`, `4dffe80`, `e7f009c`. Verification: `pnpm verify:full` green on `e7f009c` (format, lint, typecheck, 291 unit, 99 integration, 12 e2e, every skill suite, the MCP suite). Deliberately outside this task's Specs and left open in the feature: R32 (report-write failure still names the collisions) and R33 (legacy shared-ownership state is not auto-converted); the feature therefore stays `partial` and neither is claimed as delivered. No independent review was requested; verification is automated checks plus self-review. Pointer: this record and the tree at `e7f009c`.
 
 ### Log evidence
 
