@@ -1,13 +1,11 @@
 # Incident diagnostic admission and reuse
 
-> **Status:** closed
+> **Status:** active
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-03
-> **Closed:** 2026-12-03
-> **Disposition:** completed
 > **Objective:** Align diagnostic admission, recurrence recording, the reusable-pack contract, duplicate prevention and durable-record wording with a verified observable failure signature that carries sufficient evidence while the root cause remains undetermined.
 > **Branch:** `fix/incident-workflow/align-diagnostic-admission`
-> **Delivery:** One documentation work unit spanning the shared diagnostic contract, the incident-workflow instructions and the durable ticket-record template, delivered as one local work-unit commit on a dedicated branch; the record's closure edit rides a follow-up commit on the same branch. No push, pull request or merge in this delivery.
+> **Delivery:** One documentation work unit spanning the shared diagnostic contract, the incident-workflow instructions and the durable ticket-record template, delivered as one local work-unit commit on a dedicated branch with the record's closure edit on a follow-up commit; a second work unit corrects the promotion clauses on the same branch, with the record's re-closure on its own follow-up commit. The branch is published as pull request #251; no merge is performed.
 > **Runner:** `pnpm --dir .agents/skills/incident-workflow exec vitest run`; `pnpm --dir cli/aicore test`; `pnpm --dir cli/aicore test:e2e`; `pnpm verify`; `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`; `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features`; `pnpm aicore check`
 
 Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) before creating or maintaining this record. Its creation, delivery, change and closure procedures are canonical; this template illustrates their layout, not another policy definition.
@@ -31,6 +29,7 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 - T2 | S3, S5, S6 | inline (shared instruction correction owned by this repository; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
 - T3 | S7, S8 | inline (single-owner contract consolidation; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
 - T4 | S10 | inline (durable-record template and synthesis wording; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | done | commit: 00591791046f650335493e74aeb16b82462d37ac
+- T5 | S3, S9 | inline (promotion-clause remediation of the semantic finding at the published pull-request head; no delegation trigger) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
 
 ## Log
 
@@ -101,5 +100,5 @@ The user also decided: an undetermined root cause is written as `undetermined` w
 
   Outstanding: none for this delivery. The four task rows are carried to `done` by the work-unit commit named in the closing entry below.
 
-- L5 — Close: 2026-12-03 — the approved corrections are delivered and verified in commit `00591791046f650335493e74aeb16b82462d37ac` on branch `fix/incident-workflow/align-diagnostic-admission`; the requirement account, prose walkthrough, verification results and self-review outcome are in L4, and the durable requirements are in `odd/features/incident-handling.md`. Zero findings remain open and every applicable check passed; `pnpm aicore check` was not applicable to this delivery, as recorded in L4. No push, pull request or merge was performed, and this closure edit is carried by the follow-up commit on the same branch.
+- L5 — 2026-12-03 — review of the published pull request #251 at head `4cf6408df87c4265ed2edd270ecc7f146bc3649f` found that the confirmed-case definition added at L4 widened the trigger of the unchanged promotion criterion, so two independently verified occurrences with undetermined causes could promote a `candidate` to `active` — a change to the lifecycle promotion criteria that S3 and S9 forbid. The user authorized the minimal correction on the same branch, limited to the promotion clauses and to the matching checklist clause. Work unit: the promotion clause and the `active` meaning in `.aicore/core/knowledge/diagnostics/problems.md`, the step 6 promotion clause in `.agents/skills/incident-workflow/SKILL.md`, and the promotion clause in the incident-workflow consistency checklist; the rollback boundary is those three clauses. The promotion criterion now requires at least two independent cases evidencing the same confirmed causal mechanism, an occurrence whose cause remains undetermined is recorded but does not satisfy that requirement, and promotion still leaves `Allow_exact` a deliberate per-record gate. Nothing else changes: the admission, occurrence-recording, query-pack, duplicate-prevention and responsibility-boundary corrections at L4 are untouched, and no lifecycle state, exact-identification requirement, approval mechanism, validator, script or runtime behavior is modified. The corrected rule was walked through on normal and adverse cases: two independent cases evidencing the same confirmed causal mechanism permit promotion; a single confirmed case leaves the row a `candidate`; two undetermined-cause occurrences are recorded without promotion; occurrences evidencing different confirmed mechanisms do not promote; and promotion neither enables `exact` by itself nor authorizes a fix. The first delivery's commit `00591791046f650335493e74aeb16b82462d37ac`, its account, walkthrough and verification results at L4, and the durable requirements in `odd/features/incident-handling.md` are unchanged, and the first closure entry is superseded by the re-closure below. R1 and R8 of the durable feature file are the affected requirements and are re-verified with their ticks standing; the remaining requirements are unaffected. This entry reopens the record for that work unit.
 
