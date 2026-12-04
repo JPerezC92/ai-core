@@ -9,29 +9,27 @@ metadata:
   dependencies: yaml@2.9.1
 ---
 
-## Mandatory core
-
-### What I do
+## What I do
 
 Scaffold a per-ticket analysis working set (see **Working-set and record schema**) from the analysis template (see **Working-set and record templates**) and run **register-first identification**: normalize the ticket, match an `S-xx` symptom class, then match at most one `Team: incident` `P-NNN` from the project's problem register (see **Register paths**) and issue a verdict of `exact`, `structural`, or `no_match`. The working analysis is always scaffolded; ambiguous identification remains pending. When a verified observable failure signature is supported by sufficient evidence, prepare register admission or occurrence recording immediately — the root cause may remain undetermined; mutation requires the exact approval and destination gate in step 6, before destructive collapse. Preserve every executed query durably. At close, the working analysis and the project's response-draft file collapse to the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and the cited evidence; unused inbound `downloads/` files are deleted only with close-out authorization.
 
-### When to use me
+## When to use me
 
 - Formal incident identification or handling, including a new ticket, resumption and close-out. An ordinary development error alone does not activate this workflow.
 - Cipher 🔓 (Lead Orchestrator) loads this skill before incident work and performs it directly unless separate work was explicitly authorized. For an existing working set, resume from its current state and evidence; never scaffold over it.
 - When records or transitions are incomplete, reconstruct them from available dated evidence and label reconstruction with its actual date, provenance and unknowns; preserve the original identification verdict, actual execution and counters. Do not repeat an evidenced completed external action or invent a historical sequence. Apply each still-required mechanical and semantic gate before advancing or collapse; missing evidence blocks the affected guarantee.
 - Keywords: `incident-workflow`, the analysis working set (see **Working-set and record schema**), ticket ID when no existing working analysis is present.
 
-### Arguments
+## Arguments
 
 From the user's request, extract:
 
 - **ticket id** — the ticket number (e.g. `183700`). If not provided, ask the user.
 - **`scaffold`** (optional second argument) — the user-guided mode. When present, this invocation only prepares the working set and stops (see **Mode branch — `scaffold`**). Absent, the invocation runs the standard register-first flow.
 
-### Steps
+## Steps
 
-#### Coordination preflight — direct execution default and delegated handoffs
+### Coordination preflight — direct execution default and delegated handoffs
 
 Ownership follows `.aicore/core/knowledge/agent-rules.md`: one active writer owns a canonical mutable resource at a time. **The default route is direct execution by Cipher 🔓 (Lead Orchestrator).** One agent reads the ticket through the project's authorized tool, identifies register-first, investigates, evaluates evidence, keeps the state and counters, verifies structurally and semantically, synthesizes, drafts and closes out. Reading a ticket, calling an MCP, running a script or loading a skill is a tool or a procedure; it is not a dispatch and creates no second context. When the work is performed directly, Cipher is the sole writer and the authoritative owner of every incident resource and of the single incident budget, and the dispatch, handoff and acceptance clauses below do not apply, because there is no second instance and no parent to report to.
 
@@ -45,7 +43,7 @@ When — and only when — work is actually delegated to a separate authorized i
 - Establish early which permitted capabilities this destination has for reading a ticket, mutating its diagnostic registers, validating records and collapsing the working set. A capability that exists and is permitted is used; a capability that does not exist is discovered before it becomes a late-stage blocker, not at the step that needs it. A destination's own permission configuration decides what is permitted; an absent capability never becomes one by assumption.
 - Hold reviewed outputs and dependencies stable; changed scope/inputs invalidate affected assignments/verdicts. Failed, incomplete, stale or still-mutating work cannot unblock a transition. **In a delegated run**, a required edit checkpoint returns `AWAITING_REVIEW` rather than completion, and only the assigning coordinator accepts the existing owner gate and redispatches continuation. Direct execution has no such checkpoint and no parent: Cipher satisfies the prerequisite, records the evidence and advances, and never dispatches another agent merely to accept a hypothesis, validate an edit or approve a phase transition. Missing inputs/resources return `BLOCKED` with exact evidence/need and bounded options; a delegated worker never expands scope or invokes the user-facing question tool, while direct execution may use it for a genuine user-only decision as `AGENTS.md` states.
 
-#### 1. Read the ticket
+### 1. Read the ticket
 
 Delegate all ticket data extraction to the project's ticket-read tool. Do not read the ticket system directly here.
 
@@ -60,7 +58,7 @@ Required outputs:
 
 Hold these values for later sections.
 
-#### 1b. Mode branch — `scaffold` (user-guided)
+### 1b. Mode branch — `scaffold` (user-guided)
 
 If this invocation carried the `scaffold` argument (see **Arguments**), run only this bounded sequence and stop:
 
@@ -72,7 +70,7 @@ If this invocation carried the `scaffold` argument (see **Arguments**), run only
 
 **Refuse to overwrite:** if the ticket folder already holds a working set, stop and report the existing set instead of replacing it.
 
-#### 2. Identify — register-first (`S-xx` → incident `P-NNN`)
+### 2. Identify — register-first (`S-xx` → incident `P-NNN`)
 
 For a new ticket, first initialize the registers and create the working set under steps 3.0–3.3; never overwrite an existing set. Populate the ticket identity, record metadata, symptom summary and identify-step `Pre` from the evidenced ticket context. Immediately perform step 4's scaffold validation and the post-write self-verification loop before identification; a failed validation or unresolved semantic violation stops identification. Keep the identify gate unchecked and verdict pending. For an existing working set, resume from its current state and evidence without re-scaffolding. Then run the order below without skipping or reordering, and do not consult any other source for a verdict. Record a resolved identification under step 3.4; when it is ambiguous, retain the pending working set and stop as directed below.
 
@@ -96,7 +94,7 @@ For a new ticket, first initialize the registers and create the working set unde
 - **Verdict-source restriction (HARD RULE):** only `S-xx` → incident `P-NNN` can produce `exact` or `structural`. Resolved-ticket archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill sources only — they MUST NOT issue, upgrade, or echo an identification verdict. They may be consulted only after a `no_match`, and only as labeled investigation evidence.
 - A row does not need to exist for `no_match`; an empty register is the canonical `no_match` case.
 
-#### 3. Scaffold the working analysis (always)
+### 3. Scaffold the working analysis (always)
 
 For a new ticket always scaffold the working set, including when identification remains pending; never overwrite an existing set. The `exact`, `structural`, and `no_match` paths all use the same working files.
 
@@ -112,7 +110,7 @@ For a new ticket always scaffold the working set, including when identification 
 
 **Image location rule:** every used image records its local `path:` as a ticket-folder-relative file (the project's screenshot path spelling; see **Screenshot naming convention**) and, when the ticket system returned one, its remote `url:` (ticket-system location). Never record a remote `url:` that does not exist, never fabricate a local `path:`, never spell the local path repo-relative (see **Screenshot naming convention**), and never point a response `path:` at `downloads/`.
 
-#### 4. Validate
+### 4. Validate
 
 Immediately after scaffolding, run the incident-workflow validator script (see **Validator script**) with the ticket folder's analysis directory and `--scaffold`. Exit 0 → proceed. Non-zero exit → read the error output, fix the offending field, re-run. Do NOT continue until the validator passes.
 
@@ -122,7 +120,7 @@ Immediately after scaffolding, run the incident-workflow validator script (see *
 
 Validator success is not semantic coordination proof. Header advancement also requires acceptance of every relevant producer/consumer result and applicable gate, and writer ownership transfers only through the preflight handoff. In direct execution Cipher's own acceptance of the completed-step validator and the applicable gates satisfies this, and no ownership transfer occurs.
 
-#### 5. Continue with the owning writer
+### 5. Continue with the owning writer
 
 After the analysis scaffolds and validates:
 
@@ -131,7 +129,7 @@ After the analysis scaffolds and validates:
 
 **HARD RULE — investigate-step ownership:** the investigate step is executed under `references/analysis/02-investigate.md` by its writer, who records its outcome in `state.md`. By default that writer is Cipher 🔓 (Lead Orchestrator) executing directly; an assignment exists only when separate work was explicitly authorized, and in that case the coordinator owns the assignment and accepts the result. This skill never dispatches agents on its own, and the step's name does not authorize delegation.
 
-#### 6. Register admission and occurrence recording (verified signature; non-destructive)
+### 6. Register admission and occurrence recording (verified signature; non-destructive)
 
 Discover the destination's permitted register mutation and validation capabilities during preflight, before admission becomes a late blocker. Preparation starts as soon as a verified observable failure signature is supported by sufficient evidence — the root cause may remain undetermined — and it does not wait for the close-out authorization (see **Working-set and record schema**). The coordinator prepares an evidence-backed register draft and presents it for exact user approval (`approved` or `aprobado`). Only after approval, apply exactly the approved mutation with a capability permitted by destination governance; an existing permitted editor suffices. Independently of the mutation, run the applicable diagnostic mechanical checks and verify evidence, identifiers, semantic equivalence, lifecycle and case pointers semantically. Recheck identifiers and semantic equivalence in the registers immediately before applying the approved mutation; if the proposed mutation has materially changed, obtain the applicable approval again instead of reusing a stale one. If authority, a permitted capability or a guarantee is missing, stop the affected operation and report it; for a defective prescribed procedure or instrument follow `.aicore/core/knowledge/agent-workflow.md` → Verification contingency, never bypassing permission or approval. This step is the only place a diagnostic register is mutated; the investigate step records evidence and never mutates a register. Complete the approved register mutation before destructive collapse:
 
@@ -144,7 +142,7 @@ Register growth requires the durable case pointer. When the proof path is a reus
 
 This step is not destructive and never gates on file deletion.
 
-#### 7. Close-out (two-stage: readiness gate, then authorized collapse)
+### 7. Close-out (two-stage: readiness gate, then authorized collapse)
 
 When register admission or occurrence recording is applicable under step 6, apply the approved mutation before collapse and include admission in the close-out actions. This step only confirms the earlier mutation — it never re-admits and never re-records an occurrence. If applicable admission lacks required approval or a permitted mutation capability, halt before collapse. The durable set is the durable ticket record plus the project's screenshots and validations directories (see **Working-set and record schema**), and every other cited evidence file; unused inbound `downloads/` files are not durable. At close, run this order without skipping or reordering:
 
@@ -156,7 +154,7 @@ When register admission or occurrence recording is applicable under step 6, appl
 6. Remove the analysis working-set state file, every analysis step file, and the project's response-draft file (see **Working-set and record schema**), and delete unused files in `downloads/`. Do not delete `screenshots/`, `validations/`, cited files, or the durable ticket record.
 7. Run the validator script (see **Validator script**) with `<ticket-folder> --close-out` and require exit 0. If it fails after collapse, halt without deleting anything further: the durable ticket record, the screenshots and validations directories, and every cited durable evidence file are never deleted to satisfy a validator.
 
-### Post-write self-verification loop
+## Post-write self-verification loop
 
 Run immediately after scaffolding, before each step-header advance, and after every advance. Iterate until a full pass finds zero violations:
 
@@ -168,7 +166,7 @@ Run immediately after scaffolding, before each step-header advance, and after ev
 
 The validator script is a helper, not the authority — it catches repetitive mechanical drift; semantic correctness is the analysis pass.
 
-### Examples
+## Examples
 
 **Example 1 — new casuistic, no register match**
 
@@ -200,7 +198,7 @@ The validator script is a helper, not the authority — it catches repetitive me
 - Given Query-budget `2/6`, one executed query yields `3/6`; a transfer preserves `3/6`, hypothesis outstanding and rerun values unchanged. A second state writer is rejected, not given another six slots.
 - A finished investigator return with a still-active browser session does not permit session transfer; missing cessation evidence blocks that access. A stale producer report or active working-file consumer blocks collapse despite a clean validator and must be resolved before `Close out now`.
 
-### Troubleshooting
+## Troubleshooting
 
 **Ownership, freshness or capacity unknown:**
 
@@ -237,7 +235,7 @@ The validator script is a helper, not the authority — it catches repetitive me
 - Cause: a distributed instruction, script or capability this skill relies on cannot establish the guarantee it exists for.
 - Fix: apply `.aicore/core/knowledge/agent-workflow.md` → `### Verification contingency`. Establish the defect and the guarantee it serves, then use an already-permitted alternative that establishes that guarantee to the same standard. A substantive mandatory requirement, an independently enforced permission, a security control or an approval gate is not a defective means and is never bypassed; stop only the affected operation when its guarantee or authority is still missing, and report the defect to its owner without waiting for its correction.
 
-### Working-set and record templates
+## Working-set and record templates
 
 Incident-workflow templates and references:
 
@@ -249,7 +247,7 @@ Incident-workflow templates and references:
 
 For synthesis only, explicitly read the external dependency `.aicore/core/knowledge/escalation-policy.md`: it owns the escalation contract and sole five-column matrix template; this project's routing rows and field/value/ID, team and tool mappings belong in the project's own routing document. Follow that owner when filling `references/analysis/03-synthesize.md`; do not copy its matrix into this skill or use escalation to issue an identification verdict. A route recommendation is not execution authorization. If the owner, applicable row, target, required mapping or evidence is missing or ambiguous, report the gap and block the affected execution rather than guess; required approval may remain pending while recommending an evidenced route.
 
-### Working-set and record schema
+## Working-set and record schema
 
 - Per-ticket analysis working set: the `analysis/` subfolder containing `state.md`, `01-identify.md`, `02-investigate.md`, `03-synthesize.md`.
 - Ticket folder artifacts: inbound `downloads/` (downloaded incident-image content; a response `path:` never points here), `screenshots/`, `validations/`, the ephemeral `response-draft.md`, and the durable `ticket_<id>.md` record.

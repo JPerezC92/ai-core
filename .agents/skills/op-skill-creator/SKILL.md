@@ -45,7 +45,7 @@ Run `## ODD preflight` before these steps. The operation class below is not the 
 This section is the single format authority for a generated skill. Do not create a competing layout.
 
 - Plain Markdown with H2 subsections and no skipped heading level; no H1 title and no `> **Rule layout:**` marker.
-- A distributed skill is raw-bound and markerless: it carries no `<!-- core:begin -->` or `<!-- project:begin -->` pair, because the destination owns no part of the file and a synchronization replaces it whole. A project-local skill may carry its own structure. A marker counts only as an exact line outside a fenced code block.
+- A distributed skill is raw-bound: the destination owns no part of the file and a synchronization replaces it whole. A project-local skill may carry its own structure.
 - Necessary steps, decisions, safeguards and outputs only — no restated anatomy, no redundant mandatory section names, no copied owner policy, no command recipe where an outcome states the requirement.
 - Required inputs and missing-input handling explicit. When the skill takes arguments, state how they are collected — the field set (name, type, description, validation, options), when each is required, the fallback when one is missing, and the collection-form schema a consumer relies on. Do not assume Claude-style argument interpolation; declare inputs the skill needs.
 - Examples or failure guidance only where they settle a decision or an expected use. Cause and remedy stay where an operator can act on them, not only in an optional reference.

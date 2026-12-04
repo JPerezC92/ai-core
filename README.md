@@ -27,7 +27,7 @@ Two agents exist. Implementation, verification and closure are performed directl
 | Cipher 🔓 (Lead Orchestrator) | Primary execution and implementation agent | cross-cutting |
 | Herald 📯 (Release Manager)   | Sole Git and GitHub executor               | dev           |
 
-Runtime specs live at `.opencode/agents/<name>.md` and reach a Cursor destination as `.cursor/agents/<name>.md` (Cipher's runtime spec is the root `AGENTS.md` by design). Each spec carries its own authority, workflow and manner: specialists in a `#### Working manner` H4, the root in `#### Voice and working manner`. Persona-bearing manner sits inside the runtime that owns the role, while conduct shared by every role lives in the root. There is no separate profile tier and no persona reference line.
+Runtime specs live at `.opencode/agents/<name>.md` and reach a Cursor destination as `.cursor/agents/<name>.md` (Cipher's runtime spec is the root `AGENTS.md` by design). Each spec carries its own authority, workflow and manner: specialists in a `### Working manner` H3, the root in `### Voice and working manner`. Persona-bearing manner sits inside the runtime that owns the role, while conduct shared by every role lives in the root. There is no separate profile tier and no persona reference line.
 
 **Review is a skill, not a role.** `code-review`, `dependency-review` and `visual-review` carry the rubrics that previously belonged to specialist agents. They are loaded on demand, they grant no separate context and no permission isolation, and applying one in the authoring context is self-review. An independent review is available on explicit user request, is never a delivery prerequisite, and its absence is never a finding.
 
@@ -147,7 +147,7 @@ The root instruction document `AGENTS.md` belongs to the destination. It is neve
 
 The file is the destination's runtime: its title, its project bindings and its local rules. Core content reaches the agent through the injected contract and rules — the `instructions` array for OpenCode, the always-applied `.cursor/rules/` files for a Cursor project — never through this file. Synchronization leaves `AGENTS.md` byte-for-byte untouched because it is not a distributed path.
 
-A destination's own identity — project name, systems, approvers, registers — lives here or in its own files. No AICore identity, repository, provenance or lineage reference belongs in it. There is no marker pair, no project region, no `pending` list and no reconciliation blocker to maintain.
+A destination's own identity — project name, systems, approvers, registers — lives here or in its own files. No AICore identity, repository, provenance or lineage reference belongs in it. There is nothing to reconcile: no shared section, no pending list and no blocker to maintain.
 
 ### Neutral core and source-owned state
 

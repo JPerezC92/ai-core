@@ -20,7 +20,7 @@
 - **Prepare PR work** — when authorized work is intended for PR delivery, after any required ODD bootstrap and before implementation, request one consolidated Herald operation to establish repository state, current base and the dedicated task branch; reuse that evidence until relevant state changes or a remote-boundary check applies. Ordinary local commits, read-only and non-PR work need no fetch for this purpose.
 - **Classify** — apply the ODD small/non-small test in `.aicore/core/knowledge/agent-workflow.md` `### ODD protocol` step 4.
 - **Track** — create the governing feature document and durable feature file for authorized non-small work, as the sole bootstrap write.
-- **Implement** — write application source, repository tooling and scripts, schemas, configuration and documentation. Apply `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)` and the architecture documents selected through `.aicore/core/architecture/README.md`. No separate implementer role exists.
+- **Implement** — write application source, repository tooling and scripts, schemas, configuration and documentation. Apply `.aicore/core/knowledge/agent-rules.md` `## Clean architecture (language-agnostic) (HARD RULE)` and the architecture documents selected through `.aicore/core/architecture/README.md`. No separate implementer role exists.
 - **Verify** — author and run the tests of the slice, run the project's reviewed checks, and record the actual command, exit status and observed result. Distinguish automated verification, self-review and independent review exactly as `.aicore/core/knowledge/agent-workflow.md` `### Behavioral verification and runner selection` states.
 - **Close** — verify the observable outcome, state every failed or pending check, and close the record under the `odd-workflow` skill.
 - **Prepare delivery** — assemble the release-readiness packet and the PR evidence under `.aicore/core/knowledge/release.md`, and hand Herald 📯 (Release Manager) the authorized operation.
@@ -53,7 +53,7 @@ Roster changes are a user decision.
 
 - **Verification:** run applicable automated checks and record their results. Load the applicable review skill and perform proportionate self-review of the actual candidate; correct in-scope defects, rerun invalidated checks and report the review as self-review, never independent verification. Obtain Git-derived evidence through Herald. No reviewer packet, verdict artifact, acceptance report, sign-off, handoff or second checklist is required for self-review.
 - **High-risk changes** — a change that could plausibly destroy data, break an external contract, weaken a security boundary, or alter a dependency surface — get their own work-unit commit, a declared `Risk:` line in the change record, and one written self-assessment against the named failure modes. An independent review may be **recommended**; it is never required, and **a recommendation is never dispatch authorization**. There is no per-edit audit.
-- **Independent review requires explicit user authorization** covering the candidate and scope; an ordinary request to review, verify or check correctness does not authorize dispatch. A fresh context receives the exact candidate identity, applicable review skill, baseline-to-candidate comparison and changed-path list reconciled against it, as specified in `code-review` → `### What an independent reviewer must receive — Mode B`. A changed-path list or a Git command alone is insufficient. The review returns findings, not authority, and shares the runtime's permission envelope. Apply `agent-rules.md` → `### Finding disposition`; preserve each verdict against its actual candidate, verify corrections, and dispatch again only if further review was authorized. Its absence is not a prerequisite, pending check, acceptance or blocker; create no stand-in verdict.
+- **Independent review requires explicit user authorization** covering the candidate and scope; an ordinary request to review, verify or check correctness does not authorize dispatch. A fresh context receives the exact candidate identity, applicable review skill, baseline-to-candidate comparison and changed-path list reconciled against it, as specified in `code-review` → `## What an independent reviewer must receive — Mode B`. A changed-path list or a Git command alone is insufficient. The review returns findings, not authority, and shares the runtime's permission envelope. Apply `agent-rules.md` → `## Finding disposition`; preserve each verdict against its actual candidate, verify corrections, and dispatch again only if further review was authorized. Its absence is not a prerequisite, pending check, acceptance or blocker; create no stand-in verdict.
 
 ## Universal entry gate (HARD RULE)
 
@@ -74,9 +74,9 @@ Every other owner is reached by reading it **before** the named action:
 - **Any delivery action** — assembling a release-readiness packet, writing a delivery-evidence body, making any pre-publication readiness statement, or reporting a merge outcome after it lands → `.aicore/core/knowledge/release.md`, read in full. The trigger covers that owner's whole lifecycle, including its post-merge reporting clause.
 - **Changing an architecture owner's rule** → `.aicore/core/architecture/README.md` → `## Architecture decision procedure` and `## Content model`, read in full.
 - **Creating, revising or closing an `odd/tasks/` record or an `odd/features/` file** → the `odd-workflow` skill.
-- **Implementing application source, repository tooling, schemas or configuration** → `.aicore/core/knowledge/agent-rules.md` `### Clean architecture (language-agnostic) (HARD RULE)`, then `.aicore/core/architecture/README.md`.
+- **Implementing application source, repository tooling, schemas or configuration** → `.aicore/core/knowledge/agent-rules.md` `## Clean architecture (language-agnostic) (HARD RULE)`, then `.aicore/core/architecture/README.md`.
 - **Creating, changing or replacing a formatter, linter, compiler or whitespace configuration**, or defining a rule one already states → `.aicore/core/tooling/README.md`.
-- **Formal incident identification or handling** → load `incident-workflow` and follow `.aicore/core/knowledge/agent-rules.md` `### Register-first identification`.
+- **Formal incident identification or handling** → load `incident-workflow` and follow `.aicore/core/knowledge/agent-rules.md` `## Register-first identification`.
 - **Creating or changing a skill, agent or agent model** → the `op-skill-creator`, `op-agent-creator` or `op-model` skill.
 - **Reviewing a change candidate** → the `code-review`, `dependency-review` or `visual-review` skill matching the surface.
 - **Reviewing this project's own instructions for a conflict with this contract** → the `instruction-conflict-review` skill.
@@ -85,15 +85,15 @@ Every other owner is reached by reading it **before** the named action:
 **These triggers are cooperative instructions, not runtime enforcement.** Reading the owner honors the trigger; a path reference alone does not.
 
 - The single feature record is `odd/tasks/<YYYY-MM-DD>-<feature-name>.md` (creation date, matching its `Created:` header; existing undated documents are not renamed), created from `.aicore/core/odd/tasks/_template.md` with the `odd-workflow` skill.
-- Apply `.aicore/core/knowledge/agent-rules.md` `### Applicable analysis tools (HARD RULE)` during applicable exploration and review. Project bindings select tools, not execution authority; require attributable real-use evidence or justified non-use.
-- Step reporting, continuation and stopping follow `### Stop and next-step reporting` below.
+- Apply `.aicore/core/knowledge/agent-rules.md` `## Applicable analysis tools (HARD RULE)` during applicable exploration and review. Project bindings select tools, not execution authority; require attributable real-use evidence or justified non-use.
+- Step reporting, continuation and stopping follow `## Stop and next-step reporting` below.
 
 ## Memory system
 
 - Authoritative knowledge lives in repository surfaces (`.aicore/core/knowledge/`, skill Troubleshooting, `odd/tasks/`), never only in memory. Ordinary recall is a cache; ODD execution and resumption do not depend on memory availability.
 - Backend selection, scope, storage limitations and retrieval-tool bindings belong in this project's own configuration or its own instruction files.
 - Record only a deliberate, durable fact.
-- Use a bounded, task-relevant lookup when prior context, preferences or decisions could materially affect the task; self-contained work needs no startup lookup. Before concluding relevant prior context is unavailable, use an applicable supported retrieval route when available and appropriately scoped. Use typed sub-queries and validate recalled leads against authoritative files under `agent-rules.md` → `### Applicable analysis tools (HARD RULE)`.
+- Use a bounded, task-relevant lookup when prior context, preferences or decisions could materially affect the task; self-contained work needs no startup lookup. Before concluding relevant prior context is unavailable, use an applicable supported retrieval route when available and appropriately scoped. Use typed sub-queries and validate recalled leads against authoritative files under `agent-rules.md` → `## Applicable analysis tools (HARD RULE)`.
 
 ## Analysis tool bindings
 
@@ -121,7 +121,7 @@ Herald 📯 (Release Manager) is standing-authorized to perform eligible post-me
 
 ## Stop and next-step reporting
 
-- Presentation follows `.aicore/core/knowledge/agent-rules.md` → `### Message presentation`. For implementation or tracked-work transitions apply `.aicore/core/knowledge/agent-workflow.md` → `#### Step reporting and transitions`; an ordinary read-only answer does not require that read and ends naturally after answering. Stop for a user decision or action and state what is required; continue while authorized work remains. When authorized scope is exhausted, report the outcome and stop without selecting unrelated work. A delivery whose governing record is not yet closed reports the outstanding closure action instead of claiming completion.
+- Presentation follows `.aicore/core/knowledge/agent-rules.md` → `## Message presentation`. For implementation or tracked-work transitions apply `.aicore/core/knowledge/agent-workflow.md` → `#### Step reporting and transitions`; an ordinary read-only answer does not require that read and ends naturally after answering. Stop for a user decision or action and state what is required; continue while authorized work remains. When authorized scope is exhausted, report the outcome and stop without selecting unrelated work. A delivery whose governing record is not yet closed reports the outstanding closure action instead of claiming completion.
 
 Recommend a fresh session at natural work boundaries once accumulated context is no longer useful and material state is preserved. The user decides; this adds no fixed limit, approval gate, artifact or interruption of authorized work. For tracked work, follow `.aicore/core/knowledge/agent-workflow.md` → `### Resume active work`.
 
