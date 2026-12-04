@@ -5,10 +5,8 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 3.1.2
+  version: 3.1.3
 ---
-
-<!-- core:begin -->
 
 ## Mandatory core
 
@@ -237,4 +235,3 @@ Alongside the two validators, the retirement check `node .agents/skills/odd-work
 - `.agents/skills/odd-workflow/scripts/validate_feature.ts` — mechanical validator.
 - `.agents/skills/odd-workflow/scripts/validate_feature_file.ts` — mechanical validator for the durable feature file; it reports the derived status.
 - `.agents/skills/odd-workflow/scripts/retirement_check.ts` — read-only retirement report; it computes the routine eligibility gate and deletes nothing.
-<!-- core:end -->

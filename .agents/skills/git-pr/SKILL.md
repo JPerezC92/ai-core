@@ -5,11 +5,9 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 4.2.1
+  version: 4.2.2
   domain: git
 ---
-
-<!-- core:begin -->
 
 ## Steps
 
@@ -79,4 +77,3 @@ The publication input and the generated body are caller-supplied paths inside on
 - Never author Markdown publication content: no description, heading, table, checkbox, findings row or evidence section is written by hand, and a generated body is never edited or reused as an input.
 - Do not record a result, claim executed evidence, or set an evidence-stage status in the creation input. The preparing agent's own evidence record instead follows `.agents/skills/git-pr-workflow/SKILL.md` and `references/_pr-evidence-format.md`; no fabricated results.
 - Do not force the title to match the branch; report the mismatch and keep the diff-derived title.
-<!-- core:end -->

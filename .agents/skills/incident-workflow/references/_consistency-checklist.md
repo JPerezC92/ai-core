@@ -53,7 +53,7 @@ Run every command from the project root. The validator enforces only the mechani
 
 ## Synthesis routing semantics
 
-- For synthesis, read `.aicore/core/knowledge/escalation.md`, the canonical escalation contract and sole matrix-template owner; verify the decision against this project's routing row and ticket-system mappings, not a second matrix maintained here. Record selected row locator/input identity and current ticket evidence/gaps. _(analysis)_
+- For synthesis, read `.aicore/core/knowledge/escalation-policy.md`, the canonical escalation contract and sole matrix-template owner; verify the decision against this project's routing row and ticket-system mappings, not a second matrix maintained here. Record selected row locator/input identity and current ticket evidence/gaps. _(analysis)_
 - Escalation references diagnostics' existing identification result without issuing, upgrading or echoing a verdict. Generic conditions can route without a problem ID; no invented `P-NNN` is required. _(analysis)_
 - Check required ticket fields and local values/IDs, target/team and tool mappings against current evidence, or record justified N/A where the contract requires none. Missing/ambiguous owner, row, target, evidence or required mapping is reported and blocks affected execution, never guessed or silently filled. _(analysis)_
 - Distinguish proposed action/tool/authorized owner/required approval from actual execution status supported by the authorized executor's tool result. Pending approval may accompany an evidenced recommendation, never the affected action; routing and field selection do not authorize execution. Apply the canonical owner's read-first verification and approval requirements before action. _(analysis)_

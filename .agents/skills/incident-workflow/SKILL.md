@@ -5,11 +5,9 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 5.1.2
+  version: 5.1.3
   dependencies: yaml@2.9.1
 ---
-
-<!-- core:begin -->
 
 ## Mandatory core
 
@@ -249,7 +247,7 @@ Incident-workflow templates and references:
 - Local register templates: `references/local-symptoms-template.md`, `references/local-problems-template.md`
 - Consistency checklist: `references/_consistency-checklist.md`
 
-For synthesis only, explicitly read the external dependency `.aicore/core/knowledge/escalation.md`: it owns the escalation contract and sole five-column matrix template; this project's routing rows and field/value/ID, team and tool mappings belong in its project content. Follow that owner when filling `references/analysis/03-synthesize.md`; do not copy its matrix into this skill or use escalation to issue an identification verdict. A route recommendation is not execution authorization. If the owner, applicable row, target, required mapping or evidence is missing or ambiguous, report the gap and block the affected execution rather than guess; required approval may remain pending while recommending an evidenced route.
+For synthesis only, explicitly read the external dependency `.aicore/core/knowledge/escalation-policy.md`: it owns the escalation contract and sole five-column matrix template; this project's routing rows and field/value/ID, team and tool mappings belong in the project's own routing document. Follow that owner when filling `references/analysis/03-synthesize.md`; do not copy its matrix into this skill or use escalation to issue an identification verdict. A route recommendation is not execution authorization. If the owner, applicable row, target, required mapping or evidence is missing or ambiguous, report the gap and block the affected execution rather than guess; required approval may remain pending while recommending an evidenced route.
 
 ### Working-set and record schema
 
@@ -257,27 +255,4 @@ For synthesis only, explicitly read the external dependency `.aicore/core/knowle
 - Ticket folder artifacts: inbound `downloads/` (downloaded incident-image content; a response `path:` never points here), `screenshots/`, `validations/`, the ephemeral `response-draft.md`, and the durable `ticket_<id>.md` record.
 - Ticket-record response section: `## Responses`.
 - Close-out authorization phrase: `Close out now`.
-<!-- core:end -->
 
-<!-- project:begin -->
-## Project extensions
-
-### Node.js invocation
-
-This project's validator runs natively on Node.js `>=24.12.0` from the skill's own TypeScript source. It needs no build step and no bundle; install its declared runtime dependency with `pnpm install` inside the skill directory.
-
-### Validator script
-
-This project's incident-workflow validator script is `node .agents/skills/incident-workflow/scripts/validate_incident_workflow.ts`.
-
-### Register paths
-
-- Shared baseline symptom catalog: `.aicore/core/knowledge/diagnostics/symptoms.md` (rows `S-xx`); core-managed, never edited by this project.
-- Shared problem model and rules: `.aicore/core/knowledge/diagnostics/problems.md`; core-managed and arrives without rows.
-- Project symptom catalog: `incidents/diagnostics/symptoms.md` (rows `LOCAL:S-xx`).
-- Project problem register: `incidents/diagnostics/problems.md` (rows `P-NNN`; `Team: incident`; `case:` / `pack:` pointers).
-
-### Screenshot naming convention
-
-This project's screenshot files live under `screenshots/response-N/` and use the `NN_<source>_<entity>[_<distinguisher>].png` convention (zero-padded NN matches ImageN order inside that response; no campaign/entity ID/region in filename). A cited local `path:` is ticket-folder-relative `screenshots/response-N/<filename>`.
-<!-- project:end -->

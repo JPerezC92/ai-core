@@ -1,4 +1,3 @@
-<!-- core:begin -->
 # Diagnostic Guidance
 
 ## Purpose
@@ -24,10 +23,3 @@ A pack preserves the evidence-reproduction procedure for one published signature
 ## Query and evidence safeguards
 
 Follow the bounded-query and evidence rules in `.aicore/core/knowledge/agent-rules.md`: bound each query, include filter columns in screenshot evidence, verify the target schema and environment, and replace prior-ticket parameters with current-ticket values. Use read-only diagnostics and controlled parameter binding rather than text interpolation or dynamic SQL concatenation. Do not put customer-specific query output in reusable queries; handle raw output under destination policy and protect credentials and sensitive data. Preserve every executed query verbatim during close-out in the ticket record or a cited validations artifact.
-<!-- core:end -->
-
-<!-- project:begin -->
-## Historical context
-
-An incident-only query-verification pilot and a broader verifier design were previously recorded here. The user directed removal of the skill in the retired query-verification debt record, which this repository retired under the seven-day retention policy on 2026-11-14; historical pilot results are not evidence of a currently available capability or destination adoption. The feature record retains the removal decision and relevant delivery history.
-<!-- project:end -->

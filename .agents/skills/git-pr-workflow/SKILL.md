@@ -5,11 +5,9 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.2.2
+  version: 2.2.3
   domain: git
 ---
-
-<!-- core:begin -->
 
 ## Ownership
 
@@ -81,4 +79,3 @@ Combine compatible authorized Herald operations and reuse its session and unchan
 - It asks for, stores and compares no prior publication state: no prior-publication input, no decisions file, no receipt digest, no snapshot digest, no protected-section exception and no previous body. Every decision travels in the publication input.
 - The canonical body format stays in `.agents/skills/git-pr/references/_pr-evidence-format.md`, and the publication input contract stays in `.agents/skills/git-pr/references/_pr-publication-input.md`.
 - This contract never merges a pull request, by any mechanism including the GitHub API and browser automation; the merge belongs to the user alone and no step in this sequence performs it.
-<!-- core:end -->
