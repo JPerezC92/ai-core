@@ -28,12 +28,10 @@ import type {
 import { RunAdvancedCommand, type AdvancedCommandDependencies } from "#application/run-advanced-command.ts";
 import { ReconcileDestination } from "#application/reconcile-destination.ts";
 import { SynchronizeDestination } from "#application/synchronize-destination.ts";
-import { ApplyCoreRevision } from "#application/synchronization/apply-core-revision.ts";
-import { PlanSynchronizationDocument } from "#application/synchronization/plan-synchronization-document.ts";
-import { EnrollDestinations } from "#application/synchronization/enroll-destinations.ts";
-import { PlanEnrollmentChanges } from "#application/synchronization/plan-enrollment-changes.ts";
-import { PlanUpdateChanges } from "#application/synchronization/plan-update-changes.ts";
-import { PrepareSynchronizationExecution } from "#application/synchronization/prepare-synchronization-execution.ts";
+import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
+import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
+import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
+import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { toCommandArguments } from "#delivery/command-arguments.ts";
 import {
@@ -62,7 +60,9 @@ import { LocalDestinationFiles } from "#infrastructure/synchronization/local-des
 import { isFileSystemError } from "#infrastructure/synchronization/local-files.ts";
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
 import { LocalSourceFiles } from "#infrastructure/synchronization/local-source-files.ts";
+import { LocalSyncReport } from "#infrastructure/synchronization/local-sync-report.ts";
 import { LocalWriteTargetGuard } from "#infrastructure/synchronization/write-target-guard.ts";
+import { ConsoleRetirementConfirmer } from "#delivery/retirement-confirmation.ts";
 
 /** The AICore checkout root: three levels above this module's directory. */
 export function checkoutRoot(): string {
@@ -138,7 +138,7 @@ function operatorSettings(environment: Readonly<Record<string, string | undefine
 	};
 }
 
-/** Build the three synchronization operations over the local adapters. */
+/** Build the synchronization operations over the local adapters. */
 function createSynchronizationOperations(): AdvancedCommandDependencies {
 	const layout = new LocalFilesystemLayout();
 	const dependencies: SynchronizationDependencies = {
@@ -150,45 +150,38 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		guard: new LocalWriteTargetGuard(layout),
 	};
 
-	// The four application operations are composed here, at the composition root,
-	// and injected into the coordinators through their dependency objects.
-	const determineDocument = new PlanSynchronizationDocument({ layout });
-	const prepareExecution = new PrepareSynchronizationExecution({
+	// The distribution engine is composed here, at the composition root, and
+	// injected into the coordinator through its dependency object.
+	const ownership = new PlanOwnership({
+		probe: {
+			join: (root, path) => layout.join(root, path),
+			exists: (path) => layout.exists(path),
+		},
+	});
+	const plan = new PlanDistribution({
+		sources: dependencies.sources,
 		destinations: dependencies.destinations,
 		layout,
-		guard: dependencies.guard,
+		ownership,
+	});
+	const confirm = new ConfirmRetirements({
+		confirmer: new ConsoleRetirementConfirmer(process.stdin.isTTY === true, (line) => {
+			process.stderr.write(`${line}\n`);
+		}),
+	});
+	const synchronize = new SynchronizeDistribution({
+		bindings: dependencies.bindings,
+		clearance: dependencies.clearance,
+		destinations: dependencies.destinations,
+		layout,
+		plan,
+		confirm,
+		report: new LocalSyncReport(),
 	});
 
 	return {
 		check: new VerifyDestinations(dependencies),
-		apply: new ApplyCoreRevision({
-			bindings: dependencies.bindings,
-			clearance: dependencies.clearance,
-			destinations: dependencies.destinations,
-			layout,
-			guard: dependencies.guard,
-			determineDocument,
-			planChanges: new PlanUpdateChanges({
-				sources: dependencies.sources,
-				destinations: dependencies.destinations,
-				layout,
-			}),
-			prepareExecution,
-		}),
-		enroll: new EnrollDestinations({
-			bindings: dependencies.bindings,
-			clearance: dependencies.clearance,
-			destinations: dependencies.destinations,
-			layout,
-			guard: dependencies.guard,
-			determineDocument,
-			planChanges: new PlanEnrollmentChanges({
-				sources: dependencies.sources,
-				destinations: dependencies.destinations,
-				layout,
-			}),
-			prepareExecution,
-		}),
+		synchronize,
 	};
 }
 

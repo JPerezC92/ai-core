@@ -69,7 +69,6 @@ export async function createFixture(
  * only these paths (directory-root keys for the skill and agent trees).
  */
 export const REPRESENTATIVE_FILES = [
-	"AGENTS.md",
 	".opencode/opencode.jsonc",
 	".opencode/agents/herald.md",
 	".agents/skills/op-model/SKILL.md",
@@ -79,6 +78,7 @@ export const REPRESENTATIVE_FILES = [
 	".aicore/core/odd/tasks/_template.md",
 	".aicore/core/odd/features/_template.md",
 	".aicore/core/knowledge/agent-rules.md",
+	".aicore/core/knowledge/agent-contract.md",
 	".aicore/core/knowledge/diagnostics/symptoms.md",
 	".aicore/core/knowledge/diagnostics/problems.md",
 	".aicore/core/knowledge/diagnostics/diagnostic-guidance.md",
@@ -88,7 +88,6 @@ export const REPRESENTATIVE_FILES = [
 export const REPRESENTATIVE_AGENT_FILES = ["herald.md"] as const;
 
 const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-	"AGENTS.md": { mode: "region", role: "root" },
 	".opencode/opencode.jsonc": {
 		mode: "merge",
 		omit_mcp_servers: ["system-one"],
@@ -97,15 +96,16 @@ const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, un
 			cursor: { omitted: true },
 		},
 	},
-	".aicore/core/knowledge/agent-rules.md": { mode: "region" },
-	".aicore/core/knowledge/diagnostics/": { mode: "region" },
+	".aicore/core/knowledge/agent-rules.md": { mode: "raw" },
+	".aicore/core/knowledge/agent-contract.md": { mode: "raw" },
+	".aicore/core/knowledge/diagnostics/": { mode: "raw" },
 	".aicore/core/odd/tasks/_template.md": { mode: "raw" },
 	".aicore/core/odd/features/_template.md": { mode: "raw" },
 	".agents/skills/op-model/": { mode: "raw" },
 	".agents/skills/git-commit/": { mode: "raw" },
 	".agents/skills/incident-workflow/": { mode: "raw" },
 	".opencode/agents/": {
-		mode: "region",
+		mode: "raw",
 		editors: {
 			opencode: { destination: ".opencode/agents/" },
 			cursor: { destination: ".cursor/agents/" },

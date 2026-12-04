@@ -1,0 +1,192 @@
+/**
+ * Application operation: synchronize one destination.
+ *
+ * The desired distribution comes from the clearance registry; the managed
+ * inventory comes from the destination's bindings. The lifecycle decides every
+ * path. A collision blocks the run before any write and produces the blocked
+ * report; otherwise the run writes, deletes what the user confirmed, and
+ * records the desired set as the new inventory. No content is interpreted.
+ */
+
+import { isExcludedSource, protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
+import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
+import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
+import { renderCollisionReport } from "#domain/synchronization/collision-report.ts";
+import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
+import type { EditorProfile } from "#domain/synchronization/editor-profile.ts";
+import { effectiveEditor, editorMismatch } from "#domain/synchronization/editor-profile.ts";
+import type {
+	BindingsStore,
+	ClearanceStore,
+	DestinationFiles,
+	FilesystemLayout,
+} from "#domain/synchronization/ports.ts";
+
+import { invalidClearance, readClearanceModes } from "./synchronization/clearance-modes.ts";
+import { ensureOpenCodeSecrets } from "./synchronization/open-code-secrets.ts";
+import type { BindingMode } from "#domain/synchronization/constants.ts";
+import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
+import { PlanDistribution } from "./synchronization/plan-distribution.ts";
+import { ConfirmRetirements } from "./synchronization/confirm-retirements.ts";
+
+/** Writes the blocked run's destination-local report and returns its path. */
+export type SyncReportWriter = {
+	write(destinationRoot: string, report: string): Promise<string>;
+};
+
+/** What one synchronization run is asked to do. */
+export type SynchronizeDistributionRequest = {
+	readonly bindingsPath: string;
+	readonly sourceRoot: string;
+	readonly destinationRoot: string;
+	readonly sourceRevision: string;
+	/** The requested editor profile; absent falls back to the recorded one. */
+	readonly editor: EditorProfile | undefined;
+};
+
+/** Collaborators the run needs. */
+export type SynchronizeDistributionDependencies = {
+	readonly bindings: BindingsStore;
+	readonly clearance: ClearanceStore;
+	readonly destinations: DestinationFiles;
+	readonly layout: FilesystemLayout;
+	readonly plan: PlanDistribution;
+	readonly confirm: ConfirmRetirements;
+	readonly report: SyncReportWriter;
+};
+
+export class SynchronizeDistribution {
+	readonly #dependencies: SynchronizeDistributionDependencies;
+
+	constructor(dependencies: SynchronizeDistributionDependencies) {
+		this.#dependencies = dependencies;
+	}
+
+	async execute(request: SynchronizeDistributionRequest): Promise<OperationOutcome> {
+		const { bindings, clearance: store, destinations, layout, plan, confirm, report } = this.#dependencies;
+
+		const loaded = await bindings.load(request.bindingsPath);
+		if (loaded === null && (await layout.exists(request.bindingsPath))) {
+			return failed(invalid(`invalid bindings: ${request.bindingsPath}`));
+		}
+		const document: BindingsDocument = loaded ?? {
+			coreRevision: request.sourceRevision,
+			root: null,
+			editor: null,
+			exclude: [],
+			bindings: [],
+			pending: [],
+		};
+		const editor = effectiveEditor(request.editor, document.editor);
+		const mismatch = editorMismatch(document.editor, request.editor);
+		if (mismatch !== null) {
+			return failed(mismatch);
+		}
+		const protectedExclusion = protectedExclusionFailure(document);
+		if (protectedExclusion !== null) {
+			return failed(protectedExclusion);
+		}
+
+		const clearance = await readClearanceModes(store, layout, request.sourceRoot, editor);
+		if (!clearance.exists) {
+			return failed(
+				drift(`missing clearance file: ${layout.join(request.sourceRoot, "distribution-clearance.json")}`),
+			);
+		}
+		if (clearance.entries === null) {
+			return failed(invalidClearance(layout.join(request.sourceRoot, "distribution-clearance.json"), clearance));
+		}
+
+		const desired: DesiredEntry[] = [];
+		for (const [source, destination] of clearance.destinations) {
+			if (isExcludedSource(source, document.exclude)) {
+				continue;
+			}
+			const mode = clearance.modes.get(source);
+			if (mode === undefined) {
+				continue;
+			}
+			desired.push({
+				source,
+				destination,
+				mode,
+				omitMcpServers: [...omitMcpServersOf(clearance.entries.get(source))],
+			});
+		}
+
+		const managed = document.bindings.flatMap((entry) => entry.destinations);
+		const planned = await plan.execute({
+			sourceRoot: request.sourceRoot,
+			destinationRoot: request.destinationRoot,
+			managed,
+			desired,
+		});
+
+		if (planned.kind === "failed") {
+			return failed(planned.failure);
+		}
+
+		if (planned.kind === "blocked") {
+			const path = await report.write(
+				request.destinationRoot,
+				renderCollisionReport({ destination: request.destinationRoot, collisions: planned.collisions }),
+			);
+			return failed(
+				drift(
+					`ownership collision on ${String(planned.collisions.length)} path(s): ${planned.collisions
+						.map((collision) => collision.path)
+						.join(", ")}. Nothing was written. Report: ${path}`,
+				),
+			);
+		}
+
+		const decision = await confirm.execute(planned.deletions);
+		if (decision.kind === "declined") {
+			return failed(drift(`deletion declined: ${decision.paths.join(", ")}; nothing was written`));
+		}
+
+		for (const write of planned.writes) {
+			await layout.ensureDirectory(layout.parent(write.path));
+			if (write.kind === "bytes") {
+				await destinations.writeBytes(write.path, write.content);
+				continue;
+			}
+			await destinations.writeText(write.path, write.content);
+		}
+		for (const deletion of planned.deletions) {
+			await destinations.remove(layout.join(request.destinationRoot, deletion));
+		}
+		await ensureOpenCodeSecrets(editor, request.destinationRoot, { destinations, layout });
+
+		const pinned: BindingsDocument = {
+			...document,
+			coreRevision: request.sourceRevision,
+			root: null,
+			editor: editor ?? null,
+			bindings: groupBySource(desired),
+			pending: [],
+		};
+		await bindings.save(request.bindingsPath, pinned);
+
+		const parts = ["applied"];
+		if (planned.deletions.length > 0) {
+			parts.push(`retired: ${planned.deletions.join(", ")}`);
+		}
+		return succeeded(parts.join("; "));
+	}
+}
+
+/** Project the desired set onto the inventory's source-to-destinations shape. */
+function groupBySource(desired: readonly DesiredEntry[]): BindingsDocument["bindings"] {
+	const grouped = new Map<string, { readonly destinations: string[]; readonly mode: BindingMode }>();
+	for (const entry of desired) {
+		const current = grouped.get(entry.source) ?? { destinations: [], mode: entry.mode };
+		current.destinations.push(entry.destination);
+		grouped.set(entry.source, current);
+	}
+	return [...grouped.entries()].map(([source, group]) => ({
+		source,
+		destinations: group.destinations,
+		declaredMode: group.mode,
+	}));
+}

@@ -4,7 +4,7 @@
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-04
 > **Objective:** Replace shared-ownership distribution with exclusively owned files: a project-owned instruction file, a Core-owned contract and policies, a content-agnostic CLI with an ownership preflight, and a review skill for instruction conflicts.
-> **Branch:** N/A — no dedicated task branch; the work is local on the current checkout
+> **Branch:** `refactor/core/exclusive-ownership`
 > **Delivery:** Work-unit commits on the current checkout, one per unit: contract move, review skill, debt and escalation policy split, feature rewrite, CLI engine, adoption documentation. No pull request yet.
 > **Runner:** pnpm verify
 
@@ -23,10 +23,10 @@
 
 ## Tasks
 
-- T1 | S2 | inline (sequenced edits across shared owners; no independent surface) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T2 | S3 | inline (single self-contained skill; no bounded exploration needed) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T3 | S4 | inline (policy/register split across two owners) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
-- T4 | S1 | inline (remaining ownership rows and the documented configuration exception) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T1 | S2 | inline (sequenced edits across shared owners; no independent surface) — Cipher 🔓 (Lead Orchestrator) | done | commit: abba90cd87680cca82544e68b10b7908e7e3d006
+- T2 | S3 | inline (single self-contained skill; no bounded exploration needed) — Cipher 🔓 (Lead Orchestrator) | done | commit: abba90cd87680cca82544e68b10b7908e7e3d006
+- T3 | S4 | inline (policy/register split across two owners) — Cipher 🔓 (Lead Orchestrator) | done | commit: abba90cd87680cca82544e68b10b7908e7e3d006
+- T4 | S1 | inline (remaining ownership rows and the documented configuration exception) — Cipher 🔓 (Lead Orchestrator) | done | commit: abba90cd87680cca82544e68b10b7908e7e3d006
 - T5 | S5 | inline (distribution lifecycle and inventory behaviour) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
 - T6 | S6 | inline (collision preflight and report) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
 - T7 | S7 | inline (deletion confirmation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
@@ -44,6 +44,7 @@
 - L4 — 2026-12-04 — Debt and escalation unit written: `debt-policy.md` and `escalation-policy.md` created, the project register moved to `docs/debt.md` with its allocation counter, `AGENTS.md` gained a `### Project records` declaration, the two region rows were replaced in the clearance registry, and the old `.aicore/core/knowledge/debt.md` and `escalation.md` were deleted. Active consumers updated: `agent-workflow.md`, `herald.md`, the `incident-workflow` SKILL and two references, and the clearance definition's path cells. Verdict: reference sweep clean on those surfaces; uncommitted. Deferred pointers, each to its owning task: `README.md` map, adoption and clone text (T12); `odd/features/accepted-debt-register.md` (T11); the CLI blocker body and the definition document's region prose (T5, T12). Pointer: those paths.
 - L5 — 2026-12-04 — `agent-rules.md` converted to `raw` and stripped of both marker pairs; its project region held only the System 1 reply footer, which moved to the project-owned `docs/system-one.md` and is referenced from `AGENTS.md` → `### System 1 execution contract`. Verdict: clearance parses with 28 entries and both shared instruction files are `raw`; no dangling footer reference remains. Consequence recorded: the next synchronization overwrites each destination's `agent-rules.md` whole, so any project-region content a destination had added there is replaced without detection. Pointer: `agent-rules.md`, `docs/system-one.md`, `AGENTS.md`.
 - L6 — 2026-12-04 — Remaining shared-ownership rows retired: the `diagnostics/` and `.opencode/agents/` clearance roots changed to `raw`, the three region-bound skills (`odd-workflow`, `git-pr-workflow`, `incident-workflow`) converted to markerless raw with `region_files` removed and versions bumped, and `git-pr` markers stripped. Project data moved out of Core files: `docs/diagnostics-history.md` for the diagnostic historical-context paragraph, `AGENTS.md` gained `### Git base binding` and `### Incident workflow bindings`, and `herald.md` now reads its base binding from the project's instructions. Verdict: registry is 27 `raw` plus 1 `merge`, zero `region_files`, and no region marker remains in any distributed file. Consequence recorded: a destination that added content to those regions loses it at its next synchronization — Tismart holds three historical rows inside `problems.md`'s region and pointer lines inside `symptoms.md`'s. Pointer: those paths.
+- L7 — 2026-12-04 — Commit `abba90cd87680cca82544e68b10b7908e7e3d006` on `refactor/core/exclusive-ownership` carries T1–T4 (25 files, one rename pair). T5 begun: the pure lifecycle table `cli/aicore/src/domain/synchronization/lifecycle.ts` and its spec `tests/unit/lifecycle.spec.ts` added; `pnpm --dir cli/aicore exec vitest run tests/unit/lifecycle.spec.ts` → 9 passed, exit 0. The module is not yet wired: `plan-update-changes` and `plan-enrollment-changes` still carry the old modes. Pointer: those paths.
 
 ### Log evidence
 

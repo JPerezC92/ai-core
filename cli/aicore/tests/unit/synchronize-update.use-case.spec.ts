@@ -52,14 +52,10 @@ describe("update decision", () => {
 		});
 
 		expect(result.ok).toBeTruthy();
-		expect(operations.apply.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
-		expect(operations.apply.execute).toHaveBeenCalledTimes(1);
+		expect(operations.synchronize.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
+		expect(operations.synchronize.execute).toHaveBeenCalledTimes(1);
 		expect(operations.check.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
 		expect(operations.check.execute).toHaveBeenCalledTimes(1);
-		// The update path never enrolls: the enrollment operation is not run, and the
-		// request it would carry a bulk-clearance declaration on is never built.
-		expect(operations.enroll.execute).not.toHaveBeenCalled();
-		expect(operations.apply.execute.mock.calls[0]?.[0]).not.toHaveProperty("bindCleared");
 		expect(result.ok && result.value.enrolled).toBe(false);
 	});
 
@@ -72,7 +68,7 @@ describe("update decision", () => {
 			revision: undefined,
 		});
 
-		expect(operations.apply.execute.mock.invocationCallOrder[0]).toBeLessThan(
+		expect(operations.synchronize.execute.mock.invocationCallOrder[0]).toBeLessThan(
 			operations.check.execute.mock.invocationCallOrder[0] as number,
 		);
 	});

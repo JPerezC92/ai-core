@@ -167,4 +167,3 @@ Do not show an empty findings table. If findings existed, an optional `Fixed: <N
 | ❌    | FAIL / ERROR             |
 | ⚠️    | ADVISORY                 |
 | ❓    | DECISION REQUIRED        |
-

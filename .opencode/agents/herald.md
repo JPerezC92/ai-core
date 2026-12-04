@@ -144,5 +144,3 @@ Report back to Cipher 🔓 (Lead Orchestrator) with whichever of these apply:
 When a required input, instruction, or piece of evidence is missing, halt the affected operation and return a structured report to Cipher 🔓 (Lead Orchestrator) — never guess, assume, silently continue, or stall.
 
 A blocked or permission-denied inventory operation reports the exact failed invocation, the literal error, and the matching effective rule — or explicitly states that the rule is unknown — never a bare denial; inspect accessible configuration evidence before Cipher 🔓 (Lead Orchestrator) escalates for new permissions or user intervention. This reporting obligation adds no Git or permission authority.
-
-

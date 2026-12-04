@@ -13,7 +13,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { RunAdvancedCommand } from "#application/run-advanced-command.ts";
 import {
 	REVISION,
-	makeEnrollmentRequest,
 	makeOperations,
 	makeSucceeded,
 	makeSynchronizationRequest,
@@ -27,8 +26,7 @@ function operation(operations: OperationDoubles): RunAdvancedCommand {
 /** Assert that a refusal dispatched to no operation at all. */
 function expectNoDispatch(operations: OperationDoubles): void {
 	expect(operations.check.execute).not.toHaveBeenCalled();
-	expect(operations.apply.execute).not.toHaveBeenCalled();
-	expect(operations.enroll.execute).not.toHaveBeenCalled();
+	expect(operations.synchronize.execute).not.toHaveBeenCalled();
 }
 
 describe("command routing", () => {
@@ -36,13 +34,12 @@ describe("command routing", () => {
 		vi.clearAllMocks();
 	});
 
-	test("each command runs the operation that performs it, once, and its result is returned unchanged", async () => {
+	test("check runs the verification and both write commands run the distribution once", async () => {
 		const operations = makeOperations();
 		const outcome = makeSucceeded("applied; created: notes.md");
 
 		operations.check.execute.mockResolvedValue(outcome);
-		operations.apply.execute.mockResolvedValue(outcome);
-		operations.enroll.execute.mockResolvedValue(outcome);
+		operations.synchronize.execute.mockResolvedValue(outcome);
 
 		await expect(
 			operation(operations).execute({
@@ -53,31 +50,20 @@ describe("command routing", () => {
 			}),
 		).resolves.toBe(outcome);
 		expect(operations.check.execute).toHaveBeenCalledTimes(1);
-		expect(operations.apply.execute).not.toHaveBeenCalled();
-		expect(operations.enroll.execute).not.toHaveBeenCalled();
+		expect(operations.synchronize.execute).not.toHaveBeenCalled();
 
-		await expect(
-			operation(operations).execute({
-				command: "apply",
-				request: makeSynchronizationRequest(),
-				requestedEditor: "opencode",
-				initOnlyArguments: [],
-			}),
-		).resolves.toBe(outcome);
-		expect(operations.apply.execute).toHaveBeenCalledTimes(1);
-		expect(operations.apply.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
-
-		await expect(
-			operation(operations).execute({
-				command: "init",
-				request: makeEnrollmentRequest(),
-				requestedEditor: "opencode",
-				initOnlyArguments: [],
-			}),
-		).resolves.toBe(outcome);
-		expect(operations.enroll.execute).toHaveBeenCalledTimes(1);
-		expect(operations.enroll.execute).toHaveBeenCalledWith(makeEnrollmentRequest());
-		expect(operations.check.execute).toHaveBeenCalledTimes(1);
+		for (const command of ["apply", "init"] as const) {
+			await expect(
+				operation(operations).execute({
+					command,
+					request: makeSynchronizationRequest(),
+					requestedEditor: "opencode",
+					initOnlyArguments: [],
+				}),
+			).resolves.toBe(outcome);
+		}
+		expect(operations.synchronize.execute).toHaveBeenCalledTimes(2);
+		expect(operations.synchronize.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
 	});
 });
 
@@ -152,7 +138,7 @@ describe("operation that fails to execute", () => {
 	test("an operation that cannot execute propagates its exception instead of returning a value", async () => {
 		const operations = makeOperations();
 		const failure = new Error("the destination is unreadable");
-		operations.apply.execute.mockRejectedValue(failure);
+		operations.synchronize.execute.mockRejectedValue(failure);
 
 		const execution = operation(operations).execute({
 			command: "apply",
@@ -164,6 +150,6 @@ describe("operation that fails to execute", () => {
 		// The same exception instance reaches the caller: the operation neither
 		// caught it nor turned it into a domain outcome.
 		await expect(execution).rejects.toBe(failure);
-		expect(operations.apply.execute).toHaveBeenCalledTimes(1);
+		expect(operations.synchronize.execute).toHaveBeenCalledTimes(1);
 	});
 });

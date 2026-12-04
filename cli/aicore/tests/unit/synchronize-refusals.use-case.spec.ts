@@ -44,8 +44,7 @@ function operation(options: {
 /** No operation was run: a refusal writes nothing and asks no operation anything. */
 function expectNoOperationRun(operations: OperationDoubles): void {
 	expect(operations.check.execute).not.toHaveBeenCalled();
-	expect(operations.apply.execute).not.toHaveBeenCalled();
-	expect(operations.enroll.execute).not.toHaveBeenCalled();
+	expect(operations.synchronize.execute).not.toHaveBeenCalled();
 }
 
 describe("pre-write refusals", () => {

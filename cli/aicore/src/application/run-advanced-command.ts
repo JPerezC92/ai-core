@@ -10,9 +10,8 @@
  * exit status, no operator copy, no stream writing (C6, P2).
  */
 
-import { ApplyCoreRevision } from "#application/synchronization/apply-core-revision.ts";
-import { EnrollDestinations } from "#application/synchronization/enroll-destinations.ts";
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
+import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { REVISION_PATTERN } from "#domain/synchronization/constants.ts";
 import { EDITOR_PROFILES, isEditorProfile } from "#domain/synchronization/editor-profile.ts";
@@ -21,27 +20,19 @@ import { failed, invalid, type OperationOutcome } from "#domain/synchronization/
 /** The operations one advanced command can dispatch to. */
 export type AdvancedCommandDependencies = {
 	readonly check: VerifyDestinations;
-	readonly apply: ApplyCoreRevision;
-	readonly enroll: EnrollDestinations;
+	readonly synchronize: SynchronizeDistribution;
 };
 
 /** What one advanced command was asked to do, and the arguments it was given. */
-export type AdvancedRequest =
-	| {
-			readonly command: "check" | "apply";
-			/** The typed request the command runs once its arguments are accepted. */
-			readonly request: SynchronizationRequest;
-			/** The editor the operator named, before the profile contract is applied. */
-			readonly requestedEditor: string | undefined;
-			/** Declaration arguments the operator supplied, which only `init` accepts. */
-			readonly initOnlyArguments: readonly string[];
-	  }
-	| {
-			readonly command: "init";
-			readonly request: EnrollmentRequest;
-			readonly requestedEditor: string | undefined;
-			readonly initOnlyArguments: readonly string[];
-	  };
+export type AdvancedRequest = {
+	readonly command: "check" | "apply" | "init";
+	/** The typed request the command runs once its arguments are accepted. */
+	readonly request: SynchronizationRequest;
+	/** The editor the operator named, before the profile contract is applied. */
+	readonly requestedEditor: string | undefined;
+	/** Declaration arguments the operator supplied, which no command accepts now. */
+	readonly initOnlyArguments: readonly string[];
+};
 
 export class RunAdvancedCommand {
 	readonly #operations: AdvancedCommandDependencies;
@@ -60,9 +51,14 @@ export class RunAdvancedCommand {
 			case "check":
 				return this.#operations.check.execute(request.request);
 			case "apply":
-				return this.#operations.apply.execute(request.request);
 			case "init":
-				return this.#operations.enroll.execute(request.request);
+				return this.#operations.synchronize.execute({
+					bindingsPath: request.request.bindingsPath,
+					sourceRoot: request.request.sourceRoot,
+					destinationRoot: request.request.destinationRoot,
+					sourceRevision: request.request.sourceRevision,
+					editor: request.request.editor,
+				});
 		}
 	}
 }

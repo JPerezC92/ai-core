@@ -19,7 +19,6 @@ import {
 	OTHER_REVISION,
 	REVISION,
 	makeDrifted,
-	makeEnrollmentRequest,
 	makeFilesystem,
 	makeOperations,
 	makeOutcomeRefused,
@@ -49,7 +48,7 @@ describe("enrollment decision", () => {
 		vi.clearAllMocks();
 	});
 
-	test("an unbound destination is enrolled with bulk clearance, then verified", async () => {
+	test("an unbound destination is synchronized, then verified", async () => {
 		const operations = makeOperations();
 
 		const result = await operation({ operations }).execute({
@@ -59,12 +58,11 @@ describe("enrollment decision", () => {
 		});
 
 		expect(result.ok).toBeTruthy();
-		expect(operations.enroll.execute).toHaveBeenCalledTimes(1);
-		expect(operations.enroll.execute).toHaveBeenCalledWith(makeEnrollmentRequest());
+		expect(operations.synchronize.execute).toHaveBeenCalledTimes(1);
+		expect(operations.synchronize.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
 		expect(operations.check.execute).toHaveBeenCalledTimes(1);
 		expect(operations.check.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
-		expect(operations.apply.execute).not.toHaveBeenCalled();
-		expect(operations.enroll.execute.mock.invocationCallOrder[0]).toBeLessThan(
+		expect(operations.synchronize.execute.mock.invocationCallOrder[0]).toBeLessThan(
 			operations.check.execute.mock.invocationCallOrder[0] as number,
 		);
 		expect(result.ok && result.value.enrolled).toBe(true);
@@ -81,7 +79,7 @@ describe("enrollment decision", () => {
 		});
 
 		expect(result.ok).toBeTruthy();
-		const request = operations.enroll.execute.mock.calls[0]?.[0];
+		const request = operations.synchronize.execute.mock.calls[0]?.[0];
 		expect(request?.editor).toBe("cursor");
 		expect(result.ok && result.value.editor).toBe("cursor");
 	});
@@ -98,7 +96,7 @@ describe("enrollment decision", () => {
 		expect(result.ok).toBeTruthy();
 		// The operation is told the explicit revision, and never falls back to the
 		// setting.
-		const request = operations.enroll.execute.mock.calls[0]?.[0];
+		const request = operations.synchronize.execute.mock.calls[0]?.[0];
 		expect(request?.sourceRevision).toBe(REVISION);
 		expect(request?.sourceRevision).not.toBe(OTHER_REVISION);
 	});
@@ -120,7 +118,7 @@ describe("enrollment decision", () => {
 
 	test("a failed write stops before verification", async () => {
 		const operations = makeOperations();
-		operations.enroll.execute.mockResolvedValueOnce(makeOutcomeRefused());
+		operations.synchronize.execute.mockResolvedValueOnce(makeOutcomeRefused());
 
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
@@ -129,7 +127,7 @@ describe("enrollment decision", () => {
 		});
 
 		expect(result.ok).toBeTruthy();
-		expect(operations.enroll.execute).toHaveBeenCalledTimes(1);
+		expect(operations.synchronize.execute).toHaveBeenCalledTimes(1);
 		expect(operations.check.execute).not.toHaveBeenCalled();
 		expect(result.ok && result.value.current).toBe(false);
 		expect(result.ok && result.value.runs.length).toBe(1);

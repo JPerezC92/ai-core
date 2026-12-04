@@ -1,8 +1,8 @@
 # Core synchronization
 
-Synchronization keeps an adopting project's AICore-owned resources current from a pinned source revision: it initializes a destination that is not yet enrolled, updates one that is, preserves what the destination itself owns, and reports what still requires destination-owner reconciliation.
+Synchronization distributes a destination's Core-owned resources from a pinned source revision: it creates, updates, recreates and retires the files the distribution declares, and keeps the destination's managed-path inventory current. Requirements the current implementation satisfies are ticked; R27–R42 record the intended exclusive-ownership contract, are not implemented today, and supersede the requirements that depend on shared ownership or on interpreting distributed content — R17, R20, R21, R23, R25 and R26.
 
-**Status:** achieved
+**Status:** partial
 
 ## Requirements
 
@@ -32,3 +32,50 @@ Synchronization keeps an adopting project's AICore-owned resources current from 
 - [x] R24 — Distributed configuration references only integrations usable at the destination: portable integrations ship enabled, integrations requiring destination-side setup are identified as such rather than shipped broken, and source-maintenance-only integrations are not distributed and never become a mandatory dependency of a destination.
 - [x] R25 — Obsolete structure left in a managed destination file is detected from the file itself and reconciled by the destination owner: a managed file that still carries content above its core region that it may not carry — including a root document title that is missing, inside the project region, or duplicated — or a root or agent document whose frontmatter still carries a retired key, is reported as requiring reconciliation even after its core region matches and after the destination has cleared its own pending list, and a `check` run refuses to report it current until the destination removes it. The notice distinguishes removal of obsolete structure from preserving destination-owned content and from relocating a legitimate instruction, records the affected destination once in `pending`, and does not repeat once the destination has cleaned it up. Root title evidence is established only once that file's core region matches the source, while every other finding is reported in both states.
 - [x] R26 — The root instruction document's title is project-owned: a reconciled `AGENTS.md` carries exactly one H1 above its core region and the managed core region carries no root-document H1, while synchronization preserves the title's bytes and never writes, moves or generates one. Enrollment promotes a markerless document's one unambiguous leading H1 to that position and leaves competing headings for the destination to resolve; a missing title is an intermediate enrollment state that keeps the destination not current until its owner places one; changing a valid title creates no reconciliation; existing root frontmatter is preserved and no frontmatter contract is introduced for the root document.
+- [ ] R27 — Every distributed file is exclusively Core-owned and every project-owned file is exclusively project-owned; distribution shares ownership of no file, maintains no Core-owned region inside a project-owned file, and merges content into none.
+- [ ] R28 — A distributed file lives under `.aicore/core/` unless a native editor location is required for its discovery or runtime behaviour; no file is relocated for structural consistency alone.
+- [ ] R29 — Shared skills are distributed under `.agents/skills/` and destination-specific skills live under `.opencode/skills/`, and no distributed file and no project-owned file occupies the same path.
+- [ ] R30 — A destination reads, runs and updates its local Core copy without knowing about or depending on the upstream repository the distribution came from.
+- [ ] R31 — Synchronization creates every desired path that is new, updates or recreates every previously managed path still in the desired distribution, removes every previously managed path absent from it, and leaves a path present in neither untouched.
+- [ ] R32 — Synchronization is content-agnostic: it does not detect local modifications, interpret or compare distributed content, reconstruct earlier versions, consult version-control history, or introduce historical hashes.
+- [ ] R33 — A previously registered, exclusively Core-owned path is replaced by the desired distribution whatever its current content or age, and a content difference between such a file and its desired distribution is not a synchronization conflict.
+- [ ] R34 — A desired path that already exists and is not registered as Core-owned is an ownership collision, and synchronization never adopts a project-owned file into the distribution automatically.
+- [ ] R35 — Every ownership collision is detected before the first distribution operation, and the preflight collects all detectable collisions instead of stopping at the first.
+- [ ] R36 — When any ownership collision exists, the run performs no distribution operation: nothing is created, updated, recreated or deleted, no project-owned file is modified, and the managed-path inventory is left unchanged.
+- [ ] R37 — A collision-blocked run's only write is a destination-local diagnostic report, and the run's terminal output names that report's path.
+- [ ] R38 — The report states the blocked outcome, every detected collision with its exact affected path and factual reason, and confirms that no distribution operation began and that no distributed file and no inventory entry was modified.
+- [ ] R39 — The report is understandable from the destination project's perspective alone and requires no knowledge of the upstream repository that produced the distribution.
+- [ ] R40 — The report imposes no reconciliation phase, invokes no agent and asks for no version-control investigation; the destination owner decides whether to resolve the reported paths manually or with its own agents.
+- [ ] R41 — When the report cannot be written, the terminal output still states that failure and reports the detected collisions.
+- [ ] R42 — Distribution state that predates exclusive ownership never causes a shared-ownership path to be treated as exclusively Core-owned without a migration.
+
+## CLI responsibility boundary
+
+The intended contract separates what synchronization decides from what it must never interpret. A responsibility is either included in the tool or excluded from it, and an excluded responsibility is not performed by any part of the tool.
+
+| Responsibility                                         | Scope    |
+| ------------------------------------------------------ | -------- |
+| Create distributed files                               | Included |
+| Update previously managed files                        | Included |
+| Recreate missing managed files                         | Included |
+| Delete retired managed files                           | Included |
+| Maintain the managed-path inventory                    | Included |
+| Detect ownership collisions                            | Included |
+| Collect all detectable ownership collisions            | Included |
+| Generate a destination-local collision report          | Included |
+| Identify the report path in CLI output                 | Included |
+| Report execution errors and actual outcomes            | Included |
+| Detect local content modifications                     | Excluded |
+| Interpret distributed file content                     | Excluded |
+| Compare historical content versions                    | Excluded |
+| Merge files or managed regions                         | Excluded |
+| Preserve customizations inside Core-owned files        | Excluded |
+| Automatically resolve ownership collisions             | Excluded |
+| Automatically adopt conflicting project-owned files    | Excluded |
+| Consult Git history                                    | Excluded |
+| Reconstruct previous file versions                     | Excluded |
+| Investigate content divergences                        | Excluded |
+| Introduce historical hashes for modification detection | Excluded |
+| Execute agents for reconciliation                      | Excluded |
+| Automatically repair project compatibility issues      | Excluded |
+| Introduce automatic rollback or recovery subsystems    | Excluded |

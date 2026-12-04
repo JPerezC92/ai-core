@@ -255,4 +255,3 @@ For synthesis only, explicitly read the external dependency `.aicore/core/knowle
 - Ticket folder artifacts: inbound `downloads/` (downloaded incident-image content; a response `path:` never points here), `screenshots/`, `validations/`, the ephemeral `response-draft.md`, and the durable `ticket_<id>.md` record.
 - Ticket-record response section: `## Responses`.
 - Close-out authorization phrase: `Close out now`.
-
