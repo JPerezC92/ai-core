@@ -19,7 +19,6 @@ import {
 	RECONCILE_BODY_TAIL,
 	RECONCILE_END,
 	RETIRED_FRONTMATTER_KEYS,
-	ROLE_ROOT,
 } from "./constants.ts";
 import type { EditorProfile } from "./editor-profile.ts";
 import type { AbsentSource, WithheldReason } from "./bindings.ts";
@@ -86,6 +85,9 @@ export type RootTitleFinding = "missing" | "misplaced" | "duplicate";
 
 /** The document role a managed region file plays, which decides its title rules. */
 export type ManagedDocumentKind = "root" | "agent" | "document";
+
+/** The clearance role the root runtime file declares. */
+const ROLE_ROOT = "root";
 
 /** Markdown's ATX level-one heading: up to three spaces, one `#`, then a space or the line end. */
 const HEADING_ONE = /^ {0,3}#(?:[ \t]|$)/u;

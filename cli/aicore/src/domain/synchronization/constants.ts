@@ -6,21 +6,17 @@
  * vocabulary, so they live with the rules that use them (P1).
  */
 
-/** The three binding modes a cleared source can resolve to. */
-export type BindingMode = "region" | "raw" | "merge";
+/** The two distribution modes a cleared source can resolve to. */
+export type BindingMode = "raw" | "merge";
 
 /** The three commands the engine performs. */
 export type CommandName = "check" | "apply" | "init";
 
-export const MODE_REGION: BindingMode = "region";
 export const MODE_RAW: BindingMode = "raw";
 export const MODE_MERGE: BindingMode = "merge";
 
 /** Every accepted binding mode, in contract order. */
-export const BINDING_MODES: readonly BindingMode[] = [MODE_REGION, MODE_RAW, MODE_MERGE];
-
-/** The only clearance role: the destination's root runtime file. */
-export const ROLE_ROOT = "root";
+export const BINDING_MODES: readonly BindingMode[] = [MODE_RAW, MODE_MERGE];
 
 /** The clearance document's only accepted schema label. */
 export const CLEARANCE_SCHEMA = 1;

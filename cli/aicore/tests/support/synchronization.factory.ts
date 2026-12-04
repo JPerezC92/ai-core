@@ -37,7 +37,7 @@ export function makeBindingsDocument(overrides: Partial<BindingsDocument> = {}):
 		root: null,
 		editor: "opencode",
 		exclude: [],
-		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "region" }],
+		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "raw" }],
 		pending: [],
 		...overrides,
 	};
@@ -95,7 +95,7 @@ export const RELOCATED_BOUND_DESTINATION = ".opencode/AGENTS.md";
 export function makeRelocatedClearanceLoad(): ClearanceLoad {
 	return makeClearanceLoad({
 		[BOUND_SOURCE]: {
-			mode: "region",
+			mode: "raw",
 			editors: {
 				opencode: { destination: RELOCATED_BOUND_DESTINATION },
 				cursor: { destination: `cursor/${BOUND_SOURCE}` },

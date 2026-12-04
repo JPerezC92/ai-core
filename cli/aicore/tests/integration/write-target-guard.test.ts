@@ -33,7 +33,7 @@ import { SynchronizeDistribution } from "#application/synchronize-distribution.t
 import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
 import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
 import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
-import { MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
+import { MODE_RAW } from "#domain/synchronization/constants.ts";
 import type { BindingsStore, ClearanceStore, WriteTargetRequest } from "#domain/synchronization/ports.ts";
 import { LocalDestinationFiles } from "#infrastructure/synchronization/local-destination-files.ts";
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
@@ -104,9 +104,9 @@ function makeRequest(
 		destinationRoot,
 		bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
 		document: makeBindingsDocument({
-			bindings: [{ source: BOUND_SOURCE, destinations: [payload], declaredMode: MODE_REGION }],
+			bindings: [{ source: BOUND_SOURCE, destinations: [payload], declaredMode: MODE_RAW }],
 		}),
-		modes: new Map([[BOUND_SOURCE, MODE_REGION]]),
+		modes: new Map([[BOUND_SOURCE, MODE_RAW]]),
 		newRawDestinations: new Set<string>(),
 		...overrides,
 	};
@@ -453,7 +453,7 @@ describe("write-target preflight", () => {
 						{
 							source: BOUND_SOURCE,
 							destinations: ["docs/first.md", "docs/second.md"],
-							declaredMode: MODE_REGION,
+							declaredMode: MODE_RAW,
 						},
 					],
 				}),
@@ -510,11 +510,11 @@ describe("reads over a directory and the secret setup's writes", () => {
 		const bindings = mock<BindingsStore>();
 		bindings.load.mockResolvedValue(
 			makeBindingsDocument({
-				bindings: [{ source: BOUND_SOURCE, destinations: [PAYLOAD_RELATIVE], declaredMode: MODE_REGION }],
+				bindings: [{ source: BOUND_SOURCE, destinations: [PAYLOAD_RELATIVE], declaredMode: MODE_RAW }],
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "region" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -716,12 +716,12 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		bindings.load.mockResolvedValue(
 			makeBindingsDocument({
 				bindings: [
-					{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_REGION },
+					{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_RAW },
 				],
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "region" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -748,7 +748,7 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		const bindings = mock<BindingsStore>();
 		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "region" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeEnrollment(bindings, clearance, layout);
 

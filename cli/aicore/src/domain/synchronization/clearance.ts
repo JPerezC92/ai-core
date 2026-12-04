@@ -11,15 +11,14 @@
  * without that dimension reaches every editor at its own path.
  */
 
-import { BINDING_MODES, type BindingMode, CLEARANCE_SCHEMA, MODE_MERGE, MODE_REGION, ROLE_ROOT } from "./constants.ts";
+import { BINDING_MODES, type BindingMode, CLEARANCE_SCHEMA, MODE_MERGE } from "./constants.ts";
 import { EDITOR_PROFILES, type EditorDelivery, type EditorProfile, isEditorProfile } from "./editor-profile.ts";
 import { isAbsolutePath, isSafeRelativePath } from "./paths.ts";
 
-/** One cleared source path with its mode and optional root role. */
+/** One cleared source path with its mode. */
 export type ClearanceRecord = {
 	readonly kind: "file";
 	readonly mode: BindingMode;
-	readonly role: typeof ROLE_ROOT | null;
 	/** Per-editor destination behaviour; `null` when the record names none. */
 	readonly editors: ReadonlyMap<EditorProfile, EditorDelivery> | null;
 	/**
@@ -29,11 +28,10 @@ export type ClearanceRecord = {
 	readonly omitMcpServers: readonly string[];
 };
 
-/** One cleared directory root: a default mode plus root-relative region files. */
+/** One cleared directory root: a mode and its per-editor behaviour. */
 export type ClearanceDirectoryRoot = {
 	readonly kind: "directory-root";
 	readonly mode: BindingMode;
-	readonly regionFiles: readonly string[];
 	/** Per-editor destination behaviour; `null` when the record names none. */
 	readonly editors: ReadonlyMap<EditorProfile, EditorDelivery> | null;
 };
@@ -54,8 +52,8 @@ export type ClearanceExpansion = {
 	readonly destinations: ReadonlyMap<string, string>;
 };
 
-const RECORD_FIELDS: ReadonlySet<string> = new Set(["mode", "role", "editors", "omit_mcp_servers"]);
-const DIRECTORY_ROOT_FIELDS: ReadonlySet<string> = new Set(["mode", "region_files", "editors"]);
+const RECORD_FIELDS: ReadonlySet<string> = new Set(["mode", "editors", "omit_mcp_servers"]);
+const DIRECTORY_ROOT_FIELDS: ReadonlySet<string> = new Set(["mode", "editors"]);
 const DOCUMENT_FIELDS: ReadonlySet<string> = new Set(["schema", "cleared"]);
 
 /**
@@ -90,17 +88,10 @@ export function parseClearanceDocument(data: unknown): ClearanceParse {
 	}
 
 	const entries = new Map<string, ClearanceEntry>();
-	let rootPath: string | null = null;
 	for (const [path, rawRecord] of Object.entries(rawCleared)) {
 		const parsed = path.endsWith("/") ? readDirectoryRoot(path, rawRecord) : readRecord(path, rawRecord);
 		if (typeof parsed === "string") {
 			return { ok: false, reason: parsed };
-		}
-		if (parsed.kind === "file" && parsed.role === ROLE_ROOT) {
-			if (rootPath !== null) {
-				return { ok: false, reason: `multiple root roles: ${rootPath} and ${path}` };
-			}
-			rootPath = path;
 		}
 		entries.set(path, parsed);
 	}
@@ -142,11 +133,6 @@ export function omitMcpServersOf(entry: ClearanceEntry | undefined): ReadonlySet
 	return new Set(entry.omitMcpServers);
 }
 
-/** The root role a cleared source declares, or `null` when it declares none. */
-export function rootRoleOf(entry: ClearanceEntry | undefined): typeof ROLE_ROOT | null {
-	return entry !== undefined && entry.kind === "file" ? entry.role : null;
-}
-
 export function expandClearance(
 	entries: ReadonlyMap<string, ClearanceEntry>,
 	enumerated: ReadonlyMap<string, readonly string[]>,
@@ -164,12 +150,11 @@ export function expandClearance(
 			destinations.set(path, delivery.destination);
 			continue;
 		}
-		const regionFiles = new Set(entry.regionFiles);
 		for (const relativePath of enumerated.get(path) ?? []) {
 			if (excludedFromDistribution(relativePath)) {
 				continue;
 			}
-			modes.set(path + relativePath, regionFiles.has(relativePath) ? MODE_REGION : entry.mode);
+			modes.set(path + relativePath, entry.mode);
 			destinations.set(path + relativePath, delivery.destination + relativePath);
 		}
 	}
@@ -217,7 +202,7 @@ export function declaredModeFor(source: string, entries: ReadonlyMap<string, Cle
 	if (covering.record.kind === "file") {
 		return covering.record.mode;
 	}
-	return covering.record.regionFiles.includes(covering.relative ?? "") ? MODE_REGION : covering.record.mode;
+	return covering.record.mode;
 }
 
 /**
@@ -255,24 +240,6 @@ function readRecord(path: string, rawRecord: unknown): ClearanceRecord | string 
 	if (mode === undefined) {
 		return `cleared record for ${path} requires mode in ${BINDING_MODES.join(", ")}`;
 	}
-	const rawRole = rawRecord["role"];
-	if (rawRole !== undefined && rawRole !== ROLE_ROOT) {
-		// A JSON primitive keeps the exact text it always rendered; a structure, which String()
-		// would collapse to "[object Object]" or comma-joined members, is rendered as JSON so the
-		// diagnostic names the actual shape. The value comes from JSON.parse, so only JSON kinds
-		// can reach either branch and stringify cannot fail on a cycle or a bigint.
-		const renderedRole =
-			typeof rawRole === "string" ||
-			typeof rawRole === "number" ||
-			typeof rawRole === "boolean" ||
-			typeof rawRole === "bigint"
-				? String(rawRole)
-				: JSON.stringify(rawRole);
-		return `cleared record for ${path} has an invalid role: ${renderedRole}`;
-	}
-	if (rawRole === ROLE_ROOT && mode !== MODE_REGION) {
-		return `root role for ${path} must use region mode`;
-	}
 	const editors = readEditors(rawRecord["editors"], path, false);
 	if (typeof editors === "string") {
 		return editors;
@@ -284,7 +251,6 @@ function readRecord(path: string, rawRecord: unknown): ClearanceRecord | string 
 	return {
 		kind: "file",
 		mode,
-		role: rawRole === ROLE_ROOT ? ROLE_ROOT : null,
 		editors,
 		omitMcpServers,
 	};
@@ -318,31 +284,11 @@ function readDirectoryRoot(path: string, rawRecord: unknown): ClearanceDirectory
 	if (mode === undefined) {
 		return `cleared record for ${path} requires mode in ${BINDING_MODES.join(", ")}`;
 	}
-	const rawRegionFiles = rawRecord["region_files"] ?? [];
-	if (!Array.isArray(rawRegionFiles)) {
-		return `directory-root entry for ${path} requires a region_files list`;
-	}
-	const regionFiles: string[] = [];
-	for (const member of rawRegionFiles) {
-		if (typeof member !== "string") {
-			return `directory-root entry for ${path} has a non-string region_files member`;
-		}
-		if (member === "") {
-			return `directory-root entry for ${path} has an empty region_files member`;
-		}
-		if (member.split("/").includes("..") || isAbsolutePathLike(member)) {
-			return `region_files member contains '..' or is absolute: ${member}`;
-		}
-		if (!isSafeRelativePath(member)) {
-			return `region_files member is not under directory root ${path}: ${member}`;
-		}
-		regionFiles.push(member);
-	}
 	const editors = readEditors(rawRecord["editors"], path, true);
 	if (typeof editors === "string") {
 		return editors;
 	}
-	return { kind: "directory-root", mode, regionFiles, editors };
+	return { kind: "directory-root", mode, editors };
 }
 
 /**

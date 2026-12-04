@@ -14,7 +14,6 @@ import {
 	type BindingMode,
 	MODE_MERGE,
 	MODE_RAW,
-	MODE_REGION,
 	PROTECTED_EXCLUSION_SOURCES,
 	REVISION_PATTERN,
 	SCHEMA_VERSION,
@@ -166,10 +165,7 @@ export function withInitDeclarations(
 	}
 	const bindings = document.bindings.map((entry) => ({ ...entry }));
 	const newRawDestinations = new Set<string>();
-	const declarations: readonly (readonly [string, BindingMode])[] = [
-		...regionSpecs.map((spec) => [spec, MODE_REGION] as const),
-		...rawSpecs.map((spec) => [spec, MODE_RAW] as const),
-	];
+	const declarations: readonly (readonly [string, BindingMode])[] = rawSpecs.map((spec) => [spec, MODE_RAW] as const);
 
 	for (const [spec, mode] of declarations) {
 		const declaration = parseInitBindingSpec(spec);
@@ -705,7 +701,7 @@ function readBindingEntry(rawEntry: unknown, seenDestinations: Set<string>): Bin
 	}
 	const source = rawEntry["source"];
 	const destinations = rawEntry["destinations"];
-	const rawMode = rawEntry["mode"] ?? MODE_REGION;
+	const rawMode = rawEntry["mode"] ?? MODE_RAW;
 	if (typeof source !== "string" || !isSafeRelativePath(source)) {
 		return null;
 	}

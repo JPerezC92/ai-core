@@ -89,22 +89,8 @@ async function reasonForRole(role: unknown): Promise<string> {
 	return loaded.reason ?? "";
 }
 
-describe("invalid role diagnostics", () => {
-	test("a primitive role is rendered exactly as before", async () => {
-		expect(await reasonForRole("owner")).toBe("cleared record for docs/a.md has an invalid role: owner");
-		expect(await reasonForRole(7)).toBe("cleared record for docs/a.md has an invalid role: 7");
-		expect(await reasonForRole(false)).toBe("cleared record for docs/a.md has an invalid role: false");
-		expect(await reasonForRole(null)).toBe("cleared record for docs/a.md has an invalid role: null");
-	});
-
-	test("a mapping role is rendered as JSON instead of collapsing it", async () => {
-		expect(await reasonForRole({ nested: "value" })).toBe(
-			'cleared record for docs/a.md has an invalid role: {"nested":"value"}',
-		);
-	});
-
-	test("a list role is rendered as JSON instead of joining its members", async () => {
-		expect(await reasonForRole(["a", "b"])).toBe('cleared record for docs/a.md has an invalid role: ["a","b"]');
-		expect(await reasonForRole([1, 2])).toBe("cleared record for docs/a.md has an invalid role: [1,2]");
+describe("a retired role field", () => {
+	test("is refused as an unknown field rather than interpreted", async () => {
+		expect(await reasonForRole("owner")).toBe("cleared record for docs/a.md has an unknown field: role");
 	});
 });

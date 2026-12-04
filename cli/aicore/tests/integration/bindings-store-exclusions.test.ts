@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { bindingModeConflict, parseBindingsDocument } from "#domain/synchronization/bindings.ts";
-import { type BindingMode, MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
+import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { readDocumentText } from "#infrastructure/synchronization/yaml-document.ts";
 import { REVISION } from "#support/aicore-cli.factory.ts";
@@ -56,7 +56,7 @@ afterEach(async () => {
 function documentWithExclusions(exclude: readonly string[]) {
 	return makeBindingsDocument({
 		exclude,
-		bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
+		bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 	});
 }
 
@@ -143,7 +143,7 @@ describe("the persisted document's schema", () => {
 		await new YamlBindingsStore().save(
 			bindingsPath,
 			makeBindingsDocument({
-				bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
+				bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 			}),
 		);
 
@@ -160,7 +160,7 @@ describe("the persisted document's schema", () => {
 			root: null,
 			editor: "opencode",
 			exclude: [],
-			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
+			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 			pending: [],
 		});
 	});
@@ -201,10 +201,10 @@ describe("the persisted document's schema", () => {
 		}
 
 		// The clearance registry owns the mode: a leftover `raw` hint against a
-		// region record is refused rather than silently ignored.
-		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_REGION]]))).toEqual({
+		// merge record is refused rather than silently ignored.
+		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_MERGE]]))).toEqual({
 			code: "invalid",
-			message: `binding mode 'raw' conflicts with source clearance mode 'region' for ${AGENT_SOURCE}`,
+			message: `binding mode 'raw' conflicts with source clearance mode 'merge' for ${AGENT_SOURCE}`,
 		});
 		// Against a raw record the same entry is not a conflict.
 		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_RAW]]))).toBeNull();
