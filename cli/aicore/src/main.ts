@@ -26,7 +26,6 @@ import type {
 	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 import { RunAdvancedCommand, type AdvancedCommandDependencies } from "#application/run-advanced-command.ts";
-import { ReconcileDestination } from "#application/reconcile-destination.ts";
 import { SynchronizeDestination } from "#application/synchronize-destination.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
@@ -38,7 +37,6 @@ import {
 	EXIT_INVALID,
 	EXIT_OK,
 	exitStatusForFailure,
-	renderReconciliation,
 	renderReport,
 	renderSync,
 } from "#delivery/reporting.ts";
@@ -52,7 +50,6 @@ import {
 } from "#delivery/synchronization-report.ts";
 import { RunDestinationProbe } from "#delivery/run-destination.ts";
 import { LocalFilesystemProbe } from "#infrastructure/filesystem-probe.ts";
-import { createReconciliationReader } from "#infrastructure/reconciliation-reader.ts";
 import { CorruptSelectionError, LocalJsonSelectionStore } from "#infrastructure/selection-store.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { JsonClearanceStore } from "#infrastructure/synchronization/clearance-store.ts";
@@ -74,7 +71,6 @@ export const USAGE = `aicore — synchronization CLI
 
 Usage:
   pnpm aicore sync [--target <path>] [--editor <editor>] [--source-revision <40-hex>]
-  pnpm aicore reconcile --target <path>
   pnpm aicore check --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
   pnpm aicore apply --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
   pnpm aicore init  --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
@@ -95,14 +91,6 @@ destination-owned migration, not something a synchronization performs.
 
 Advanced commands (${ADVANCED_COMMANDS.join(", ")}) pass their arguments straight
 to the existing synchronization engine and keep its exit status unchanged.
-
-reconcile is not a synchronization. It reads --target's bindings, the source
-clearance registry and the source tree, and prints a proposal: every bound path
-and every file a bound directory holds, classified as managed, superseded,
-locally modified or destination-owned, with what a reconciliation would do about
-it. It writes nothing under the destination — no bindings, no report, no blocker
-— and a path whose ownership cannot be established is reported as preserved
-rather than proposed for deletion.
 
 The tool never runs Git. The source revision must be supplied by the operator or
 by the release owner, so Herald 📯 (Release Manager) remains the only Git executor.
@@ -219,24 +207,6 @@ export async function main(
 	const syncFiles = new RunDestinationProbe(new LocalFilesystemProbe());
 
 	try {
-		if (invocation.kind === "reconcile") {
-			const proposal = await new ReconcileDestination({
-				checkoutRoot: root,
-				files: new LocalFilesystemProbe(),
-				...createReconciliationReader(),
-			}).execute({ target: invocation.target });
-
-			if (!proposal.ok) {
-				writer.writeStderr([proposal.failure.message]);
-				return exitStatusForFailure(proposal.failure);
-			}
-
-			const rendered = renderReconciliation(proposal.value);
-			writer.writeStdout(rendered.stdout);
-			writer.writeStderr(rendered.stderr);
-			return rendered.status;
-		}
-
 		if (invocation.kind === "advanced") {
 			const arguments_ = toCommandArguments(invocation.command, invocation.passthrough);
 			if (!arguments_.ok) {
