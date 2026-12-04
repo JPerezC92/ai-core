@@ -24,11 +24,11 @@ This repository is **AICore** — a reusable, agnostic orchestration core distri
 
 ### Contributor guidance
 
-Adoption, destination-binding and synchronization procedure is documentation, not a runtime obligation. It lives in `README.md` → `## Using it in another project`: read the applicable subsection there before adopting this core into a destination, enrolling or reconciling a destination, or changing a synced surface. `### Destination modification boundary (HARD RULE)` below still binds this runtime during a synchronization.
+Adoption, destination-binding and synchronization procedure is documentation, not a runtime obligation. It lives in `README.md` → `## Using it in another project`: read the applicable subsection there before adopting this core into a destination, enrolling a destination, or changing a synced surface. `### Destination modification boundary (HARD RULE)` below still binds this runtime during a synchronization.
 
 ### Destination modification boundary (HARD RULE)
 
-Running a synchronization is the _entire_ operator action for a destination: run the core-sync tool (`init`/`apply`/`check`) and read its report. Never hand-edit a destination file — no `project`-region edits, no marker edits, no writing or removing the reconciliation blocker, no clearing or editing `pending:`, and no git or other mutation of the destination. The `project` region, `pending`, and the blocker are destination-owned; the destination project reconciles them itself, using its own agents. A `check` reporting drift because `pending` is non-empty is the correct, complete handoff — do not "finish" it. Report the tool's result and stop.
+Running a synchronization is the _entire_ operator action for a destination: run the core-sync tool (`sync`/`apply`/`init`/`check`) and read its report. Never hand-edit a distributed file — the next run replaces it — and never edit a destination's `.aicore/core.yaml` to bypass a collision or a planned deletion. A blocked run writes only `.aicore/sync-report.md` and names its path; resolving the named paths, accepting a deletion and any migration belong to the destination, not to this checkout. Report the tool's result and stop.
 
 ### Environment constraints
 
