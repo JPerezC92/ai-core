@@ -1,9 +1,8 @@
 /**
  * Infrastructure: path and layout questions about the two roots.
  *
- * Path composition, the root runtime file's resolution, directory enumeration
- * and the blocker write live here; what the blocker says and how a file is
- * spliced stay in the domain.
+ * Path composition and directory enumeration live here; what the eligibility
+ * rule means and what a file becomes stay in the domain.
  */
 
 import { readdir, stat } from "node:fs/promises";

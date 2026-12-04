@@ -40,4 +40,4 @@ A row that declares `editors` names every supported editor exactly once, with ei
 
 ## Validation
 
-A document is valid when `parseClearanceDocument` in `cli/aicore/src/domain/synchronization/clearance.ts` accepts it: schema exactly `1`; keys unique and repo-relative; directory-root keys ending in `/`; every declared editor named exactly once; no unknown field on the document or a record; no `..` or absolute path in a `region_files` member. A present document that fails any rule is refused as malformed input rather than partially used.
+A document is valid when `parseClearanceDocument` in `cli/aicore/src/domain/synchronization/clearance.ts` accepts it: schema exactly `1`; keys unique and safe relative paths; directory-root keys ending in `/`; every declared editor named exactly once; no unknown field on the document or a record; no `..`, empty, backslash or absolute path component. A present document that fails any rule is refused as malformed input rather than partially used.

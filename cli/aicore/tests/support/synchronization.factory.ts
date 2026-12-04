@@ -10,7 +10,7 @@
  * `MockProxy`, so no mock is shared between cases.
  */
 
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
 import { CLEARANCE_SCHEMA } from "#domain/synchronization/constants.ts";
@@ -102,14 +102,7 @@ export function makeRelocatedClearanceLoad(): ClearanceLoad {
 	});
 }
 
-/** One enrollment's inputs: a synchronization request with no declarations. */
-export function makeEnrollmentRequest(overrides: Partial<EnrollmentRequest> = {}): EnrollmentRequest {
-	return {
-		...makeSynchronizationRequest(),
-		regionDeclarations: [],
-		rawDeclarations: [],
-		bindCleared: false,
-		rootOverride: null,
-		...overrides,
-	};
+/** An `init` request over the shared synchronization request. */
+export function makeEnrollmentRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
+	return makeSynchronizationRequest(overrides);
 }

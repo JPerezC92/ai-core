@@ -47,13 +47,3 @@ export function parentDirectory(path: string): string {
 	const separator = path.lastIndexOf("/");
 	return separator === -1 ? "" : path.slice(0, separator);
 }
-
-/**
- * Return whether `path` is a POSIX- or Windows-absolute path.
- *
- * Used by the clearance registry's `region_files` members, which must be
- * root-relative but are not themselves required to be canonical.
- */
-export function isAbsolutePath(path: string): boolean {
-	return path.startsWith("/") || splitWindowsPrefix(path) !== null || path.startsWith("\\");
-}

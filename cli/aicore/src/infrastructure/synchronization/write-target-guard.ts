@@ -22,10 +22,9 @@ import type { PlannedRead, WriteTargetGuard, WriteTargetRequest } from "#domain/
 import {
 	type FileIdentity,
 	pathIdentity,
+	type PayloadDestinationObservation,
 	refuseReadTargets,
 	refuseWriteTargets,
-	type NonRegionDestinationObservation,
-	type PlannedRawCreation,
 	type WriteTargetFacts,
 	type WriteTargetKind,
 	type WriteTargetObservation,
@@ -80,9 +79,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			destinationRoot,
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
-			nonRegionDestinations: await this.#nonRegionDestinations(request),
-			implicitRoot: null,
-			plannedRawCreations: await plannedRawCreations(request.destinationRoot, request.newRawDestinations),
+			payloadDestinations: await this.#payloadDestinations(request),
 		};
 		return refuseWriteTargets(facts);
 	}
@@ -111,10 +108,7 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 	 * Validate the complete set of mutations before the first one happens.
 	 *
 	 * Each mutation carries the owner of the path it changes, so the rule knows
-	 * which paths are the same target and which are two owners colliding. The
-	 * destination's root runtime file is observed first, as the phase-less
-	 * branch observes it: a binding that owns the instruction root aliases it,
-	 * and that alias is refused before anything is written.
+	 * which paths are the same target and which are two owners colliding.
 	 */
 	async #refuseMutations(
 		request: WriteTargetRequest,
@@ -136,14 +130,12 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			destinationRoot,
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
-			nonRegionDestinations: await this.#nonRegionDestinations(request),
-			implicitRoot: null,
-			plannedRawCreations: await plannedRawCreations(request.destinationRoot, request.newRawDestinations),
+			payloadDestinations: await this.#payloadDestinations(request),
 		});
 	}
 
-	async #nonRegionDestinations(request: WriteTargetRequest): Promise<readonly NonRegionDestinationObservation[]> {
-		const observations: NonRegionDestinationObservation[] = [];
+	async #payloadDestinations(request: WriteTargetRequest): Promise<readonly PayloadDestinationObservation[]> {
+		const observations: PayloadDestinationObservation[] = [];
 		for (const entry of request.document.bindings) {
 			const mode: BindingMode | undefined = request.modes.get(entry.source);
 			if (mode !== MODE_RAW && mode !== MODE_MERGE) {
@@ -185,25 +177,6 @@ async function observe(kind: WriteTargetKind, path: string): Promise<WriteTarget
 		directory: observed?.isDirectory() ?? false,
 		identity: identityOf(observed),
 	};
-}
-
-async function plannedRawCreations(
-	destinationRoot: string,
-	destinations: ReadonlySet<string>,
-): Promise<readonly PlannedRawCreation[]> {
-	const creations: PlannedRawCreation[] = [];
-	for (const destination of destinations) {
-		const path = join(destinationRoot, destination);
-		const observed = await statOrNull(path);
-		const parent = await statOrNull(dirname(path));
-		creations.push({
-			path,
-			resolvedPath: await realPathOf(path),
-			exists: observed !== null,
-			parentIsDirectory: parent?.isDirectory() ?? false,
-		});
-	}
-	return creations;
 }
 
 /**

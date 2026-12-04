@@ -106,7 +106,6 @@ function makeRequest(
 			bindings: [{ source: BOUND_SOURCE, destinations: [payload], declaredMode: MODE_RAW }],
 		}),
 		modes: new Map([[BOUND_SOURCE, MODE_RAW]]),
-		newRawDestinations: new Set<string>(),
 		...overrides,
 	};
 }
@@ -706,7 +705,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 				sourceRoot,
 				destinationRoot,
 				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-				bindCleared: true,
 			}),
 		);
 

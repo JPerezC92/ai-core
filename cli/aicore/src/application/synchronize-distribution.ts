@@ -118,7 +118,6 @@ export class SynchronizeDistribution {
 			bindingsPath: request.bindingsPath,
 			document,
 			modes: clearance.modes,
-			newRawDestinations: new Set<string>(),
 			phase: "read",
 			readPaths: reads,
 		});
@@ -191,7 +190,6 @@ export class SynchronizeDistribution {
 				bindingsPath: request.bindingsPath,
 				document,
 				modes: clearance.modes,
-				newRawDestinations: new Set<string>(),
 				phase: "read",
 				readPaths: [{ path: preparation.paths.gitignore, owner: "secret" }],
 			});
@@ -227,7 +225,6 @@ export class SynchronizeDistribution {
 			bindingsPath: request.bindingsPath,
 			document,
 			modes: clearance.modes,
-			newRawDestinations: new Set<string>(),
 			phase: "mutations",
 			mutations,
 		});

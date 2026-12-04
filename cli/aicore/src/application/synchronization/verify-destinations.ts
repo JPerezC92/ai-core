@@ -4,7 +4,7 @@
  * Read-only and content-agnostic. It answers three questions and nothing else:
  * is every desired path present, does the inventory still match the desired
  * set, and is the pinned revision the requested one. It never compares file
- * content, never writes, and never synchronizes a blocker.
+ * content and never writes.
  */
 
 import { isExcludedSource, protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";

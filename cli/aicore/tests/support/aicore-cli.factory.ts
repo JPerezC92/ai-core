@@ -13,7 +13,7 @@
 import { mock, type MockProxy } from "vitest-mock-extended";
 
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
@@ -49,16 +49,9 @@ export function makeSynchronizationRequest(overrides: Partial<SynchronizationReq
 	};
 }
 
-/** The request a first enrollment hands to its operation. */
-export function makeEnrollmentRequest(overrides: Partial<EnrollmentRequest> = {}): EnrollmentRequest {
-	return {
-		...makeSynchronizationRequest(),
-		regionDeclarations: [],
-		rawDeclarations: [],
-		bindCleared: true,
-		rootOverride: null,
-		...overrides,
-	};
+/** An `init` request over the shared synchronization request. */
+export function makeEnrollmentRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
+	return makeSynchronizationRequest(overrides);
 }
 
 /** A completed operation's domain result. */

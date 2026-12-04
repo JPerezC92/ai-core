@@ -3,8 +3,7 @@
  *
  * The advanced commands' public command line is part of the published contract:
  * `--source`, `--destination`, `--bindings` and `--source-revision` for every
- * command, `--editor` for every command, plus `--bind`, `--bind-raw`,
- * `--bind-cleared` and `--root` for `init`. This module turns that vector into
+ * command, and `--editor` for every command. This module turns that vector into
  * the request the application operation receives, in a single mapping step
  * (contract C4), so the operator's syntax keeps working unchanged while nothing
  * below the delivery edge speaks a command-line vector.
@@ -14,13 +13,13 @@
  * The diagnostic keeps the command's own program name, because the operator
  * asked for that command.
  *
- * The revision's own syntax, an unknown editor and a flag only `init` accepts
- * are argument-validity rules, not mapping syntax: the mapping carries what the
- * operator supplied and `RunAdvancedCommand` decides.
+ * The revision's own syntax and an unknown editor are argument-validity rules,
+ * not mapping syntax: the mapping carries what the operator supplied and
+ * `RunAdvancedCommand` decides.
  */
 
 import type { AdvancedRequest } from "#application/run-advanced-command.ts";
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { CommandName } from "#domain/synchronization/constants.ts";
 import { isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 
@@ -28,19 +27,7 @@ import { isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 const COMMANDS: readonly CommandName[] = ["check", "apply", "init"];
 
 /** The options that carry a value. */
-const VALUE_FLAGS: readonly string[] = [
-	"--source",
-	"--destination",
-	"--bindings",
-	"--source-revision",
-	"--bind",
-	"--bind-raw",
-	"--root",
-	"--editor",
-];
-
-/** The options that stand alone. */
-const BOOLEAN_FLAGS: readonly string[] = ["--bind-cleared"];
+const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--source-revision", "--editor"];
 
 /** The outcome of mapping one command line onto the command's request. */
 export type CommandArguments =
@@ -72,9 +59,6 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 	}
 
 	const values = new Map<string, string>();
-	const bind: string[] = [];
-	const bindRaw: string[] = [];
-	const flags = new Set<string>();
 	const unrecognized: string[] = [];
 
 	for (let index = 0; index < arguments_.length; index += 1) {
@@ -106,18 +90,6 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 		}
 
 		const flag = resolution.flag;
-		if (BOOLEAN_FLAGS.includes(flag)) {
-			if (attached !== undefined) {
-				return {
-					ok: false,
-					message:
-						`core-sync ${command}: error: argument ${flag}: ` + `ignored explicit argument '${attached}'`,
-				};
-			}
-			flags.add(flag);
-			continue;
-		}
-
 		let value = attached;
 		if (value === undefined) {
 			const next = arguments_[index + 1];
@@ -131,13 +103,7 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 			index += 1;
 		}
 
-		if (flag === "--bind") {
-			bind.push(value);
-		} else if (flag === "--bind-raw") {
-			bindRaw.push(value);
-		} else {
-			values.set(flag, value);
-		}
+		values.set(flag, value);
 	}
 
 	const sourceRoot = values.get("--source");
@@ -185,43 +151,11 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 		editor: requestedEditor !== undefined && isEditorProfile(requestedEditor) ? requestedEditor : undefined,
 	};
 
-	if (command === "init") {
-		const enrollment: EnrollmentRequest = {
-			...request,
-			regionDeclarations: bind,
-			rawDeclarations: bindRaw,
-			bindCleared: flags.has("--bind-cleared"),
-			rootOverride: values.get("--root") ?? null,
-		};
-		return {
-			ok: true,
-			command,
-			request: enrollment,
-			requestedEditor,
-			initOnlyArguments: [],
-		};
-	}
-
-	const initOnlyArguments: string[] = [];
-	if (bind.length > 0) {
-		initOnlyArguments.push("--bind");
-	}
-	if (bindRaw.length > 0) {
-		initOnlyArguments.push("--bind-raw");
-	}
-	if (flags.has("--bind-cleared")) {
-		initOnlyArguments.push("--bind-cleared");
-	}
-	if (values.has("--root")) {
-		initOnlyArguments.push("--root");
-	}
-
 	return {
 		ok: true,
 		command,
 		request,
 		requestedEditor,
-		initOnlyArguments,
 	};
 }
 
@@ -237,7 +171,7 @@ function isCommand(command: string): command is CommandName {
  * option is ambiguous — the rule the published argument syntax follows.
  */
 function resolveFlag(name: string): FlagResolution {
-	const known = [...VALUE_FLAGS, ...BOOLEAN_FLAGS];
+	const known = [...VALUE_FLAGS];
 	if (known.includes(name)) {
 		return { kind: "resolved", flag: name };
 	}

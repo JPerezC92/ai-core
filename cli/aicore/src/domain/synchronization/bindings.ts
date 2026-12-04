@@ -1,5 +1,5 @@
 /**
- * The bindings document: its schema rule, its declarations, and the pending rule.
+ * The bindings document: its schema rule and its declarations.
  *
  * The document's *schema* is the contract's; its YAML spelling is not, so the
  * representation mapping lives at the infrastructure boundary and this module
@@ -120,30 +120,8 @@ export function bindingsRecord(document: BindingsDocument): BindingsRecord {
 	return record;
 }
 
-/** The outcome of merging `init` binding declarations into a document. */
-export type DeclarationMerge = {
-	readonly document: BindingsDocument;
-	/** Destinations this run declared raw, for the implicit-root guard. */
-	readonly newRawDestinations: ReadonlySet<string>;
-	readonly failure: SynchronizationFailure | null;
-};
-
-/**
- * Merge `--bind` and `--bind-raw` declarations into a document before preflight.
+/** Return whether one declared opt-out covers a cleared source.
  *
- * A repeatable declaration is idempotent for an identical mapping; a destination
- * already mapped to a different source is a metadata conflict.
- */
-
-/** Parse one exact `SOURCE=DEST` declaration with safe paths. */
-
-/** Look up a bound source's operational mode in the expanded mode map. */
-export function sourceMode(source: string, modes: ReadonlyMap<string, BindingMode>): BindingMode | undefined {
-	return modes.get(source);
-}
-
-/**
- * Return the raw-declaration conflict for an entry, if it has one.
  *
  * A persisted or declared `raw` whose source clearance is not `raw` fails closed:
  * the declaration is a leftover hint, and silence would let the wrong mode win.
@@ -159,12 +137,7 @@ export function bindingModeConflict(
 	return null;
 }
 
-/** Return the destinations whose source is declared raw or merge in clearance. */
-
-/** Return the pending paths that still have a region to reconcile. */
-
-/**
- * Return whether one declared opt-out covers a cleared source.
+/** Return whether one declared opt-out covers a cleared source.
  *
  * An entry ending in `/` is a directory root and covers every source under it;
  * every other entry names one source exactly. A source is never covered by a
@@ -179,10 +152,7 @@ export function isExcludedSource(source: string, exclude: readonly string[]): bo
  * Apply a destination's declared opt-outs to its document.
  *
  * An opted-out source keeps no binding — `apply` and `check` treat it as
- * unmanaged, so it earns no write, no drift and no uncleared-source failure —
- * and every destination that binding carried joins `pending`: the file stays on
- * disk until its owner removes it, and `check` reports the destination as not
- * current until that entry is cleared exactly as any other is.
+ * unmanaged, so it earns no write, no drift and no uncleared-source failure.
  */
 export function withOptOuts(document: BindingsDocument): BindingsDocument {
 	if (document.exclude.length === 0) {
@@ -191,16 +161,6 @@ export function withOptOuts(document: BindingsDocument): BindingsDocument {
 	const kept = document.bindings.filter((entry) => !isExcludedSource(entry.source, document.exclude));
 	return kept.length === document.bindings.length ? document : { ...document, bindings: kept };
 }
-
-/**
- * Re-establish the bindings a revoked opt-out left outstanding.
- *
- * Dropping an opted-out binding records its destination in `pending`, so a
- * `pending` path with no binding is an opt-out its owner has not reconciled.
- * Removing that entry revokes the opt-out: the source is cleared for this run,
- * no longer excluded, and its destination is still listed, so `apply` binds and
- * delivers it again and takes the path out of `pending`.
- */
 
 /**
  * Return whether one declared opt-out overlaps a protected source.
@@ -243,16 +203,6 @@ export function protectedExclusionFailure(document: BindingsDocument): Synchroni
 	);
 }
 
-/** Why a bound source is no longer distributed. */
-export type WithheldReason = "missing" | "withdrawn" | "unestablished" | "anomaly";
-
-/** One bound source that is no longer distributed. */
-export type AbsentSource = {
-	readonly source: string;
-	readonly destinations: readonly string[];
-	readonly reason: WithheldReason;
-};
-
 /**
  * What the source tree and the clearance registry establish about the bound
  * sources, gathered as facts so the lifecycle decision stays in this domain.
@@ -265,94 +215,6 @@ export type SourceFacts = {
 	/** Sources the registry still covers but no longer delivers to that editor. */
 	readonly withdrawn: ReadonlySet<string>;
 };
-
-/** What each bound source's lifecycle class is, and what the document becomes. */
-export type WithheldSourceOutcome = {
-	/** The document to persist: retired bindings dropped, preserved ones kept. */
-	readonly document: BindingsDocument;
-	/** Bindings whose source is distributed: the only ones a run writes. */
-	readonly distributable: readonly BindingEntry[];
-	/** Fully Core-owned sources: their destination files are deleted by the caller. */
-	readonly retired: readonly AbsentSource[];
-	/**
-	 * Sources kept for destination reconciliation: their destinations stay and join
-	 * `pending`. The run itself still completes its unrelated safe updates.
-	 */
-	readonly requiresReconciliation: readonly AbsentSource[];
-};
-
-/**
- * Classify every bound source and apply the lifecycle decision to the document.
- *
- * A cleared source is distributed. A source the registry no longer delivers is
- * classified by the ownership the registry still declares for its path, never by
- * a missing value:
- *
- * - no record covers the path: ownership cannot be established, so the
- *   destination is preserved and the reason says so;
- * - the registry withdrew the source for this editor and still declares its
- *   mode: only an exclusively Core-owned (`raw`) destination is retired, while a
- *   region-managed and a merge-managed one are preserved for reconciliation;
- * - the source still exists while the registry still delivers its path: an
- *   eligibility anomaly, preserved and reported, never deleted;
- * - the source is gone and its mode is declared: the same ownership rule
- *   applies, with the reason naming the missing source.
- *
- * A merge-managed file is never exclusively Core-owned: the merge replaces the
- * values of the keys the source declares and leaves every other key, comment and
- * formatting span as the destination owns it, so deleting it would destroy
- * destination content.
- *
- * A preserved destination keeps its binding and joins `pending`, which is what
- * withholds a verified "current" until the destination reconciles it.
- */
-
-/** One cleared source an enrollment would bind. */
-export type EnrollmentCandidate = {
-	readonly source: string;
-	readonly mode: BindingMode;
-	readonly destination: string;
-};
-
-/** What the domain needs to plan an enrollment. */
-export type EnrollmentFacts = {
-	/** Every source this editor's clearance expansion distributes. */
-	readonly modes: ReadonlyMap<string, BindingMode>;
-	/** The destination each source lands at. */
-	readonly destinations: ReadonlyMap<string, string>;
-	/** The root-role source, when the registry declares one. */
-	readonly rootSource: string | null;
-	/** The instruction root that source must keep, or `null` when it is unknown. */
-	readonly rootDestination: string | null;
-};
-
-/** The enrollment's decision before any destination is probed. */
-export type EnrollmentPlan = {
-	readonly root: string | null;
-	readonly candidates: readonly EnrollmentCandidate[];
-};
-
-/**
- * Decide which cleared sources gain a binding, and where each lands.
- *
- * A source already bound keeps its recorded destination, an opted-out source is
- * never bound, and the root-role source keeps the instruction root the document
- * records. The caller supplies the probed facts; this decides the outcome.
- */
-
-/** What an enrollment produced, and which destinations it creates. */
-export type EnrollmentOutcome = {
-	readonly document: BindingsDocument;
-	readonly newRawDestinations: ReadonlySet<string>;
-	readonly newMergeDestinations: ReadonlySet<string>;
-};
-
-/**
- * Apply an enrollment plan, classifying each new destination by its mode.
- *
- * `existingDestinations` is the probed fact the caller supplies: a destination
- * that is not there yet is the creation set the write-target preflight checks.
- */
 
 /**
  * Return the destinations more than one live binding claims.

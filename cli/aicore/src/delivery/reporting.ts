@@ -78,9 +78,7 @@ export function renderSync(outcome: SynchronizeOutcome): {
 		wroteSuccessfully
 			? `sync: the write to ${outcome.destination} succeeded, but the engine reports the ` +
 					"destination is not current. Its result above is authoritative and is not " +
-					"overridden here. A freshly enrolled destination lists region files under " +
-					"`pending:` until that project reconciles its own project regions; clearing " +
-					"`pending:` is destination-owned and is never done by this tool."
+					"overridden here."
 			: synchronizationNotCurrent(outcome.destination, lastStatus),
 	);
 

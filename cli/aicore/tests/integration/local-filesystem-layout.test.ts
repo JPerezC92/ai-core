@@ -1,8 +1,8 @@
 /**
  * Integration: the layout adapter across its real filesystem boundary.
  *
- * Three concerns live here, all exercised against a real isolated filesystem in
- * a disposable root (contract T4, T18).
+ * These concerns are all exercised against a real isolated filesystem in a
+ * disposable root (contract T4, T18).
  *
  * The directory enumeration defines what a cleared directory root puts in a
  * distribution set. Every assertion reads entry metadata with `lstat`, so a
@@ -10,15 +10,6 @@
  * link. The one assertion over the checkout's own skill root states a property
  * that holds whether or not that root's dependencies are installed, so it never
  * depends on the operator's install state.
- *
- * The instruction-root detection resolves the destination's root runtime file:
- * a supported instruction file is detected, another name is never guessed, and
- * a recorded root is resolved at the recorded path.
- *
- * The post-payload blocker planning decides what the reconciliation blocker
- * write should contain, given the pending payload writes: the planned content
- * is compared against the content the executor's own writes leave behind, so a
- * projection that disagrees with the execution cannot pass unnoticed.
  */
 
 import { lstat, mkdir, readFile, symlink, writeFile } from "node:fs/promises";

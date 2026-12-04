@@ -1,10 +1,10 @@
 /**
  * The clearance registry: its version-1 schema, and directory-root expansion.
  *
- * A cleared path is a file record (`mode`, optional `role`) or a directory root (a
- * key ending in `/` with a default `mode` and optional root-relative
- * `region_files`). Expansion over enumerated paths is pure: the enumeration is
- * infrastructure's, the mode decision is this module's.
+ * A cleared path is a file record (`mode`, optional `editors`, optional
+ * `omit_mcp_servers`) or a directory root (a key ending in `/` with a default
+ * `mode` and optional per-editor behaviour). Expansion over enumerated paths is
+ * pure: the enumeration is infrastructure's, the mode decision is this module's.
  *
  * A record may also name its per-editor destination behaviour: where that editor
  * receives the source, or that the editor does not receive it at all. A record
@@ -60,9 +60,9 @@ const DOCUMENT_FIELDS: ReadonlySet<string> = new Set(["schema", "cleared"]);
  * Validate a parsed clearance registry.
  *
  * Only the current schema label is accepted; there is no legacy or migration
- * path. Every unknown field, invalid mode, unsafe path, second root role or
- * mis-scoped `region_files` member is reported as unreadable, so a partially
- * understood registry is never used to decide what ships.
+ * path. Every unknown field, invalid mode, unsafe path or second root role is
+ * reported as unreadable, so a partially understood registry is never used to
+ * decide what ships.
  */
 export function parseClearanceDocument(data: unknown): ClearanceParse {
 	if (!isRecord(data)) {
@@ -117,11 +117,10 @@ function deliveryForEditor(path: string, entry: ClearanceEntry, editor: EditorPr
  * Map every cleared path, and every enumerated file under a cleared directory
  * root, to its distribution mode and its destination for one editor.
  *
- * A `region_files` member delivers its core region; every other enumerated file
- * under that root uses the root's default mode. A path
- * `excludedFromDistribution` rejects never joins: dependency installation
- * directories, the version-control directory and interpreter caches are not
- * distribution content.
+ * Every enumerated file under a cleared directory root uses the root's default
+ * mode and destination. A path `excludedFromDistribution` rejects never joins:
+ * dependency installation directories, the version-control directory and
+ * interpreter caches are not distribution content.
  * A source the editor does not receive joins neither map: it is not cleared for
  * that editor and cannot be synchronized to it.
  */
@@ -191,8 +190,8 @@ function coveringRecord(
  *
  * Expansion answers only for files it enumerated, so it cannot classify a source
  * that was deleted upstream. This lookup answers for the path itself: a file row
- * answers directly, and a directory root answers with its `region_files`
- * membership or its default mode. A path no record covers has no declared mode.
+ * answers directly, and a directory root answers with its default mode. A path
+ * no record covers has no declared mode.
  */
 export function declaredModeFor(source: string, entries: ReadonlyMap<string, ClearanceEntry>): BindingMode | null {
 	const covering = coveringRecord(source, entries);
