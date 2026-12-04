@@ -5,8 +5,9 @@
  * lifecycle table. Any ownership collision blocks the run before a single
  * write. Otherwise every create and update reads its source and produces the
  * write, and every managed path that left the distribution becomes a planned
- * deletion. Content is copied, never interpreted; only the merge-mode resource
- * is read as text and merged by key.
+ * deletion. Content is copied, never interpreted: the merge-mode resource is
+ * read as text and merged by key, and a destination that declares the Cursor
+ * rule format receives the same bytes behind a fixed frontmatter.
  */
 
 import { MODE_MERGE, type BindingMode } from "#domain/synchronization/constants.ts";
