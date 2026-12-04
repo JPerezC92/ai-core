@@ -20,6 +20,8 @@ import type {
 	ClearanceStore,
 	DestinationFiles,
 	FilesystemLayout,
+	PlannedMutation,
+	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
 import { invalidClearance, readClearanceModes } from "./synchronization/clearance-modes.ts";
@@ -50,6 +52,7 @@ export type SynchronizeDistributionDependencies = {
 	readonly clearance: ClearanceStore;
 	readonly destinations: DestinationFiles;
 	readonly layout: FilesystemLayout;
+	readonly guard: WriteTargetGuard;
 	readonly plan: PlanDistribution;
 	readonly confirm: ConfirmRetirements;
 	readonly report: SyncReportWriter;
@@ -63,7 +66,7 @@ export class SynchronizeDistribution {
 	}
 
 	async execute(request: SynchronizeDistributionRequest): Promise<OperationOutcome> {
-		const { bindings, clearance: store, destinations, layout, plan, confirm, report } = this.#dependencies;
+		const { bindings, clearance: store, destinations, layout, guard, plan, confirm, report } = this.#dependencies;
 
 		const loaded = await bindings.load(request.bindingsPath);
 		if (loaded === null && (await layout.exists(request.bindingsPath))) {
@@ -143,6 +146,36 @@ export class SynchronizeDistribution {
 		const decision = await confirm.execute(planned.deletions);
 		if (decision.kind === "declined") {
 			return failed(drift(`deletion declined: ${decision.paths.join(", ")}; nothing was written`));
+		}
+
+		// Every write and deletion this run would perform is refused before the
+		// first one when a target is unsafe: a link, a non-regular file, a path
+		// that escapes the destination, or a path aliasing the source tree.
+		const mutations: PlannedMutation[] = [
+			...planned.writes.map((write) => ({
+				path: write.path,
+				kind: "file-write" as const,
+				owner: "payload" as const,
+			})),
+			...planned.deletions.map((deletion) => ({
+				path: layout.join(request.destinationRoot, deletion),
+				kind: "file-delete" as const,
+				owner: "payload" as const,
+			})),
+		];
+		const refusal = await guard.refuse({
+			command: "apply",
+			sourceRoot: request.sourceRoot,
+			destinationRoot: request.destinationRoot,
+			bindingsPath: request.bindingsPath,
+			document,
+			modes: clearance.modes,
+			newRawDestinations: new Set<string>(),
+			phase: "mutations",
+			mutations,
+		});
+		if (refusal !== null) {
+			return failed(refusal);
 		}
 
 		for (const write of planned.writes) {

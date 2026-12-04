@@ -174,6 +174,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		clearance: dependencies.clearance,
 		destinations: dependencies.destinations,
 		layout,
+		guard: dependencies.guard,
 		plan,
 		confirm,
 		report: new LocalSyncReport(),
