@@ -5,7 +5,7 @@
  * outcome, every detected collision with its exact path and factual reason, and
  * confirms that no distribution operation and no inventory write happened. It is
  * readable with no knowledge of where the distribution came from, and it asks
- * for no reconciliation phase, agent or history investigation: the reader
+ * for no repair procedure, agent or history investigation: the reader
  * decides what to do with the named paths.
  */
 

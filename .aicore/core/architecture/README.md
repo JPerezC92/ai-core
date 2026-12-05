@@ -88,4 +88,4 @@ Five duties follow:
 
 The sole testing documents are `.aicore/core/architecture/testing/architecture.md` and `.aicore/core/architecture/testing/stacks/{_template,typescript,python}.md`. The obsolete root compatibility files are removed. Testing decisions, reviewed guide status, parity, and project-owned selections are preserved; relocation is not a new testing decision or implementation-conformance claim.
 
-New architecture paths arrive with their consumers as one applicable set at the selected revision. A synchronization also binds a newly added whole-file source and creates its absent target; a new missing or markerless **region** path is created only by an explicit enrollment.
+New architecture paths arrive with their consumers as one applicable set at the selected revision. A synchronization also binds a newly added whole-file source and creates its absent target; a new missing path is created only by an explicit enrollment.

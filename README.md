@@ -27,7 +27,7 @@ Two agents exist. Implementation, verification and closure are performed directl
 | Cipher 🔓 (Lead Orchestrator) | Primary execution and implementation agent | cross-cutting |
 | Herald 📯 (Release Manager)   | Sole Git and GitHub executor               | dev           |
 
-Runtime specs live at `.opencode/agents/<name>.md` and reach a Cursor destination as `.cursor/agents/<name>.md` (Cipher's runtime spec is the root `AGENTS.md` by design). Each spec carries its own authority, workflow and manner: specialists in a `### Working manner` H3, the root in `### Voice and working manner`. Persona-bearing manner sits inside the runtime that owns the role, while conduct shared by every role lives in the root. There is no separate profile tier and no persona reference line.
+Runtime specs live at `.opencode/agents/<name>.md` and reach a Cursor destination as `.cursor/agents/<name>.md` (Cipher's runtime spec is the root `AGENTS.md` by design). Each spec carries its own authority, workflow and manner: a specialist's persona-bearing manner sits in a `### Working manner` H3, and the root runtime carries its own. Persona-bearing manner sits inside the runtime that owns the role, while conduct shared by every role lives in the root. There is no separate profile tier and no persona reference line.
 
 **Review is a skill, not a role.** `code-review`, `dependency-review` and `visual-review` carry the rubrics that previously belonged to specialist agents. They are loaded on demand, they grant no separate context and no permission isolation, and applying one in the authoring context is self-review. An independent review is available on explicit user request, is never a delivery prerequisite, and its absence is never a finding.
 

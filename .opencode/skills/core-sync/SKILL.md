@@ -44,7 +44,7 @@ A retired path that is already absent needs no operation; the inventory entry go
 
 Every path the run must consider is classified before the first write. All detectable collisions are collected, not just the first.
 
-When any collision exists: nothing is created, updated, recreated or deleted; no project-owned file is modified; the inventory is not written; the run writes one report at `.aicore/sync-report.md` and its output names that path. The report lists every collision with its exact path and the factual reason, and confirms that no distribution operation began. It prescribes no reconciliation phase, invokes no agent and asks for no history investigation — resolving the named paths is the destination's decision.
+When any collision exists: nothing is created, updated, recreated or deleted; no project-owned file is modified; the inventory is not written; the run writes one report at `.aicore/sync-report.md` and its output names that path. The report lists every collision with its exact path and the factual reason, and confirms that no distribution operation began. It prescribes no repair procedure, invokes no agent and asks for no history investigation — resolving the named paths is the destination's decision.
 
 ## Retiring files
 

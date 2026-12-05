@@ -21,7 +21,7 @@ The source-side registry that declares what the Core distributes. It lives at th
 
 Agent specs are covered by the `.opencode/agents/` directory root: every file under it is delivered whole, and there is no separate persona tier or project-owned part.
 
-Region mode is retired: `region`, `region_files` and `role` are unknown fields and a registry declaring any of them is refused as malformed input.
+A registry field the schema does not define is refused as malformed input rather than silently ignored.
 
 ## Merge exception
 

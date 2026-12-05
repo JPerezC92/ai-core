@@ -40,7 +40,7 @@ describe("the collision report", () => {
 		expect(report).toContain("The managed-path inventory was not written.");
 	});
 
-	test("leaves the decision to the project and prescribes no agent, Git history or reconciliation phase", () => {
+	test("leaves the decision to the project and prescribes no agent, Git history or repair procedure", () => {
 		const report = renderCollisionReport({ destination: "/project", collisions: [] });
 
 		expect(report).toContain("## What you decide");
