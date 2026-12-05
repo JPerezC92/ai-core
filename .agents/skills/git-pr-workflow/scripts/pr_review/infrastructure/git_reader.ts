@@ -6,6 +6,21 @@ import type { GitInventoryPort } from "#scripts/pr_review/domain/ports.ts";
 /** The one external binary the reader shells out to. */
 const GIT_EXECUTABLE = "git";
 
+/**
+ * Configuration every read applies to its own invocation.
+ *
+ * `core.longpaths` is supplied as an argv override, never written to a
+ * repository or user configuration: a Windows destination whose ticket folders
+ * exceed the legacy path limit resolves its committed files without a manual,
+ * non-portable setup step.
+ */
+export const GIT_READ_CONFIG_OVERRIDES: readonly string[] = ["-c", "core.longpaths=true"];
+
+/** Compose one read's argv: the fixed configuration overrides, then the subcommand arguments. */
+export function buildGitArguments(arguments_: readonly string[]): string[] {
+	return [...GIT_READ_CONFIG_OVERRIDES, ...arguments_];
+}
+
 /** The bounded runtime of one Git read. */
 const COMMAND_TIMEOUT_SECONDS = 120;
 
@@ -155,7 +170,7 @@ export class GitReader implements GitInventoryPort {
 
 	/** Run one read-only Git argv with no shell, no optional locks, and a bounded timeout. */
 	private run(arguments_: readonly string[], allowFailure = false): GitCommandResult {
-		const completed = spawnSync(this.executable ?? GIT_EXECUTABLE, [...arguments_], {
+		const completed = spawnSync(this.executable ?? GIT_EXECUTABLE, buildGitArguments(arguments_), {
 			cwd: this.cwd,
 			encoding: "buffer",
 			shell: false,
