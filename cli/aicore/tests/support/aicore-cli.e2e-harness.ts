@@ -22,9 +22,6 @@ const FIXTURE_PREFIX = "aicore-e2e-";
 export const CHECKOUT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 export const CLI_ENTRY = join(CHECKOUT, "cli", "aicore", "src", "main.ts");
 
-/** A valid 40-character lowercase hex revision. */
-export const REVISION = "0123456789abcdef0123456789abcdef01234567";
-
 /** A disposable destination directory plus its isolated selection file. */
 export type Fixture = {
 	readonly destination: string;
@@ -156,26 +153,16 @@ export type Invocation = {
  * `AICORE_LOCAL_CONFIG` redirects the selection file, so no test reads or writes
  * the real operator selection.
  */
-export async function invoke(
-	arguments_: readonly string[],
-	options: {
-		readonly fixture: Fixture;
-		readonly revision?: string | undefined;
-	},
-): Promise<Invocation> {
+export async function invoke(arguments_: readonly string[], fixture: Fixture): Promise<Invocation> {
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(process.env)) {
 		if (value !== undefined) {
 			env[key] = value;
 		}
 	}
-	delete env["AICORE_SOURCE_REVISION"];
 	delete env["AICORE_LOCAL_CONFIG"];
 
-	if (options.revision !== undefined && options.revision !== "") {
-		env["AICORE_SOURCE_REVISION"] = options.revision;
-	}
-	env["AICORE_LOCAL_CONFIG"] = options.fixture.configPath;
+	env["AICORE_LOCAL_CONFIG"] = fixture.configPath;
 
 	try {
 		const { stdout, stderr } = await run(process.execPath, [CLI_ENTRY, ...arguments_], {
@@ -202,13 +189,6 @@ export async function invoke(
 }
 
 /**
- * Invoke with the default valid revision.
- */
-export function invokeWithRevision(arguments_: readonly string[], fixture: Fixture): Promise<Invocation> {
-	return invoke(arguments_, { fixture, revision: REVISION });
-}
-
-/**
  * The bindings of a destination already enrolled for one editor profile.
  *
  * The bindings file is the destination's own state: it records the editor the
@@ -216,7 +196,5 @@ export function invokeWithRevision(arguments_: readonly string[], fixture: Fixtu
  * without running one.
  */
 function enrolledBindings(editor: string): string {
-	return ["schema: 1", `core_revision: ${REVISION}`, `editor: ${editor}`, "bindings: []", "pending: []", ""].join(
-		"\n",
-	);
+	return ["schema: 1", `editor: ${editor}`, "bindings: []", ""].join("\n");
 }

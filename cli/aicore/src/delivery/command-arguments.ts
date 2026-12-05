@@ -27,7 +27,7 @@ import { isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 const COMMANDS: readonly CommandName[] = ["check", "apply", "init"];
 
 /** The options that carry a value. */
-const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--source-revision", "--editor"];
+const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--editor"];
 
 /** The outcome of mapping one command line onto the command's request. */
 export type CommandArguments =
@@ -109,14 +109,8 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 	const sourceRoot = values.get("--source");
 	const destinationRoot = values.get("--destination");
 	const bindingsPath = values.get("--bindings");
-	const sourceRevision = values.get("--source-revision");
 
-	if (
-		sourceRoot === undefined ||
-		destinationRoot === undefined ||
-		bindingsPath === undefined ||
-		sourceRevision === undefined
-	) {
+	if (sourceRoot === undefined || destinationRoot === undefined || bindingsPath === undefined) {
 		const missing: string[] = [];
 		if (sourceRoot === undefined) {
 			missing.push("--source");
@@ -126,9 +120,6 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 		}
 		if (bindingsPath === undefined) {
 			missing.push("--bindings");
-		}
-		if (sourceRevision === undefined) {
-			missing.push("--source-revision");
 		}
 		return {
 			ok: false,
@@ -147,7 +138,6 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 		sourceRoot,
 		destinationRoot,
 		bindingsPath,
-		sourceRevision,
 		editor: requestedEditor !== undefined && isEditorProfile(requestedEditor) ? requestedEditor : undefined,
 	};
 

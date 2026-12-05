@@ -82,10 +82,6 @@ export class VerifyDestinations {
 			}
 		}
 
-		if (document.coreRevision !== request.sourceRevision) {
-			return failed(drift("revision drift: bindings revision does not match source"));
-		}
-
 		return succeeded("current");
 	}
 }

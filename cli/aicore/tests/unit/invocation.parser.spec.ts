@@ -8,7 +8,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { parseInvocation } from "#domain/rules/invocation.ts";
-import { REVISION } from "#support/aicore-cli.factory.ts";
 
 describe("parseInvocation", () => {
 	beforeEach(() => {
@@ -27,27 +26,17 @@ describe("parseInvocation", () => {
 		if (parsed.ok && parsed.value.kind === "sync") {
 			expect(parsed.value.target).toBe(undefined);
 			expect(parsed.value.editor).toBe(undefined);
-			expect(parsed.value.revision).toBe(undefined);
 		}
 	});
 
-	test("sync collects target, editor and revision", () => {
-		const parsed = parseInvocation([
-			"sync",
-			"--target",
-			"../project",
-			"--editor",
-			"opencode",
-			"--source-revision",
-			REVISION,
-		]);
+	test("sync collects target and editor", () => {
+		const parsed = parseInvocation(["sync", "--target", "../project", "--editor", "opencode"]);
 		expect(parsed).toEqual({
 			ok: true,
 			value: {
 				kind: "sync",
 				target: "../project",
 				editor: "opencode",
-				revision: REVISION,
 				help: false,
 			},
 		});
@@ -57,6 +46,12 @@ describe("parseInvocation", () => {
 		const parsed = parseInvocation(["sync", "--dest", "x"]);
 		expect(!parsed.ok).toBeTruthy();
 		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/unrecognized option "--dest"/);
+	});
+
+	test("sync rejects the removed revision option", () => {
+		const parsed = parseInvocation(["sync", "--source-revision", "0123456789abcdef0123456789abcdef01234567"]);
+		expect(!parsed.ok).toBeTruthy();
+		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/unrecognized option "--source-revision"/);
 	});
 
 	test("sync rejects an option without a value", () => {

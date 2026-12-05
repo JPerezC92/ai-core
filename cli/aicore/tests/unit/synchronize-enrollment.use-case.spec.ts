@@ -16,14 +16,11 @@ import type { SelectionStore } from "#domain/ports/selection-store.ts";
 import {
 	CHECKOUT_ROOT,
 	DESTINATION_PATH,
-	OTHER_REVISION,
-	REVISION,
 	makeDrifted,
 	makeFilesystem,
 	makeOperations,
 	makeOutcomeRefused,
 	makeSelections,
-	makeSettings,
 	makeSynchronizationRequest,
 	type OperationDoubles,
 } from "#support/aicore-cli.factory.ts";
@@ -32,11 +29,9 @@ function operation(options: {
 	operations: OperationDoubles;
 	files?: MockProxy<FilesystemProbe>;
 	selections?: MockProxy<SelectionStore>;
-	sourceRevision?: string | undefined;
 }) {
 	return new SynchronizeDestination({
 		checkoutRoot: CHECKOUT_ROOT,
-		settings: makeSettings({ sourceRevision: options.sourceRevision ?? REVISION }),
 		...options.operations,
 		files: options.files ?? makeFilesystem({ directories: [DESTINATION_PATH] }),
 		selections: options.selections ?? makeSelections(),
@@ -54,7 +49,6 @@ describe("enrollment decision", () => {
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(result.ok).toBeTruthy();
@@ -75,7 +69,6 @@ describe("enrollment decision", () => {
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "cursor",
-			revision: undefined,
 		});
 
 		expect(result.ok).toBeTruthy();
@@ -84,21 +77,17 @@ describe("enrollment decision", () => {
 		expect(result.ok && result.value.editor).toBe("cursor");
 	});
 
-	test("the explicitly supplied revision wins over the operator setting", async () => {
+	test("the request carries the editor the run resolved", async () => {
 		const operations = makeOperations();
 
-		const result = await operation({ operations, sourceRevision: OTHER_REVISION }).execute({
+		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: REVISION,
 		});
 
 		expect(result.ok).toBeTruthy();
-		// The operation is told the explicit revision, and never falls back to the
-		// setting.
 		const request = operations.synchronize.execute.mock.calls[0]?.[0];
-		expect(request?.sourceRevision).toBe(REVISION);
-		expect(request?.sourceRevision).not.toBe(OTHER_REVISION);
+		expect(request?.editor).toBe("opencode");
 	});
 
 	test("the verification's result decides currency, not the write", async () => {
@@ -108,7 +97,6 @@ describe("enrollment decision", () => {
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(result.ok).toBeTruthy();
@@ -123,7 +111,6 @@ describe("enrollment decision", () => {
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(result.ok).toBeTruthy();

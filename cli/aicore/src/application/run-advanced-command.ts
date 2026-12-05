@@ -13,7 +13,6 @@
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
-import { REVISION_PATTERN } from "#domain/synchronization/constants.ts";
 import { EDITOR_PROFILES, isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 import { failed, invalid, type OperationOutcome } from "#domain/synchronization/failures.ts";
 
@@ -54,7 +53,6 @@ export class RunAdvancedCommand {
 					bindingsPath: request.request.bindingsPath,
 					sourceRoot: request.request.sourceRoot,
 					destinationRoot: request.request.destinationRoot,
-					sourceRevision: request.request.sourceRevision,
 					editor: request.request.editor,
 				});
 		}
@@ -64,13 +62,10 @@ export class RunAdvancedCommand {
 /**
  * Validate the command's arguments before a command starts.
  *
- * A malformed `--source-revision` and an editor the profiles do not implement
- * are argument errors: they are reported as invalid input and touch nothing.
+ * An editor the profiles do not implement is an argument error: it is reported
+ * as invalid input and touches nothing.
  */
 function validate(request: AdvancedRequest): OperationOutcome | null {
-	if (!REVISION_PATTERN.test(request.request.sourceRevision)) {
-		return failed(invalid("argument --source-revision: must be a 40-character lowercase hex string"));
-	}
 	const editor = request.requestedEditor;
 	if (editor !== undefined && !isEditorProfile(editor)) {
 		return failed(

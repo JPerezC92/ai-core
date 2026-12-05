@@ -9,14 +9,7 @@
  * and it is dropped when the document is written again.
  */
 
-import {
-	BINDING_MODES,
-	type BindingMode,
-	MODE_RAW,
-	PROTECTED_EXCLUSION_SOURCES,
-	REVISION_PATTERN,
-	SCHEMA_VERSION,
-} from "./constants.ts";
+import { BINDING_MODES, type BindingMode, MODE_RAW, PROTECTED_EXCLUSION_SOURCES, SCHEMA_VERSION } from "./constants.ts";
 import { type EditorProfile, isEditorProfile } from "./editor-profile.ts";
 import type { ClearanceEntry } from "./clearance.ts";
 import { type SynchronizationFailure, drift, invalid } from "./failures.ts";
@@ -32,7 +25,6 @@ export type BindingEntry = {
 
 /** The bindings document. */
 export type BindingsDocument = {
-	readonly coreRevision: string | null;
 	/** The editor profile the destination was enrolled for; `null` when unrecorded. */
 	readonly editor: EditorProfile | null;
 	/**
@@ -46,7 +38,6 @@ export type BindingsDocument = {
 /** The document's persisted shape, as plain data for the representation writer. */
 export type BindingsRecord = {
 	readonly schema: number;
-	readonly core_revision: string | null;
 	readonly editor?: string;
 	/** Written only when the destination declares at least one opt-out. */
 	readonly exclude?: readonly string[];
@@ -60,15 +51,11 @@ export type BindingsRecord = {
  * Validate a parsed bindings document.
  *
  * `null` reports a malformed document: a wrong schema label, an unsafe or
- * duplicated path, an invalid revision, or a shape the schema does not allow.
- * Validation happens before any filesystem operation uses a path from it.
+ * duplicated path, or a shape the schema does not allow. Validation happens
+ * before any filesystem operation uses a path from it.
  */
 export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 	if (!isRecord(data) || data["schema"] !== SCHEMA_VERSION) {
-		return null;
-	}
-	const revision = readRevision(data["core_revision"]);
-	if (revision === undefined) {
 		return null;
 	}
 	const rawBindings = data["bindings"];
@@ -93,7 +80,6 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 		return null;
 	}
 	return {
-		coreRevision: revision,
 		editor,
 		exclude,
 		bindings,
@@ -109,7 +95,6 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 export function bindingsRecord(document: BindingsDocument): BindingsRecord {
 	const record: BindingsRecord = {
 		schema: SCHEMA_VERSION,
-		core_revision: document.coreRevision,
 		...(document.editor === null ? {} : { editor: document.editor }),
 		...(document.exclude.length === 0 ? {} : { exclude: [...document.exclude] }),
 		bindings: document.bindings.map((entry) => ({
@@ -308,17 +293,6 @@ function readBindingEntry(rawEntry: unknown, seenDestinations: Set<string>): Bin
 		resolved.push(destination);
 	}
 	return { source, destinations: resolved, declaredMode: mode };
-}
-
-/** Return the pinned revision, `null` for none, or `undefined` when invalid. */
-function readRevision(value: unknown): string | null | undefined {
-	if (value === null || value === undefined) {
-		return null;
-	}
-	if (typeof value !== "string" || !REVISION_PATTERN.test(value)) {
-		return undefined;
-	}
-	return value;
 }
 
 /**

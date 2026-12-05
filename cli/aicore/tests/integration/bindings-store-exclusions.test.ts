@@ -24,7 +24,6 @@ import { bindingModeConflict, parseBindingsDocument } from "#domain/synchronizat
 import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { readDocumentText } from "#infrastructure/synchronization/yaml-document.ts";
-import { REVISION } from "#support/aicore-cli.factory.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
 import { makeBindingsDocument } from "#support/synchronization.factory.ts";
 
@@ -120,12 +119,11 @@ function bindingsText(
 		readonly source?: string;
 		readonly destination?: string;
 		readonly mode?: string;
-		readonly pending?: string;
 	} = {},
 ): string {
 	const lines = [
 		`schema: ${overrides.schema ?? "1"}`,
-		`core_revision: ${overrides.coreRevision ?? `"${REVISION}"`}`,
+		...(overrides.coreRevision === undefined ? [] : [`core_revision: ${overrides.coreRevision}`]),
 		"editor: opencode",
 		"bindings:",
 		`- source: ${overrides.source ?? AGENT_SOURCE}`,
@@ -138,7 +136,7 @@ function bindingsText(
 }
 
 describe("the persisted document's schema", () => {
-	it("is written with the schema label, the pinned revision and the mapping", async () => {
+	it("is written with the schema label and the mapping", async () => {
 		await new YamlBindingsStore().save(
 			bindingsPath,
 			makeBindingsDocument({
@@ -148,25 +146,36 @@ describe("the persisted document's schema", () => {
 
 		const text = await readFile(bindingsPath, "utf8");
 		expect(text).toMatch(/^schema: 1$/m);
-		expect(text).toContain(`core_revision: "${REVISION}"`);
+		expect(text).not.toContain("core_revision");
 		expect(text).toMatch(/^- source: \.opencode\/agents\/herald\.md$/m);
 		expect(text).toMatch(/^  - \.opencode\/agents\/herald\.md$/m);
 
 		// Reading the file back yields the document it was written from.
 		expect(await new YamlBindingsStore().load(bindingsPath)).toEqual({
-			coreRevision: REVISION,
 			editor: "opencode",
 			exclude: [],
 			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 		});
 	});
 
-	it("refuses a document whose schema label or revision is malformed", async () => {
-		const malformed = [bindingsText({ schema: "2" }), bindingsText({ coreRevision: "deadbeef" })];
-		for (const text of malformed) {
-			await writeFile(bindingsPath, text, "utf8");
-			expect(await new YamlBindingsStore().load(bindingsPath), text).toBeNull();
+	it("refuses a document whose schema label is malformed", async () => {
+		await writeFile(bindingsPath, bindingsText({ schema: "2" }), "utf8");
+		expect(await new YamlBindingsStore().load(bindingsPath)).toBeNull();
+	});
+
+	it("loads an inventory that still carries a revision and drops it on the next save", async () => {
+		await writeFile(bindingsPath, bindingsText({ coreRevision: "deadbeef" }), "utf8");
+
+		const store = new YamlBindingsStore();
+		const loaded = await store.load(bindingsPath);
+		expect(loaded).not.toBeNull();
+		if (loaded === null) {
+			return;
 		}
+		await store.save(bindingsPath, loaded);
+
+		const rewritten = await readFile(bindingsPath, "utf8");
+		expect(rewritten).not.toContain("core_revision");
 	});
 
 	it("refuses a persisted path that is not a canonical safe relative POSIX path", async () => {

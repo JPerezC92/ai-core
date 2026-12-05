@@ -97,13 +97,13 @@ Adoption is **atomic**: a project accepts exactly one AICore revision for its wh
    ```bash
    pnpm aicore apply \
      --source <source-dir> --destination <destination-dir> \
-     --bindings <bindings-file> --source-revision <40-hex>
+     --bindings <bindings-file>
    pnpm aicore check \
      --source <source-dir> --destination <destination-dir> \
-     --bindings <bindings-file> --source-revision <40-hex>
+     --bindings <bindings-file>
    ```
 
-   `apply` copies every desired file and pins the revision; `check` verifies that every desired path is present, that the inventory still matches the desired set and that the pinned revision is the requested one, exiting `0` only when current. Neither compares distributed content: a destination edit to a distributed file is simply replaced by the next `apply`. A local branch that was not refreshed is not live remote truth.
+   `apply` copies every desired file; `check` verifies that every desired path is present and that the inventory still matches the desired set, exiting `0` only when current. Neither compares distributed content: a destination edit to a distributed file is simply replaced by the next `apply`.
 
 **Editor targets.** The shared content reaches either editor identically: the same skills (`.agents/skills/<name>/`, a root both editors discover natively), the same shared contract and rules (`.aicore/core/knowledge/agent-contract.md`, `agent-rules.md`) and the same shared documents, copied whole. OpenCode loads that contract and those rules through the `instructions` list in its configuration; a Cursor destination receives the same two texts as `.cursor/rules/agent-contract.mdc` and `.cursor/rules/agent-rules.mdc`, written by the run from the single canonical files and marked always-applied, because Cursor loads a rule's own text and never a file a rule points at. The agents are delivered to each editor's own agent directory — `.opencode/agents/` for OpenCode and `.cursor/agents/` for Cursor — and the project configuration is delivered to `.opencode/opencode.jsonc` for OpenCode only. **A Cursor destination therefore receives no project configuration, and its Git and GitHub permission posture is not enforced by anything this project distributes** — Herald 📯 (Release Manager)'s Git/GitHub exclusivity remains a workflow contract, not a Cursor-enforced permission model. Choose the editor when enrolling (`pnpm aicore sync --target <destination> --editor opencode|cursor`); the enrollment records it, and a destination's editor is fixed, so changing it is a destination-owned migration rather than a synchronization.
 
@@ -131,7 +131,7 @@ When a distributed file carries content the destination still needs, copy it int
 
 ### Synced surfaces carry no local version
 
-A synced surface carries no destination-local version field, in the root runtime or in an agent definition. Provenance is the pinned revision in the destination's own `.aicore/core.yaml` bindings (`core_revision`), and a destination records its own changes in its Git history and its feature document `## Log`. A synchronization never resets or advances a version field, because no version field exists.
+A synced surface carries no destination-local version field, in the root runtime or in an agent definition. A destination records its own changes in its Git history and its feature document `## Log`. A synchronization never resets or advances a version field, because no version field exists.
 
 A destination's **active runtime** carries destination-only identity: its `AGENTS.md` names the destination project and holds its own context, with no AICore identity, repository, management-tool, reuse-guide, provenance or lineage reference. Source identity stays authoritative in the adopter's `.aicore/core.yaml` bindings, which are the provenance record.
 
@@ -178,5 +178,5 @@ Clone AICore, then remove only source-local state so the fresh project starts cl
 - Agent specs live in `.opencode/agents/` and reach a Cursor destination at `.cursor/agents/`; shared skills live in `.agents/skills/`, the editor-neutral skills root that OpenCode and Cursor both discover (each skill's frontmatter still declares `compatibility: opencode`); feature documents live in `odd/tasks/`. Source-local saved research is mapped by `docs/README.md` unless that map is removed or rewritten as the destination's own documentation map.
 - `output/` is gitignored — it holds temporal artifacts (audit reports, research briefs, design briefs/audits); agents create it on first write.
 - Skills `git-commit` and `git-pr` write `output/commit.txt` / the delivery's own publication input inside a work-specific preparation directory, plus the publication body `git-pr` generates from it (covered by the `output/` ignore) and, with `git-branch-name`, assume git + pnpm and the GitHub CLI (`gh`) — the dev-team defaults.
-- Each destination's adopted content is bound by its own `.aicore/core.yaml`: it maps each source file to its destination paths and pins the `core_revision` the destination was enrolled at. The bindings are destination-owned state — AICore keeps no adopter registry.
+- Each destination's adopted content is bound by its own `.aicore/core.yaml`: it maps each source file to its destination paths. The bindings are destination-owned state — AICore keeps no adopter registry.
 - This project uses `memories` for optional cross-session recall. QMD is configured but disabled; its machine-local index is stale after the shared-rules rename and a query previously failed to load a model. Native search and source reads are the default. Neither service is storage of record: durable knowledge belongs in repository surfaces, never memory-only.

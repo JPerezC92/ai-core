@@ -43,7 +43,6 @@ export type SynchronizeDistributionRequest = {
 	readonly bindingsPath: string;
 	readonly sourceRoot: string;
 	readonly destinationRoot: string;
-	readonly sourceRevision: string;
 	/** The requested editor profile; absent falls back to the recorded one. */
 	readonly editor: EditorProfile | undefined;
 };
@@ -75,7 +74,6 @@ export class SynchronizeDistribution {
 			return failed(invalid(`invalid bindings: ${request.bindingsPath}`));
 		}
 		const document: BindingsDocument = loaded ?? {
-			coreRevision: request.sourceRevision,
 			editor: null,
 			exclude: [],
 			bindings: [],
@@ -257,7 +255,6 @@ export class SynchronizeDistribution {
 
 		const pinned: BindingsDocument = {
 			...document,
-			coreRevision: request.sourceRevision,
 			editor: editor ?? null,
 			bindings: groupBySource(desired),
 		};

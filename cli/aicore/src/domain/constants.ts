@@ -27,12 +27,6 @@ export const LOCAL_CONFIG_RELATIVE_PATH = ".aicore/local.json";
 /** Overrides where the operator-local selection file lives. */
 export const LOCAL_CONFIG_OVERRIDE_ENV_VAR = "AICORE_LOCAL_CONFIG";
 
-/** Revision supplied through the environment, never obtained by running Git. */
-export const REVISION_ENV_VAR = "AICORE_SOURCE_REVISION";
-
-/** Accepted source-revision syntax, unchanged from the engine's own rule. */
-export const REVISION_PATTERN = /^[0-9a-f]{40}$/;
-
 /** Commands the engine exposes and the wrapper forwards unchanged. */
 export const ADVANCED_COMMANDS = ["check", "apply", "init"] as const;
 

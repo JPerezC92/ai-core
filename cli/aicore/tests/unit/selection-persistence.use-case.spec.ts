@@ -19,14 +19,12 @@ import {
 	makeOutcomeRefused,
 	makeSavedSelection,
 	makeSelections,
-	makeSettings,
 	type OperationDoubles,
 } from "#support/aicore-cli.factory.ts";
 
 function operation(options: { operations: OperationDoubles; selections: MockProxy<SelectionStore> }) {
 	return new SynchronizeDestination({
 		checkoutRoot: CHECKOUT_ROOT,
-		settings: makeSettings(),
 		...options.operations,
 		files: makeFilesystem({
 			directories: [DESTINATION_PATH],
@@ -46,7 +44,6 @@ describe("selection persistence", () => {
 		await operation({ operations: makeOperations(), selections }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(selections.write).toHaveBeenCalledWith({
@@ -60,7 +57,6 @@ describe("selection persistence", () => {
 		await operation({ operations: makeOperations(), selections }).execute({
 			target: undefined,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(selections.write).toHaveBeenCalledWith({
@@ -77,7 +73,6 @@ describe("selection persistence", () => {
 		await operation({ operations, selections }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(selections.write).not.toHaveBeenCalled();

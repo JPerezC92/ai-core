@@ -16,8 +16,6 @@ import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
 import { CLEARANCE_SCHEMA } from "#domain/synchronization/constants.ts";
 import type { ClearanceLoad } from "#domain/synchronization/ports.ts";
 
-import { REVISION } from "./aicore-cli.factory.ts";
-
 /** The source root a run reads from. */
 export const SOURCE_ROOT = "G:/projects/ai-core";
 
@@ -33,7 +31,6 @@ export const BOUND_SOURCE = "AGENTS.md";
 /** A bindings document binding `AGENTS.md` to itself under one editor. */
 export function makeBindingsDocument(overrides: Partial<BindingsDocument> = {}): BindingsDocument {
 	return {
-		coreRevision: REVISION,
 		editor: "opencode",
 		exclude: [],
 		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "raw" }],
@@ -47,7 +44,6 @@ export function makeSynchronizationRequest(overrides: Partial<SynchronizationReq
 		sourceRoot: SOURCE_ROOT,
 		destinationRoot: SYNCHRONIZATION_DESTINATION_ROOT,
 		bindingsPath: SYNCHRONIZATION_BINDINGS_PATH,
-		sourceRevision: REVISION,
 		editor: undefined,
 		...overrides,
 	};

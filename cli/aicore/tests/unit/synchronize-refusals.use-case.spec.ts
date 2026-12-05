@@ -15,12 +15,10 @@ import {
 	BINDINGS_PATH,
 	CHECKOUT_ROOT,
 	DESTINATION_PATH,
-	REVISION,
 	makeFilesystem,
 	makeOperations,
 	makeSavedSelection,
 	makeSelections,
-	makeSettings,
 	type OperationDoubles,
 } from "#support/aicore-cli.factory.ts";
 
@@ -29,12 +27,9 @@ function operation(options: {
 	files?: MockProxy<FilesystemProbe>;
 	selections?: MockProxy<SelectionStore>;
 	/** Omitted means "use the valid default revision"; pass `null` to omit it. */
-	sourceRevision?: string | null;
 }) {
-	const sourceRevision = options.sourceRevision === null ? undefined : (options.sourceRevision ?? REVISION);
 	return new SynchronizeDestination({
 		checkoutRoot: CHECKOUT_ROOT,
-		settings: makeSettings({ sourceRevision }),
 		...options.operations,
 		files: options.files ?? makeFilesystem({ directories: [DESTINATION_PATH] }),
 		selections: options.selections ?? makeSelections(),
@@ -57,7 +52,6 @@ describe("pre-write refusals", () => {
 		const result = await operation({ operations }).execute({
 			target: DESTINATION_PATH,
 			editor: "vim",
-			revision: undefined,
 		});
 
 		expect(!result.ok).toBeTruthy();
@@ -66,25 +60,11 @@ describe("pre-write refusals", () => {
 		expectNoOperationRun(operations);
 	});
 
-	test("a missing revision runs no operation", async () => {
-		const operations = makeOperations();
-		const result = await operation({ operations, sourceRevision: null }).execute({
-			target: DESTINATION_PATH,
-			editor: "opencode",
-			revision: undefined,
-		});
-
-		expect(!result.ok).toBeTruthy();
-		expect(result.ok ? "" : result.failure.code).toBe("invalid-revision");
-		expectNoOperationRun(operations);
-	});
-
 	test("a destination that is not a directory is refused", async () => {
 		const operations = makeOperations();
 		const result = await operation({ operations, files: makeFilesystem() }).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(!result.ok).toBeTruthy();
@@ -103,7 +83,6 @@ describe("pre-write refusals", () => {
 		}).execute({
 			target: DESTINATION_PATH,
 			editor: "opencode",
-			revision: undefined,
 		});
 
 		expect(!result.ok).toBeTruthy();
@@ -119,7 +98,7 @@ describe("pre-write refusals", () => {
 				directories: [DESTINATION_PATH],
 				files: [BINDINGS_PATH],
 			}),
-		}).execute({ target: DESTINATION_PATH, editor: undefined, revision: undefined });
+		}).execute({ target: DESTINATION_PATH, editor: undefined });
 
 		expect(!result.ok).toBeTruthy();
 		expect(result.ok ? "" : result.failure.code).toBe("unknown-editor");
@@ -131,7 +110,7 @@ describe("pre-write refusals", () => {
 		const result = await operation({
 			operations,
 			selections: makeSelections(makeSavedSelection({ target: "G:/projects/old" })),
-		}).execute({ target: DESTINATION_PATH, editor: undefined, revision: undefined });
+		}).execute({ target: DESTINATION_PATH, editor: undefined });
 
 		expect(!result.ok).toBeTruthy();
 		expect(result.ok ? "" : result.failure.code).toBe("unknown-editor");
@@ -143,7 +122,7 @@ describe("pre-write refusals", () => {
 		const result = await operation({
 			operations,
 			selections: makeSelections(),
-		}).execute({ target: undefined, editor: "opencode", revision: undefined });
+		}).execute({ target: undefined, editor: "opencode" });
 
 		expect(!result.ok).toBeTruthy();
 		expect(result.ok ? "" : result.failure.code).toBe("unavailable-configuration");

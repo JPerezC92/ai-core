@@ -1,6 +1,6 @@
 ---
 name: core-sync
-description: "Distribute exclusively Core-owned files from a source checkout into a destination at a pinned revision: create, update, recreate and retire whole files, detect ownership collisions before any write, and report a blocked run in a destination-local document. Never interprets or compares distributed content. Use when delivering shared rules, skills, agents or documents to a project, when retiring a distributed file, or when a synchronization reports an ownership collision."
+description: "Distribute exclusively Core-owned files from a source checkout into a destination: create, update, recreate and retire whole files, detect ownership collisions before any write, and report a blocked run in a destination-local document. Never interprets or compares distributed content. Use when delivering shared rules, skills, agents or documents to a project, when retiring a distributed file, or when a synchronization reports an ownership collision."
 license: MIT
 compatibility: opencode
 metadata:
@@ -10,7 +10,7 @@ metadata:
 
 ## What I do
 
-Deliver the destination's Core-owned files from a pinned source revision and keep its managed-path inventory current. Every distributed file is exclusively Core-owned; every file the distribution does not manage belongs to the destination and is never read for a decision, overwritten or deleted.
+Deliver the destination's Core-owned files from the source checkout and keep its managed-path inventory current. Every distributed file is exclusively Core-owned; every file the distribution does not manage belongs to the destination and is never read for a decision, overwritten or deleted.
 
 The engine is content-agnostic. It copies bytes, creates what is missing, retires what left the distribution, and refuses to touch a path a destination already owns. It does not compare historical versions, detect local edits, merge content, consult Git or reconstruct earlier files.
 
@@ -21,7 +21,7 @@ The engine is content-agnostic. It copies bytes, creates what is missing, retire
 ## Ownership and inventory
 
 - The source's `distribution-clearance.json` decides what ships. Only cleared paths are delivered; dependency installation directories, the version-control directory and interpreter caches never join a set.
-- The destination's `.aicore/core.yaml` records the managed paths and the pinned revision. It records **ownership, not existence**: a managed path that is absent is recreated only while the distribution still wants it.
+- The destination's `.aicore/core.yaml` records the managed paths. It records **ownership, not existence**: a managed path that is absent is recreated only while the distribution still wants it.
 - A path the inventory does not own is a project file. It is never adopted automatically, and a path outside both the inventory and the distribution is never touched.
 
 ## Lifecycle
@@ -54,19 +54,19 @@ A managed path the distribution no longer contains is a planned deletion. The ru
 
 ```bash
 # One command: create, update, retire and report.
-pnpm aicore sync [--target <path>] [--editor <opencode|cursor>] [--source-revision <40-hex>]
+pnpm aicore sync [--target <path>] [--editor <opencode|cursor>]
 
 # The same engine, with explicit roots.
-pnpm aicore apply --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
-pnpm aicore init  --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
+pnpm aicore apply --source <dir> --destination <dir> --bindings <file>
+pnpm aicore init  --source <dir> --destination <dir> --bindings <file>
 
-# Read-only: presence, inventory consistency and the pinned revision.
-pnpm aicore check --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
+# Read-only: presence and inventory consistency.
+pnpm aicore check --source <dir> --destination <dir> --bindings <file>
 ```
 
-`apply` and `init` perform the same operation; `init` is retained for the first run on a destination that holds no inventory yet. `check` writes nothing: it reports a missing desired path, a managed path the distribution no longer contains, or a pinned revision other than the requested one. It does not compare content.
+`apply` and `init` perform the same operation; `init` is retained for the first run on a destination that holds no inventory yet. `check` writes nothing: it reports a missing desired path or a managed path the distribution no longer contains. It does not compare content.
 
-The source revision is supplied by the operator or the environment; the tool never runs Git.
+The tool never runs Git. It distributes the files of the checkout it is given.
 
 ## Exit contract
 
@@ -92,5 +92,4 @@ Ordinary files and directories only. A link in the source is never followed or d
 - **Deletion declined (exit 1).** The run stopped before deleting; every file and the inventory are unchanged. Re-run and accept, or remove the paths yourself.
 - **Missing managed file (exit 1, `check`).** The distribution wants a path that is absent. Run `apply` to recreate it.
 - **Managed path no longer distributed (exit 1, `check`).** The inventory still owns a path the distribution dropped. Run `apply` to retire it.
-- **Revision drift (exit 1).** The pinned revision differs from the requested one. Run `apply` with the intended revision.
 - **Write-time I/O error (exit 1).** The filesystem refused an operation; nothing is claimed current. Fix the cause and run `check`, then `apply`.

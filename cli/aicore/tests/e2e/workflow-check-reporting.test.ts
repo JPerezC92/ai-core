@@ -18,12 +18,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import {
-	REVISION,
-	createRepresentativeFixture,
-	invokeWithRevision,
-	type RepresentativeFixture,
-} from "#support/aicore-cli.e2e-harness.ts";
+import { createRepresentativeFixture, invoke, type RepresentativeFixture } from "#support/aicore-cli.e2e-harness.ts";
 import { snapshotTree } from "#support/tree-snapshot.ts";
 
 /** The raw file a drift edit changes and the check must report. */
@@ -37,11 +32,11 @@ const BINDINGS_FILE = join(".aicore", "core.yaml");
 
 /** The bindings of a destination that manages one raw file per bound path. */
 function rawBindings(): string {
-	const lines = ["schema: 1", `core_revision: ${REVISION}`, "editor: opencode", "bindings:"];
+	const lines = ["schema: 1", "editor: opencode", "bindings:"];
 	for (const path of BOUND_FILES) {
 		lines.push(`  - source: ${path}`, "    destinations:", `      - ${path}`);
 	}
-	lines.push("pending: []", "");
+	lines.push("");
 	return lines.join("\n");
 }
 
@@ -60,15 +55,13 @@ function argumentsFor(command: string, fixture: RepresentativeFixture): string[]
 		fixture.destination,
 		"--bindings",
 		join(fixture.destination, BINDINGS_FILE),
-		"--source-revision",
-		REVISION,
 	];
 }
 
 /** Enroll the raw-bound files in one run, so the destination is synchronized. */
 async function enroll(fixture: RepresentativeFixture): Promise<void> {
 	await seedBindings(fixture);
-	const enrolled = await invokeWithRevision(argumentsFor("init", fixture), fixture);
+	const enrolled = await invoke(argumentsFor("init", fixture), fixture);
 	expect(enrolled.status, `init stderr: ${enrolled.stderr}`).toBe(0);
 }
 
@@ -79,7 +72,7 @@ describe("a drift check reports the destination state and writes nothing", () =>
 			await enroll(fixture);
 			const before = await snapshotTree(fixture.destination);
 
-			const checked = await invokeWithRevision(argumentsFor("check", fixture), fixture);
+			const checked = await invoke(argumentsFor("check", fixture), fixture);
 			expect(checked.status, `check stderr: ${checked.stderr}`).toBe(0);
 			// The reported outcome is the literal fact `current`.
 			expect(checked.stdout.trim()).toBe("current");
@@ -97,7 +90,7 @@ describe("a drift check reports the destination state and writes nothing", () =>
 			await rm(join(fixture.destination, DRIFTED_FILE));
 			const before = await snapshotTree(fixture.destination);
 
-			const checked = await invokeWithRevision(argumentsFor("check", fixture), fixture);
+			const checked = await invoke(argumentsFor("check", fixture), fixture);
 			expect(checked.status, `check stdout: ${checked.stdout}`).toBe(1);
 			expect(checked.stderr).toMatch(/missing managed file/);
 

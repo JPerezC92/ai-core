@@ -18,14 +18,7 @@ import { VerifyDestinations } from "#application/synchronization/verify-destinat
 import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 import type { SavedSelection, SelectionStore } from "#domain/ports/selection-store.ts";
-import type { OperatorSettings } from "#domain/settings.ts";
 import { drift, type OperationOutcome } from "#domain/synchronization/failures.ts";
-
-/** A valid 40-character lowercase hex revision. */
-export const REVISION = "0123456789abcdef0123456789abcdef01234567";
-
-/** A second distinct valid revision, for override comparisons. */
-export const OTHER_REVISION = "fedcba9876543210fedcba9876543210fedcba98";
 
 export const CHECKOUT_ROOT = "G:/projects/ai-core";
 
@@ -33,17 +26,12 @@ export const DESTINATION_PATH = "G:/projects/destination";
 
 export const BINDINGS_PATH = `${DESTINATION_PATH}/.aicore/core.yaml`;
 
-export function makeSettings(overrides: Partial<OperatorSettings> = {}): OperatorSettings {
-	return { sourceRevision: REVISION, localConfigPath: undefined, ...overrides };
-}
-
 /** The request a synchronization run hands to its operations. */
 export function makeSynchronizationRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
 	return {
 		sourceRoot: CHECKOUT_ROOT,
 		destinationRoot: DESTINATION_PATH,
 		bindingsPath: BINDINGS_PATH,
-		sourceRevision: REVISION,
 		editor: "opencode",
 		...overrides,
 	};

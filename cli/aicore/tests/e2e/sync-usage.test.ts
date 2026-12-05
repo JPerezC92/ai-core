@@ -20,9 +20,7 @@ describe("usage surface", () => {
 		const created = await createFixture();
 		fixture = created;
 
-		const result = await invoke(["sync", "--dest", created.destination], {
-			fixture: created,
-		});
+		const result = await invoke(["sync", "--dest", created.destination], created);
 
 		expect(result.status).toBe(2);
 		expect(result.stderr).toMatch(/unrecognized option "--dest"/);
@@ -32,11 +30,12 @@ describe("usage surface", () => {
 		const created = await createFixture();
 		fixture = created;
 
-		const result = await invoke(["--help"], { fixture: created, revision: undefined });
+		const result = await invoke(["--help"], created);
 
 		expect(result.status).toBe(0);
 		expect(result.stdout).toMatch(/pnpm aicore sync/);
 		expect(result.stdout).toMatch(/never runs Git/);
-		expect(result.stdout).toMatch(/AICORE_SOURCE_REVISION/);
+		expect(result.stdout).not.toMatch(/source-revision/);
+		expect(result.stdout).not.toMatch(/AICORE_SOURCE_REVISION/);
 	});
 });

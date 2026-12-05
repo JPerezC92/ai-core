@@ -18,21 +18,18 @@ import { fail, succeed, type Result } from "#domain/failures.ts";
 import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 import type { SelectionStore } from "#domain/ports/selection-store.ts";
-import type { OperatorSettings } from "#domain/settings.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
-import { resolveEditor, resolveRevision } from "#domain/rules/invocation.ts";
+import { resolveEditor } from "#domain/rules/invocation.ts";
 import { resolveDestinationEditor, resolveDestinationPath, selectionToSave } from "#domain/rules/selection.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 
 export type SynchronizeRequest = {
 	readonly target: string | undefined;
 	readonly editor: string | undefined;
-	readonly revision: string | undefined;
 };
 
 export type SynchronizeDependencies = {
 	readonly checkoutRoot: string;
-	readonly settings: OperatorSettings;
 	readonly check: VerifyDestinations;
 	readonly synchronize: SynchronizeDistribution;
 	readonly files: FilesystemProbe;
@@ -47,21 +44,15 @@ export class SynchronizeDestination {
 	}
 
 	async execute(request: SynchronizeRequest): Promise<Result<SynchronizeOutcome>> {
-		const { check, synchronize, files, selections, settings, checkoutRoot } = this.#dependencies;
+		const { check, synchronize, files, selections, checkoutRoot } = this.#dependencies;
 
-		// Editor and revision syntax are resolved before any filesystem question, so
-		// an unsupported editor is reported even when the destination is unset.
+		// Editor syntax is resolved before any filesystem question, so an
+		// unsupported editor is reported even when the destination is unset.
 		const requestedEditorResult = this.#resolveRequestedEditor(request.editor);
 		if (!requestedEditorResult.ok) {
 			return requestedEditorResult;
 		}
 		const requestedEditor = requestedEditorResult.value;
-
-		const revisionResult = resolveRevision(request.revision, settings.sourceRevision);
-		if (!revisionResult.ok) {
-			return revisionResult;
-		}
-		const revision = revisionResult.value;
 
 		const saved = await selections.read();
 
@@ -95,7 +86,6 @@ export class SynchronizeDestination {
 			sourceRoot: checkoutRoot,
 			destinationRoot: destination,
 			bindingsPath,
-			sourceRevision: revision,
 			editor,
 		};
 
@@ -103,7 +93,6 @@ export class SynchronizeDestination {
 			bindingsPath,
 			sourceRoot: checkoutRoot,
 			destinationRoot: destination,
-			sourceRevision: revision,
 			editor,
 		});
 
