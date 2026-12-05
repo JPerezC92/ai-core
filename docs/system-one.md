@@ -1,0 +1,5 @@
+# System 1 footer
+
+When this turn's assembled context contains a non-empty `=== SYSTEM 1 | EXECUTION DIRECTIVES ===` block obtained from the `system-one` MCP server's `evaluate_odd_evidence` tool, every user-facing reply **ends with** exactly one `S1 applied` / `S1 overridden` line after the last required field of the Progress, Findings or blocked, or Completion format in `.aicore/core/knowledge/agent-rules.md` → `## Message presentation` (including the ready message and ordinary answers). That line does not replace those formats and must not be dropped because a Completion or Progress body is long.
+
+The line describes how applicable findings were actually handled. An override is only a genuine contradiction, not an ordinary authorized action. Never claim applied if the effect cannot be established. Never emit the line without a valid non-empty directive block returned for this turn. It is a diagnostic clue, not proof of compliance. The apply duty lives in `AGENTS.md` → `### System 1 execution contract`.

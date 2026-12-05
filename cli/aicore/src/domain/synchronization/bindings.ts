@@ -1,5 +1,5 @@
 /**
- * The bindings document: its schema rule, its declarations, and the pending rule.
+ * The bindings document: its schema rule and its declarations.
  *
  * The document's *schema* is the contract's; its YAML spelling is not, so the
  * representation mapping lives at the infrastructure boundary and this module
@@ -12,16 +12,13 @@
 import {
 	BINDING_MODES,
 	type BindingMode,
-	MODE_MERGE,
 	MODE_RAW,
-	MODE_REGION,
 	PROTECTED_EXCLUSION_SOURCES,
 	REVISION_PATTERN,
 	SCHEMA_VERSION,
 } from "./constants.ts";
-import type { ClearanceEntry } from "./clearance.ts";
-import { declaredModeFor } from "./clearance.ts";
 import { type EditorProfile, isEditorProfile } from "./editor-profile.ts";
+import type { ClearanceEntry } from "./clearance.ts";
 import { type SynchronizationFailure, drift, invalid } from "./failures.ts";
 import { isSafeRelativePath } from "./paths.ts";
 
@@ -36,7 +33,6 @@ export type BindingEntry = {
 /** The bindings document. */
 export type BindingsDocument = {
 	readonly coreRevision: string | null;
-	readonly root: string | null;
 	/** The editor profile the destination was enrolled for; `null` when unrecorded. */
 	readonly editor: EditorProfile | null;
 	/**
@@ -45,14 +41,12 @@ export type BindingsDocument = {
 	 */
 	readonly exclude: readonly string[];
 	readonly bindings: readonly BindingEntry[];
-	readonly pending: readonly string[];
 };
 
 /** The document's persisted shape, as plain data for the representation writer. */
 export type BindingsRecord = {
 	readonly schema: number;
 	readonly core_revision: string | null;
-	readonly root?: string;
 	readonly editor?: string;
 	/** Written only when the destination declares at least one opt-out. */
 	readonly exclude?: readonly string[];
@@ -60,7 +54,6 @@ export type BindingsRecord = {
 		readonly source: string;
 		readonly destinations: readonly string[];
 	}[];
-	readonly pending: readonly string[];
 };
 
 /**
@@ -91,16 +84,8 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 		}
 		bindings.push(entry);
 	}
-	const root = readOptionalPath(data["root"]);
-	if (root === undefined) {
-		return null;
-	}
 	const editor = readEditor(data["editor"]);
 	if (editor === undefined) {
-		return null;
-	}
-	const rawPending = data["pending"] ?? [];
-	if (!Array.isArray(rawPending) || !rawPending.every((item) => typeof item === "string")) {
 		return null;
 	}
 	const exclude = readExclusions(data["exclude"]);
@@ -109,11 +94,9 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 	}
 	return {
 		coreRevision: revision,
-		root,
 		editor,
 		exclude,
 		bindings,
-		pending: rawPending as string[],
 	};
 }
 
@@ -127,123 +110,18 @@ export function bindingsRecord(document: BindingsDocument): BindingsRecord {
 	const record: BindingsRecord = {
 		schema: SCHEMA_VERSION,
 		core_revision: document.coreRevision,
-		...(document.root === null ? {} : { root: document.root }),
 		...(document.editor === null ? {} : { editor: document.editor }),
 		...(document.exclude.length === 0 ? {} : { exclude: [...document.exclude] }),
 		bindings: document.bindings.map((entry) => ({
 			source: entry.source,
 			destinations: [...entry.destinations],
 		})),
-		pending: [...document.pending],
 	};
 	return record;
 }
 
-/** The outcome of merging `init` binding declarations into a document. */
-export type DeclarationMerge = {
-	readonly document: BindingsDocument;
-	/** Destinations this run declared raw, for the implicit-root guard. */
-	readonly newRawDestinations: ReadonlySet<string>;
-	readonly failure: SynchronizationFailure | null;
-};
-
-/**
- * Merge `--bind` and `--bind-raw` declarations into a document before preflight.
+/** Return whether one declared opt-out covers a cleared source.
  *
- * A repeatable declaration is idempotent for an identical mapping; a destination
- * already mapped to a different source is a metadata conflict.
- */
-export function withInitDeclarations(
-	document: BindingsDocument,
-	regionSpecs: readonly string[],
-	rawSpecs: readonly string[],
-): DeclarationMerge {
-	const destinationSources = new Map<string, string>();
-	for (const entry of document.bindings) {
-		for (const destination of entry.destinations) {
-			destinationSources.set(destination, entry.source);
-		}
-	}
-	const bindings = document.bindings.map((entry) => ({ ...entry }));
-	const newRawDestinations = new Set<string>();
-	const declarations: readonly (readonly [string, BindingMode])[] = [
-		...regionSpecs.map((spec) => [spec, MODE_REGION] as const),
-		...rawSpecs.map((spec) => [spec, MODE_RAW] as const),
-	];
-
-	for (const [spec, mode] of declarations) {
-		const declaration = parseInitBindingSpec(spec);
-		if (declaration === null) {
-			return {
-				document,
-				newRawDestinations: new Set<string>(),
-				failure: invalid(`invalid init binding: malformed or unsafe binding declaration: ${spec}`),
-			};
-		}
-		const existingSource = destinationSources.get(declaration.destination);
-		if (existingSource !== undefined) {
-			if (existingSource !== declaration.source) {
-				return {
-					document,
-					newRawDestinations: new Set<string>(),
-					failure: invalid(
-						`invalid init binding: destination mapping conflicts for ${declaration.destination}`,
-					),
-				};
-			}
-			continue;
-		}
-		const index = bindings.findIndex((entry) => entry.source === declaration.source);
-		if (index === -1) {
-			bindings.push({
-				source: declaration.source,
-				destinations: [declaration.destination],
-				declaredMode: mode,
-			});
-		} else {
-			const found = bindings[index];
-			if (found === undefined) {
-				continue;
-			}
-			bindings[index] = {
-				source: found.source,
-				destinations: [...found.destinations, declaration.destination],
-				declaredMode: found.declaredMode,
-			};
-		}
-		destinationSources.set(declaration.destination, declaration.source);
-		if (mode === MODE_RAW) {
-			newRawDestinations.add(declaration.destination);
-		}
-	}
-	return {
-		document: { ...document, bindings },
-		newRawDestinations,
-		failure: null,
-	};
-}
-
-/** Parse one exact `SOURCE=DEST` declaration with safe paths. */
-export function parseInitBindingSpec(spec: string): { readonly source: string; readonly destination: string } | null {
-	const separator = spec.indexOf("=");
-	if (separator === -1 || spec.indexOf("=", separator + 1) !== -1) {
-		return null;
-	}
-	const source = spec.slice(0, separator);
-	const destination = spec.slice(separator + 1);
-	if (!isSafeRelativePath(source) || !isSafeRelativePath(destination)) {
-		return null;
-	}
-	return { source, destination };
-}
-
-/** Look up a bound source's operational mode in the expanded mode map. */
-export function sourceMode(source: string, modes: ReadonlyMap<string, BindingMode>): BindingMode | undefined {
-	return modes.get(source);
-}
-
-/**
- * Return the raw-declaration conflict for an entry, if it has one.
  *
  * A persisted or declared `raw` whose source clearance is not `raw` fails closed:
  * the declaration is a leftover hint, and silence would let the wrong mode win.
@@ -259,30 +137,7 @@ export function bindingModeConflict(
 	return null;
 }
 
-/** Return the destinations whose source is declared raw or merge in clearance. */
-export function nonRegionDestinations(
-	document: BindingsDocument,
-	modes: ReadonlyMap<string, BindingMode>,
-): ReadonlySet<string> {
-	const destinations = new Set<string>();
-	for (const entry of document.bindings) {
-		const mode = modes.get(entry.source);
-		if (mode === MODE_RAW || mode === MODE_MERGE) {
-			for (const destination of entry.destinations) {
-				destinations.add(destination);
-			}
-		}
-	}
-	return destinations;
-}
-
-/** Return the pending paths that still have a region to reconcile. */
-export function normalizePending(pending: readonly string[], nonRegion: ReadonlySet<string>): readonly string[] {
-	return pending.filter((path) => !nonRegion.has(path));
-}
-
-/**
- * Return whether one declared opt-out covers a cleared source.
+/** Return whether one declared opt-out covers a cleared source.
  *
  * An entry ending in `/` is a directory root and covers every source under it;
  * every other entry names one source exactly. A source is never covered by a
@@ -297,72 +152,14 @@ export function isExcludedSource(source: string, exclude: readonly string[]): bo
  * Apply a destination's declared opt-outs to its document.
  *
  * An opted-out source keeps no binding — `apply` and `check` treat it as
- * unmanaged, so it earns no write, no drift and no uncleared-source failure —
- * and every destination that binding carried joins `pending`: the file stays on
- * disk until its owner removes it, and `check` reports the destination as not
- * current until that entry is cleared exactly as any other is.
+ * unmanaged, so it earns no write, no drift and no uncleared-source failure.
  */
 export function withOptOuts(document: BindingsDocument): BindingsDocument {
 	if (document.exclude.length === 0) {
 		return document;
 	}
-	const kept: BindingEntry[] = [];
-	const dropped: string[] = [];
-	for (const entry of document.bindings) {
-		if (isExcludedSource(entry.source, document.exclude)) {
-			dropped.push(...entry.destinations);
-			continue;
-		}
-		kept.push(entry);
-	}
-	if (dropped.length === 0) {
-		return document;
-	}
-	let pending = document.pending;
-	for (const destination of dropped) {
-		pending = pending.includes(destination) ? pending : [...pending, destination];
-	}
-	return { ...document, bindings: kept, pending };
-}
-
-/**
- * Re-establish the bindings a revoked opt-out left outstanding.
- *
- * Dropping an opted-out binding records its destination in `pending`, so a
- * `pending` path with no binding is an opt-out its owner has not reconciled.
- * Removing that entry revokes the opt-out: the source is cleared for this run,
- * no longer excluded, and its destination is still listed, so `apply` binds and
- * delivers it again and takes the path out of `pending`.
- */
-export function withRestoredOptOuts(
-	document: BindingsDocument,
-	modes: ReadonlyMap<string, BindingMode>,
-	destinations: ReadonlyMap<string, string>,
-): BindingsDocument {
-	const bound = new Set(document.bindings.map((entry) => entry.source));
-	const outstanding = new Set(document.pending);
-	const bindings = [...document.bindings];
-	let restored = false;
-	for (const [source, mode] of modes) {
-		if (bound.has(source) || isExcludedSource(source, document.exclude)) {
-			continue;
-		}
-		const destination = destinations.get(source);
-		if (destination === undefined || !outstanding.has(destination)) {
-			continue;
-		}
-		bindings.push({ source, destinations: [destination], declaredMode: mode });
-		outstanding.delete(destination);
-		restored = true;
-	}
-	if (!restored) {
-		return document;
-	}
-	return {
-		...document,
-		bindings,
-		pending: document.pending.filter((path) => outstanding.has(path)),
-	};
+	const kept = document.bindings.filter((entry) => !isExcludedSource(entry.source, document.exclude));
+	return kept.length === document.bindings.length ? document : { ...document, bindings: kept };
 }
 
 /**
@@ -406,16 +203,6 @@ export function protectedExclusionFailure(document: BindingsDocument): Synchroni
 	);
 }
 
-/** Why a bound source is no longer distributed. */
-export type WithheldReason = "missing" | "withdrawn" | "unestablished" | "anomaly";
-
-/** One bound source that is no longer distributed. */
-export type AbsentSource = {
-	readonly source: string;
-	readonly destinations: readonly string[];
-	readonly reason: WithheldReason;
-};
-
 /**
  * What the source tree and the clearance registry establish about the bound
  * sources, gathered as facts so the lifecycle decision stays in this domain.
@@ -428,213 +215,6 @@ export type SourceFacts = {
 	/** Sources the registry still covers but no longer delivers to that editor. */
 	readonly withdrawn: ReadonlySet<string>;
 };
-
-/** What each bound source's lifecycle class is, and what the document becomes. */
-export type WithheldSourceOutcome = {
-	/** The document to persist: retired bindings dropped, preserved ones kept. */
-	readonly document: BindingsDocument;
-	/** Bindings whose source is distributed: the only ones a run writes. */
-	readonly distributable: readonly BindingEntry[];
-	/** Fully Core-owned sources: their destination files are deleted by the caller. */
-	readonly retired: readonly AbsentSource[];
-	/**
-	 * Sources kept for destination reconciliation: their destinations stay and join
-	 * `pending`. The run itself still completes its unrelated safe updates.
-	 */
-	readonly requiresReconciliation: readonly AbsentSource[];
-};
-
-/**
- * Classify every bound source and apply the lifecycle decision to the document.
- *
- * A cleared source is distributed. A source the registry no longer delivers is
- * classified by the ownership the registry still declares for its path, never by
- * a missing value:
- *
- * - no record covers the path: ownership cannot be established, so the
- *   destination is preserved and the reason says so;
- * - the registry withdrew the source for this editor and still declares its
- *   mode: only an exclusively Core-owned (`raw`) destination is retired, while a
- *   region-managed and a merge-managed one are preserved for reconciliation;
- * - the source still exists while the registry still delivers its path: an
- *   eligibility anomaly, preserved and reported, never deleted;
- * - the source is gone and its mode is declared: the same ownership rule
- *   applies, with the reason naming the missing source.
- *
- * A merge-managed file is never exclusively Core-owned: the merge replaces the
- * values of the keys the source declares and leaves every other key, comment and
- * formatting span as the destination owns it, so deleting it would destroy
- * destination content.
- *
- * A preserved destination keeps its binding and joins `pending`, which is what
- * withholds a verified "current" until the destination reconciles it.
- */
-export function withheldSources(
-	document: BindingsDocument,
-	facts: SourceFacts,
-	entries: ReadonlyMap<string, ClearanceEntry>,
-): WithheldSourceOutcome {
-	const kept: BindingEntry[] = [];
-	const distributable: BindingEntry[] = [];
-	const retired: AbsentSource[] = [];
-	const requiresReconciliation: AbsentSource[] = [];
-	let pending = document.pending;
-
-	const preserve = (entry: BindingEntry, reason: WithheldReason): void => {
-		requiresReconciliation.push({ source: entry.source, destinations: entry.destinations, reason });
-		kept.push(entry);
-		for (const destination of entry.destinations) {
-			pending = pending.includes(destination) ? pending : [...pending, destination];
-		}
-	};
-	const retire = (entry: BindingEntry, reason: WithheldReason): void => {
-		retired.push({ source: entry.source, destinations: entry.destinations, reason });
-	};
-
-	for (const entry of document.bindings) {
-		if (facts.cleared.has(entry.source) && facts.present.has(entry.source)) {
-			distributable.push(entry);
-			kept.push(entry);
-			continue;
-		}
-		const ownership = declaredModeFor(entry.source, entries);
-		if (ownership === null) {
-			preserve(entry, "unestablished");
-			continue;
-		}
-		if (facts.withdrawn.has(entry.source)) {
-			// Only an exclusively Core-owned file may be removed. A region-managed
-			// destination owns its project region and a merge-managed one owns the
-			// keys the source does not declare, so both are preserved.
-			if (ownership === MODE_RAW) {
-				retire(entry, "withdrawn");
-			} else {
-				preserve(entry, "withdrawn");
-			}
-			continue;
-		}
-		if (facts.present.has(entry.source)) {
-			preserve(entry, "anomaly");
-			continue;
-		}
-		if (ownership === MODE_RAW) {
-			retire(entry, "missing");
-		} else {
-			preserve(entry, "missing");
-		}
-	}
-
-	// A destination a distributable binding claims is still in use: the obsolete
-	// binding leaves the document, but the file stays for its new owner, which
-	// then applies its own mode contract to it.
-	const liveDestinations = new Set(distributable.flatMap((entry) => entry.destinations));
-	const removals = retired
-		.map((entry) => ({
-			...entry,
-			destinations: entry.destinations.filter((destination) => !liveDestinations.has(destination)),
-		}))
-		.filter((entry) => entry.destinations.length > 0);
-
-	// A destination scheduled for physical removal has no managed file left to
-	// reconcile, so its outstanding entry goes with it. A destination a live
-	// binding claims is never in this set, so a shared destination, or one a
-	// new binding has taken over, keeps its entry.
-	const removedDestinations = new Set(removals.flatMap((entry) => entry.destinations));
-	const outstanding = pending.filter((path) => !removedDestinations.has(path));
-
-	return {
-		document: { ...document, bindings: kept, pending: outstanding },
-		distributable,
-		retired: removals,
-		requiresReconciliation,
-	};
-}
-
-/** One cleared source an enrollment would bind. */
-export type EnrollmentCandidate = {
-	readonly source: string;
-	readonly mode: BindingMode;
-	readonly destination: string;
-};
-
-/** What the domain needs to plan an enrollment. */
-export type EnrollmentFacts = {
-	/** Every source this editor's clearance expansion distributes. */
-	readonly modes: ReadonlyMap<string, BindingMode>;
-	/** The destination each source lands at. */
-	readonly destinations: ReadonlyMap<string, string>;
-	/** The root-role source, when the registry declares one. */
-	readonly rootSource: string | null;
-	/** The instruction root that source must keep, or `null` when it is unknown. */
-	readonly rootDestination: string | null;
-};
-
-/** The enrollment's decision before any destination is probed. */
-export type EnrollmentPlan = {
-	readonly root: string | null;
-	readonly candidates: readonly EnrollmentCandidate[];
-};
-
-/**
- * Decide which cleared sources gain a binding, and where each lands.
- *
- * A source already bound keeps its recorded destination, an opted-out source is
- * never bound, and the root-role source keeps the instruction root the document
- * records. The caller supplies the probed facts; this decides the outcome.
- */
-export function enrollmentCandidates(document: BindingsDocument, facts: EnrollmentFacts): EnrollmentPlan {
-	const bound = new Set(document.bindings.map((entry) => entry.source));
-	const root = facts.rootSource === null ? document.root : facts.rootDestination;
-	const candidates: EnrollmentCandidate[] = [];
-	for (const [source, mode] of facts.modes) {
-		if (bound.has(source) || isExcludedSource(source, document.exclude)) {
-			continue;
-		}
-		const destination =
-			source === facts.rootSource && root !== null ? root : (facts.destinations.get(source) ?? source);
-		candidates.push({ source, mode, destination });
-	}
-	return { root, candidates };
-}
-
-/** What an enrollment produced, and which destinations it creates. */
-export type EnrollmentOutcome = {
-	readonly document: BindingsDocument;
-	readonly newRawDestinations: ReadonlySet<string>;
-	readonly newMergeDestinations: ReadonlySet<string>;
-};
-
-/**
- * Apply an enrollment plan, classifying each new destination by its mode.
- *
- * `existingDestinations` is the probed fact the caller supplies: a destination
- * that is not there yet is the creation set the write-target preflight checks.
- */
-export function withEnrolledSources(
-	document: BindingsDocument,
-	plan: EnrollmentPlan,
-	existingDestinations: ReadonlySet<string>,
-): EnrollmentOutcome {
-	const bindings = document.bindings.map((entry) => ({ ...entry }));
-	const newRawDestinations = new Set<string>();
-	const newMergeDestinations = new Set<string>();
-	for (const candidate of plan.candidates) {
-		bindings.push({
-			source: candidate.source,
-			destinations: [candidate.destination],
-			declaredMode: candidate.mode,
-		});
-		if (existingDestinations.has(candidate.destination)) {
-			continue;
-		}
-		if (candidate.mode === MODE_RAW) {
-			newRawDestinations.add(candidate.destination);
-		} else if (candidate.mode === MODE_MERGE) {
-			newMergeDestinations.add(candidate.destination);
-		}
-	}
-	return { document: { ...document, bindings, root: plan.root }, newRawDestinations, newMergeDestinations };
-}
 
 /**
  * Return the destinations more than one live binding claims.
@@ -705,7 +285,7 @@ function readBindingEntry(rawEntry: unknown, seenDestinations: Set<string>): Bin
 	}
 	const source = rawEntry["source"];
 	const destinations = rawEntry["destinations"];
-	const rawMode = rawEntry["mode"] ?? MODE_REGION;
+	const rawMode = rawEntry["mode"] ?? MODE_RAW;
 	if (typeof source !== "string" || !isSafeRelativePath(source)) {
 		return null;
 	}
@@ -768,17 +348,6 @@ function readExclusions(value: unknown): readonly string[] | null {
 		exclude.push(entry);
 	}
 	return exclude;
-}
-
-/** Return the optional root path, `null` for none, or `undefined` when invalid. */
-function readOptionalPath(value: unknown): string | null | undefined {
-	if (value === null || value === undefined) {
-		return null;
-	}
-	if (typeof value !== "string" || !isSafeRelativePath(value)) {
-		return undefined;
-	}
-	return value;
 }
 
 /**

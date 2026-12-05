@@ -1,10 +1,6 @@
 {
   "schema": 1,
   "cleared": {
-    "AGENTS.md": {
-      "mode": "region",
-      "role": "root"
-    },
     ".opencode/opencode.jsonc": {
       "mode": "merge",
       "omit_mcp_servers": ["system-one", "qmd"],
@@ -17,8 +13,29 @@
         }
       }
     },
+    ".aicore/core/knowledge/agent-contract.md": {
+      "mode": "raw",
+      "editors": {
+        "opencode": {
+          "destination": ".aicore/core/knowledge/agent-contract.md"
+        },
+        "cursor": {
+          "destination": ".cursor/rules/agent-contract.mdc",
+          "format": "cursor-rule"
+        }
+      }
+    },
     ".aicore/core/knowledge/agent-rules.md": {
-      "mode": "region"
+      "mode": "raw",
+      "editors": {
+        "opencode": {
+          "destination": ".aicore/core/knowledge/agent-rules.md"
+        },
+        "cursor": {
+          "destination": ".cursor/rules/agent-rules.mdc",
+          "format": "cursor-rule"
+        }
+      }
     },
     ".aicore/core/knowledge/agent-workflow.md": {
       "mode": "raw"
@@ -32,14 +49,14 @@
     ".aicore/core/knowledge/pull-request-execution.md": {
       "mode": "raw"
     },
-    ".aicore/core/knowledge/escalation.md": {
-      "mode": "region"
+    ".aicore/core/knowledge/escalation-policy.md": {
+      "mode": "raw"
     },
-    ".aicore/core/knowledge/debt.md": {
-      "mode": "region"
+    ".aicore/core/knowledge/debt-policy.md": {
+      "mode": "raw"
     },
     ".aicore/core/knowledge/diagnostics/": {
-      "mode": "region"
+      "mode": "raw"
     },
     ".aicore/core/odd/tasks/_template.md": {
       "mode": "raw"
@@ -65,6 +82,9 @@
     ".agents/skills/visual-review/": {
       "mode": "raw"
     },
+    ".agents/skills/instruction-conflict-review/": {
+      "mode": "raw"
+    },
     ".agents/skills/git-commit/": {
       "mode": "raw"
     },
@@ -81,19 +101,16 @@
       "mode": "raw"
     },
     ".agents/skills/incident-workflow/": {
-      "mode": "raw",
-      "region_files": ["SKILL.md"]
+      "mode": "raw"
     },
     ".agents/skills/git-pr-workflow/": {
-      "mode": "raw",
-      "region_files": ["SKILL.md"]
+      "mode": "raw"
     },
     ".agents/skills/odd-workflow/": {
-      "mode": "raw",
-      "region_files": ["SKILL.md"]
+      "mode": "raw"
     },
     ".opencode/agents/": {
-      "mode": "region",
+      "mode": "raw",
       "editors": {
         "opencode": {
           "destination": ".opencode/agents/"

@@ -10,7 +10,7 @@
  * `MockProxy`, so no mock is shared between cases.
  */
 
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
 import { CLEARANCE_SCHEMA } from "#domain/synchronization/constants.ts";
@@ -34,11 +34,9 @@ export const BOUND_SOURCE = "AGENTS.md";
 export function makeBindingsDocument(overrides: Partial<BindingsDocument> = {}): BindingsDocument {
 	return {
 		coreRevision: REVISION,
-		root: null,
 		editor: "opencode",
 		exclude: [],
-		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "region" }],
-		pending: [],
+		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "raw" }],
 		...overrides,
 	};
 }
@@ -95,7 +93,7 @@ export const RELOCATED_BOUND_DESTINATION = ".opencode/AGENTS.md";
 export function makeRelocatedClearanceLoad(): ClearanceLoad {
 	return makeClearanceLoad({
 		[BOUND_SOURCE]: {
-			mode: "region",
+			mode: "raw",
 			editors: {
 				opencode: { destination: RELOCATED_BOUND_DESTINATION },
 				cursor: { destination: `cursor/${BOUND_SOURCE}` },
@@ -104,14 +102,7 @@ export function makeRelocatedClearanceLoad(): ClearanceLoad {
 	});
 }
 
-/** One enrollment's inputs: a synchronization request with no declarations. */
-export function makeEnrollmentRequest(overrides: Partial<EnrollmentRequest> = {}): EnrollmentRequest {
-	return {
-		...makeSynchronizationRequest(),
-		regionDeclarations: [],
-		rawDeclarations: [],
-		bindCleared: false,
-		rootOverride: null,
-		...overrides,
-	};
+/** An `init` request over the shared synchronization request. */
+export function makeEnrollmentRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
+	return makeSynchronizationRequest(overrides);
 }

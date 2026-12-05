@@ -16,6 +16,6 @@
 - A tick asserts that the requirement currently holds. A change re-verifies only the requirements it affects: the tick stands when verification confirms it, and is removed with the failure or uncertainty and its reason recorded in the change's own record when a regression is established, or when verification could not be completed and the change could have affected the requirement.
 - The status is derived from the ticks: every requirement ticked is `achieved`, some ticked is `partial`, none ticked is `not started`.
 - Read the affected feature on every change; record affected requirement changes and verification in the task. An unchanged contract and verified status require no feature-file edit.
-- Write enduring, verifiable capability requirements, not implementation activities or execution history. An accessible authoritative reference may supplement a self-contained requirement. See skill `### Create or update the feature file` for semantics and examples.
+- Write enduring, verifiable capability requirements, not implementation activities or execution history. An accessible authoritative reference may supplement a self-contained requirement. See skill `## Create or update the feature file` for semantics and examples.
 - Before creating a new durable file, read `odd/features/` and decide whether the capability already belongs to an existing file; when it does, update that file instead. A new file is created only for a genuinely distinct, enduring capability with its own observable rules.
 - Delete this section when the file is filled.

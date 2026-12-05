@@ -13,6 +13,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
+import { readClearanceModes } from "#application/synchronization/clearance-modes.ts";
+
 import { CLEARANCE_FILENAME } from "#domain/synchronization/constants.ts";
 import { JsonClearanceStore } from "#infrastructure/synchronization/clearance-store.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
@@ -81,6 +83,90 @@ describe("per-editor destinations", () => {
 	});
 });
 
+describe("a delivery format", () => {
+	test("an unknown format is refused rather than ignored", async () => {
+		await writeRegistry({
+			[".aicore/core/knowledge/agent-contract.md"]: {
+				mode: "raw",
+				editors: {
+					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
+					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "mdc" },
+				},
+			},
+		});
+
+		const loaded = await store.load(root);
+
+		expect(loaded.entries).toBeNull();
+		expect(loaded.reason).toMatch(/unknown cursor delivery format: mdc/);
+	});
+
+	test("a cursor rule names its destination and the framing it receives", async () => {
+		await writeRegistry({
+			[".aicore/core/knowledge/agent-contract.md"]: {
+				mode: "raw",
+				editors: {
+					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
+					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "cursor-rule" },
+				},
+			},
+		});
+
+		const loaded = await store.load(root);
+
+		expect(loaded.reason).toBeNull();
+		expect(loaded.entries?.get(".aicore/core/knowledge/agent-contract.md")?.editors?.get("cursor")).toEqual({
+			kind: "delivered",
+			destination: ".cursor/rules/agent-contract.mdc",
+			format: "cursor-rule",
+		});
+	});
+
+	test("a directory root cannot carry a rule format", async () => {
+		await writeRegistry({
+			"docs/": {
+				mode: "raw",
+				editors: {
+					opencode: { destination: "docs/" },
+					cursor: { destination: "docs-cursor/", format: "cursor-rule" },
+				},
+			},
+		});
+
+		const loaded = await store.load(root);
+
+		expect(loaded.entries).toBeNull();
+		expect(loaded.reason).toMatch(/directory root that cannot carry a cursor rule format/);
+	});
+
+	test("a cursor rule reaches the expansion of that editor only", async () => {
+		await writeRegistry({
+			[".aicore/core/knowledge/agent-contract.md"]: {
+				mode: "raw",
+				editors: {
+					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
+					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "cursor-rule" },
+				},
+			},
+		});
+
+		const inspection = {
+			join: (base: string, relative: string) => join(base, relative),
+			isFile: async () => true,
+			enumerateFilesUnder: async () => [],
+		};
+
+		const cursor = await readClearanceModes(store, inspection, root, "cursor");
+		const opencode = await readClearanceModes(store, inspection, root, "opencode");
+
+		expect(cursor.destinations.get(".aicore/core/knowledge/agent-contract.md")).toBe(
+			".cursor/rules/agent-contract.mdc",
+		);
+		expect(cursor.formats.get(".aicore/core/knowledge/agent-contract.md")).toBe("cursor-rule");
+		expect(opencode.formats.size).toBe(0);
+	});
+});
+
 /** The diagnostic a registry whose only defect is the role value reports. */
 async function reasonForRole(role: unknown): Promise<string> {
 	await writeRegistry({ "docs/a.md": { mode: "region", role } });
@@ -89,22 +175,8 @@ async function reasonForRole(role: unknown): Promise<string> {
 	return loaded.reason ?? "";
 }
 
-describe("invalid role diagnostics", () => {
-	test("a primitive role is rendered exactly as before", async () => {
-		expect(await reasonForRole("owner")).toBe("cleared record for docs/a.md has an invalid role: owner");
-		expect(await reasonForRole(7)).toBe("cleared record for docs/a.md has an invalid role: 7");
-		expect(await reasonForRole(false)).toBe("cleared record for docs/a.md has an invalid role: false");
-		expect(await reasonForRole(null)).toBe("cleared record for docs/a.md has an invalid role: null");
-	});
-
-	test("a mapping role is rendered as JSON instead of collapsing it", async () => {
-		expect(await reasonForRole({ nested: "value" })).toBe(
-			'cleared record for docs/a.md has an invalid role: {"nested":"value"}',
-		);
-	});
-
-	test("a list role is rendered as JSON instead of joining its members", async () => {
-		expect(await reasonForRole(["a", "b"])).toBe('cleared record for docs/a.md has an invalid role: ["a","b"]');
-		expect(await reasonForRole([1, 2])).toBe("cleared record for docs/a.md has an invalid role: [1,2]");
+describe("a retired role field", () => {
+	test("is refused as an unknown field rather than interpreted", async () => {
+		expect(await reasonForRole("owner")).toBe("cleared record for docs/a.md has an unknown field: role");
 	});
 });

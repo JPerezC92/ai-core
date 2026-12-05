@@ -8,13 +8,11 @@ metadata:
   version: 1.0.1
 ---
 
-## Mandatory core
-
-### What I do
+## What I do
 
 Review one dependency surface change and produce a stated verdict. This is a **review procedure, not an authority**: installing anything remains a user-authorized action, and a review never constitutes that authorization.
 
-### When I apply
+## When I apply
 
 Run this review when the authorized task touches a dependency surface:
 
@@ -27,14 +25,14 @@ Run this review when the authorized task touches a dependency surface:
 
 Do not run a dependency audit at the start of a routine task whose scope does not touch a dependency surface. Record the surface as **not inspected for this task** instead — silence is honest, a fabricated clean result is not.
 
-### What I do not do
+## What I do not do
 
 - I do not install, upgrade, or remove a package.
 - I do not edit a manifest, lockfile, source file, or `.gitignore`.
 - I do not widen an audit to a remote service, a source-repository research pass, or a per-artifact download without an explicit per-case grant.
 - I do not treat an unverified control as a passing control.
 
-### Procedure
+## Procedure
 
 **1. Establish the surface.** Discover the root manifest/lock pairs the repository actually declares; never assert a package manager or package set the repository does not have. A manifest without its paired lockfile is a reported gap, not a skipped branch. When both a JavaScript and a Python surface exist, review both independently.
 
@@ -60,11 +58,11 @@ Missing optional provenance metadata is **not** a finding when the other integri
 
 **9. Environment declarations and CI.** For a new environment variable, follow the repository's established configuration convention; confirm public/private separation follows the framework the repository actually declares, that the variable is referenced in source, and that the corresponding credential-bearing environment file is ignored. Never put credentials in a committed template. For a new workflow file, record which actions are pinned by SHA versus tag, whether secrets reach an untrusted context, and whether install steps use a frozen lockfile.
 
-### Evidence reuse
+## Evidence reuse
 
 An accepted review whose recorded inputs still match is reused rather than repeated: report the reused evidence, its input identity, and the fact that it was reused. Re-run the affected check when a relevant input changed. A missing optional provenance document is not a repository-wide re-scan trigger.
 
-### Output
+## Output
 
 Lead with the verdict, then the evidence table.
 
@@ -77,11 +75,11 @@ Then one row per artifact carrying a finding, with the control it fails and the 
 
 **Severity.** `BLOCK` for a hash mismatch, an unapproved source, a non-permissive licence under the project's policy, a known-exploitable advisory on the candidate, or an unexplained install-time hook. `ADVISORY` for a maintenance signal, a missing optional metadata field with every other control passing, or a vendored bundle without a licence or pin.
 
-### Installation remains user-authorized
+## Installation remains user-authorized
 
 A review verdict never installs anything. Installation is an explicit user authorization, and the runtime's own permission prompt is the enforcement point. When a review returns `REJECT` or an unverified blocking control, say plainly that installation should not proceed and why; do not decide for the user, and do not install to "verify" the conclusion.
 
-### Hard limits
+## Hard limits
 
 - Read-only. No install, no edit, no lockfile write.
 - No Git or GitHub command of any kind.

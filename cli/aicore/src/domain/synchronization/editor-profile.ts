@@ -25,10 +25,33 @@ export type EditorProfile = (typeof EDITOR_PROFILES)[number];
  */
 export const DEFAULT_EDITOR_PROFILE: EditorProfile = "opencode";
 
+/**
+ * The framing a delivered source receives on its way to one editor.
+ *
+ * `verbatim` copies the source bytes. `cursor-rule` writes the source bytes
+ * behind the always-applied frontmatter a Cursor rule needs: the editor loads a
+ * rule's own text and never the file a rule points at, so the same words OpenCode
+ * receives through `instructions` reach a Cursor destination as a rule body.
+ */
+export type DeliveryFormat = "verbatim" | "cursor-rule";
+
 /** What one editor receives from a cleared source. */
 export type EditorDelivery =
-	| { readonly kind: "delivered"; readonly destination: string }
+	| {
+			readonly kind: "delivered";
+			readonly destination: string;
+			/** Absent means `verbatim`. */
+			readonly format?: DeliveryFormat;
+	  }
 	| { readonly kind: "omitted" };
+
+/** Report whether a value names a delivery format. */
+export function isDeliveryFormat(value: string): value is DeliveryFormat {
+	return value === "verbatim" || value === "cursor-rule";
+}
+
+/** The frontmatter a `cursor-rule` delivery writes before the source bytes. */
+export const CURSOR_RULE_FRONTMATTER = "---\nalwaysApply: true\n---\n\n";
 
 /** Report whether a value names an editor profile. */
 export function isEditorProfile(value: string): value is EditorProfile {

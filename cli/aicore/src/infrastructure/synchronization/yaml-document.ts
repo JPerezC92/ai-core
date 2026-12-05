@@ -11,8 +11,6 @@
  */
 
 import type { BindingsRecord } from "#domain/synchronization/bindings.ts";
-import type { ReconciliationEntry } from "#domain/synchronization/reconciliation.ts";
-import { SCHEMA_VERSION } from "#domain/synchronization/constants.ts";
 
 type Line = {
 	readonly indent: number;
@@ -53,9 +51,6 @@ export function readDocumentText(text: string): unknown {
 /** Render a bindings document. */
 export function writeBindingsDocument(record: BindingsRecord): string {
 	const lines: string[] = [`schema: ${String(record.schema)}`, `core_revision: ${scalar(record.core_revision)}`];
-	if (record.root !== undefined) {
-		lines.push(`root: ${scalar(record.root)}`);
-	}
 	if (record.editor !== undefined) {
 		lines.push(`editor: ${scalar(record.editor)}`);
 	}
@@ -75,30 +70,6 @@ export function writeBindingsDocument(record: BindingsRecord): string {
 			for (const destination of entry.destinations) {
 				lines.push(`  - ${scalar(destination)}`);
 			}
-		}
-	}
-	if (record.pending.length === 0) {
-		lines.push("pending: []");
-	} else {
-		lines.push("pending:");
-		for (const path of record.pending) {
-			lines.push(`- ${scalar(path)}`);
-		}
-	}
-	return `${lines.join("\n")}\n`;
-}
-
-/** Render a reconciliation report. */
-export function writeReconciliationReport(entries: readonly ReconciliationEntry[], revision: string): string {
-	const lines: string[] = [`schema: ${String(SCHEMA_VERSION)}`, `core_revision: ${scalar(revision)}`];
-	if (entries.length === 0) {
-		lines.push("entries: []");
-	} else {
-		lines.push("entries:");
-		for (const entry of entries) {
-			lines.push(`- destination: ${scalar(entry.destination)}`);
-			lines.push(`  source: ${scalar(entry.source)}`);
-			lines.push(`  action: ${scalar(entry.action)}`);
 		}
 	}
 	return `${lines.join("\n")}\n`;

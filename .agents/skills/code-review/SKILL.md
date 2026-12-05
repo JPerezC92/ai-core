@@ -8,19 +8,17 @@ metadata:
   version: 1.3.0
 ---
 
-## Mandatory core
-
-### What I do
+## What I do
 
 Provide one review rubric for a change candidate, applied in one of two modes. **Mode A — self-review** is the default and normal route: the agent that authored the change applies the rubric directly, fixes what it evidences, and continues. **Mode B — independent review** is a separate reasoning context that applies the same rubric read-only, and it exists only when the user explicitly authorized that review. The rubric is the technical standard in both modes; **the fresh context is what supplies independence**, so only Mode B has it. Mode A is self-review, and it is never described as independent verification.
 
-### Choose the mode
+## Choose the mode
 
 **Mode A — primary-agent self-review. Default, and required whenever applicable work is about to be declared done.** It is also what an ordinary request to review the changes, verify the implementation, check for bugs or make sure everything is correct selects; such a request authorizes Mode A and nothing else.
 
 1. Apply `## Rubric` to the actual candidate.
 2. Obtain the candidate and any Git-derived evidence through Herald 📯 (Release Manager). A read-only Git fact is not a separate context and creates no reviewer.
-3. Fix every evidenced defect that is in scope, local and reversible under `.aicore/core/knowledge/agent-rules.md` `### Finding disposition`; report the ones it cannot fix.
+3. Fix every evidenced defect that is in scope, local and reversible under `.aicore/core/knowledge/agent-rules.md` `## Finding disposition`; report the ones it cannot fix.
 4. Rerun the checks the correction invalidated.
 5. Report the result as self-review, and continue the authorized task.
 
@@ -32,7 +30,7 @@ An authorization covers the candidate and review scope it names. When a correcti
 
 An independent review is never a delivery prerequisite. Its absence is not a pending check, a missing acceptance or a blocker.
 
-### What an independent reviewer must receive — Mode B
+## What an independent reviewer must receive — Mode B
 
 - The **exact candidate identity**: commit SHA or immutable head, and the baseline-to-candidate comparison.
 - The **changed-file list** reconciled against that comparison.
@@ -47,7 +45,7 @@ A child agent's tool results do not cross to its invoker — only the child's fi
 
 A reviewer never executes a Git or GitHub command; Git-derived input comes from Herald 📯 (Release Manager). The reviewer is read-only on source, and it acquires no implementation ownership.
 
-### Rubric
+## Rubric
 
 Check every applicable item and report only what you can evidence. The rubric is shared: both modes apply every item below, and neither adds a criterion the other lacks.
 
@@ -84,7 +82,7 @@ Check every applicable item and report only what you can evidence. The rubric is
 
 Testing-architecture conformance is owned by `.aicore/core/architecture/testing/architecture.md`; implementation architecture by `.aicore/core/architecture/README.md` and the selected guides. Read the owner text rather than re-deriving a rule. The dependency surface has its own procedure in the `dependency-review` skill; visual and accessibility concerns in `visual-review`.
 
-### Report format — Mode B output
+## Report format — Mode B output
 
 Lead with the verdict, then numbered findings. Each finding carries: the file and location, the governing rule or requirement it violates, the concrete fix, and a severity of `BLOCK` (the delivery is not ready) or `ADVISORY` (worth fixing, does not withhold readiness). The verdict states the coverage basis: the reviewed candidate and whether any changed path or material gap remains unreviewed.
 
@@ -97,11 +95,11 @@ Lead with the verdict, then numbered findings. Each finding carries: the file an
 
 Mode A reports under the task's existing evidence procedure and may use the same severity vocabulary; it produces no separate verdict artifact, because its outcome is the corrected candidate and the checks that were rerun.
 
-### How findings are disposed
+## How findings are disposed
 
-Both modes feed one rule, `.aicore/core/knowledge/agent-rules.md` `### Finding disposition`: fix-first when in scope and safe, otherwise a reported decision. In Mode A the author applies it directly and continues. In Mode B the findings return to Cipher 🔓 (Lead Orchestrator), which applies it; the reviewer does not fix source, does not re-review its own remediation, and does not become a gate.
+Both modes feed one rule, `.aicore/core/knowledge/agent-rules.md` `## Finding disposition`: fix-first when in scope and safe, otherwise a reported decision. In Mode A the author applies it directly and continues. In Mode B the findings return to Cipher 🔓 (Lead Orchestrator), which applies it; the reviewer does not fix source, does not re-review its own remediation, and does not become a gate.
 
-### Hard limits
+## Hard limits
 
 - Mode B is read-only on all source, tests, records and configuration. Mode A edits only within the authority the task already granted, and only in-scope defects.
 - No Git or GitHub command in either mode. Git-derived input comes from Herald 📯 (Release Manager).

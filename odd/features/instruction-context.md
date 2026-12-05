@@ -6,7 +6,7 @@ What an agent holds in context before it acts, and how a specialized owner is re
 
 ## Requirements
 
-- [x] R1 — every obligation that must bind before any action is present in the always-loaded instruction set — the root runtime spec together with every document it configures — and an adopting destination receives those obligations through the root runtime spec's core region.
+- [x] R1 — every obligation that must bind before any action is present in the always-loaded instruction set — the root runtime spec together with every document it configures — and an adopting destination receives those obligations through the instruction files its editor loads: OpenCode through its configured `instructions` list, a Cursor project through the always-applied rules under `.cursor/rules/`.
 - [x] R2 — a specialized procedure, or a section of one, whose scope is a minority of operations is not loaded unconditionally, and its applicability trigger states the action before which its owner or section must be consulted, the common prerequisites and the cross-referenced sections the operation needs, with a complete read of the owner as the fallback when that coverage cannot be established confidently.
 - [x] R3 — a conditionally loaded obligation is described as cooperative guidance rather than runtime enforcement, and no claim of enforcement is attached to a path reference.
 - [x] R4 — changing which documents are loaded never changes a cleared path or its distribution mode, so no destination owes a reconciliation for it.

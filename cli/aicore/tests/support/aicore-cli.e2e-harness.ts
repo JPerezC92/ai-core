@@ -13,11 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { BINDINGS_RELATIVE_PATH } from "#domain/constants.ts";
-import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
-
 import { createTemporaryRoot, disposeTemporaryRoot } from "./disposable-root.ts";
-
 const run = promisify(execFile);
 
 /** Prefix that identifies a root this harness owns. */
@@ -69,7 +65,6 @@ export async function createFixture(
  * only these paths (directory-root keys for the skill and agent trees).
  */
 export const REPRESENTATIVE_FILES = [
-	"AGENTS.md",
 	".opencode/opencode.jsonc",
 	".opencode/agents/herald.md",
 	".agents/skills/op-model/SKILL.md",
@@ -79,6 +74,7 @@ export const REPRESENTATIVE_FILES = [
 	".aicore/core/odd/tasks/_template.md",
 	".aicore/core/odd/features/_template.md",
 	".aicore/core/knowledge/agent-rules.md",
+	".aicore/core/knowledge/agent-contract.md",
 	".aicore/core/knowledge/diagnostics/symptoms.md",
 	".aicore/core/knowledge/diagnostics/problems.md",
 	".aicore/core/knowledge/diagnostics/diagnostic-guidance.md",
@@ -88,7 +84,6 @@ export const REPRESENTATIVE_FILES = [
 export const REPRESENTATIVE_AGENT_FILES = ["herald.md"] as const;
 
 const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-	"AGENTS.md": { mode: "region", role: "root" },
 	".opencode/opencode.jsonc": {
 		mode: "merge",
 		omit_mcp_servers: ["system-one"],
@@ -97,15 +92,16 @@ const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, un
 			cursor: { omitted: true },
 		},
 	},
-	".aicore/core/knowledge/agent-rules.md": { mode: "region" },
-	".aicore/core/knowledge/diagnostics/": { mode: "region" },
+	".aicore/core/knowledge/agent-rules.md": { mode: "raw" },
+	".aicore/core/knowledge/agent-contract.md": { mode: "raw" },
+	".aicore/core/knowledge/diagnostics/": { mode: "raw" },
 	".aicore/core/odd/tasks/_template.md": { mode: "raw" },
 	".aicore/core/odd/features/_template.md": { mode: "raw" },
 	".agents/skills/op-model/": { mode: "raw" },
 	".agents/skills/git-commit/": { mode: "raw" },
 	".agents/skills/incident-workflow/": { mode: "raw" },
 	".opencode/agents/": {
-		mode: "region",
+		mode: "raw",
 		editors: {
 			opencode: { destination: ".opencode/agents/" },
 			cursor: { destination: ".cursor/agents/" },
@@ -153,23 +149,6 @@ export type Invocation = {
 	readonly stdout: string;
 	readonly stderr: string;
 };
-
-/**
- * Clear a destination's own pending list the way its owner would.
- *
- * Enrollment leaves initialized region destinations in `pending`; a case that
- * needs the pending decision already made clears it through the destination's
- * own bindings document, never by editing a managed file.
- */
-export async function clearDestinationPending(destination: string): Promise<void> {
-	const store = new YamlBindingsStore();
-	const path = join(destination, BINDINGS_RELATIVE_PATH);
-	const document = await store.load(path);
-	if (document === null) {
-		throw new Error(`the destination carries no readable bindings document: ${path}`);
-	}
-	await store.save(path, { ...document, pending: [] });
-}
 
 /**
  * Invoke the CLI as an operator would.

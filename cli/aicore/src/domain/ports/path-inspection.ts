@@ -1,11 +1,10 @@
 /**
- * Domain port: the path and file-tree questions a reconciliation proposal asks.
+ * Domain port: the path and file-tree questions clearance expansion asks.
  *
  * Read-only by construction. Path composition, file existence and enumeration
- * over one root are all an inspection needs; ensuring a directory and rewriting
- * a blocker are not capabilities this operation may hold, because a proposal
- * changes nothing under the destination. The engine's wider `FilesystemLayout`
- * satisfies this port structurally.
+ * over one root are all an expansion needs; ensuring a directory and writing a
+ * file are not capabilities this operation may hold. The engine's wider
+ * `FilesystemLayout` satisfies this port structurally.
  */
 
 export interface PathInspection {

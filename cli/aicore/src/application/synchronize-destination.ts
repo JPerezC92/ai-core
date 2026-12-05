@@ -6,14 +6,12 @@
  * typed failure and performs no delivery: no exit status, no operator copy, no
  * stream writing (C6, P2).
  *
- * The write and the verification are the other application operations, called
- * with typed request records: no command line is fabricated for a second module
- * to parse back (C4).
+ * The write and the verification are other application operations, called with
+ * typed request records: no command line is fabricated for a second module to
+ * parse back (C4).
  */
 
-import { ApplyCoreRevision } from "#application/synchronization/apply-core-revision.ts";
-import { EnrollDestinations } from "#application/synchronization/enroll-destinations.ts";
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { BINDINGS_RELATIVE_PATH, type SupportedEditor } from "#domain/constants.ts";
 import { fail, succeed, type Result } from "#domain/failures.ts";
@@ -24,6 +22,7 @@ import type { OperatorSettings } from "#domain/settings.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
 import { resolveEditor, resolveRevision } from "#domain/rules/invocation.ts";
 import { resolveDestinationEditor, resolveDestinationPath, selectionToSave } from "#domain/rules/selection.ts";
+import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 
 export type SynchronizeRequest = {
 	readonly target: string | undefined;
@@ -35,8 +34,7 @@ export type SynchronizeDependencies = {
 	readonly checkoutRoot: string;
 	readonly settings: OperatorSettings;
 	readonly check: VerifyDestinations;
-	readonly apply: ApplyCoreRevision;
-	readonly enroll: EnrollDestinations;
+	readonly synchronize: SynchronizeDistribution;
 	readonly files: FilesystemProbe;
 	readonly selections: SelectionStore;
 };
@@ -49,7 +47,7 @@ export class SynchronizeDestination {
 	}
 
 	async execute(request: SynchronizeRequest): Promise<Result<SynchronizeOutcome>> {
-		const { check, apply, enroll, files, selections, settings, checkoutRoot } = this.#dependencies;
+		const { check, synchronize, files, selections, settings, checkoutRoot } = this.#dependencies;
 
 		// Editor and revision syntax are resolved before any filesystem question, so
 		// an unsupported editor is reported even when the destination is unset.
@@ -101,9 +99,13 @@ export class SynchronizeDestination {
 			editor,
 		};
 
-		const writeOutcome = destinationIsBound
-			? await apply.execute(synchronization)
-			: await enroll.execute(this.#enrollmentFor(synchronization));
+		const writeOutcome = await synchronize.execute({
+			bindingsPath,
+			sourceRoot: checkoutRoot,
+			destinationRoot: destination,
+			sourceRevision: revision,
+			editor,
+		});
 
 		if (!writeOutcome.ok) {
 			return succeed(this.#outcome(destination, editor, !destinationIsBound, [writeOutcome], false));
@@ -125,17 +127,6 @@ export class SynchronizeDestination {
 				verificationOutcome.ok,
 			),
 		);
-	}
-
-	/** The enrollment this run performs: a first enrollment with bulk clearance. */
-	#enrollmentFor(request: SynchronizationRequest): EnrollmentRequest {
-		return {
-			...request,
-			regionDeclarations: [],
-			rawDeclarations: [],
-			bindCleared: true,
-			rootOverride: null,
-		};
 	}
 
 	#outcome(

@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { bindingModeConflict, parseBindingsDocument } from "#domain/synchronization/bindings.ts";
-import { type BindingMode, MODE_RAW, MODE_REGION } from "#domain/synchronization/constants.ts";
+import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { readDocumentText } from "#infrastructure/synchronization/yaml-document.ts";
 import { REVISION } from "#support/aicore-cli.factory.ts";
@@ -56,7 +56,7 @@ afterEach(async () => {
 function documentWithExclusions(exclude: readonly string[]) {
 	return makeBindingsDocument({
 		exclude,
-		bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
+		bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 	});
 }
 
@@ -132,18 +132,17 @@ function bindingsText(
 		"  destinations:",
 		`  - ${overrides.destination ?? AGENT_SOURCE}`,
 		...(overrides.mode === undefined ? [] : [`  mode: ${overrides.mode}`]),
-		`pending: ${overrides.pending ?? "[]"}`,
 		"",
 	];
 	return lines.join("\n");
 }
 
 describe("the persisted document's schema", () => {
-	it("is written with the schema label, the pinned revision, the mapping and an empty pending list", async () => {
+	it("is written with the schema label, the pinned revision and the mapping", async () => {
 		await new YamlBindingsStore().save(
 			bindingsPath,
 			makeBindingsDocument({
-				bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
+				bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 			}),
 		);
 
@@ -152,25 +151,18 @@ describe("the persisted document's schema", () => {
 		expect(text).toContain(`core_revision: "${REVISION}"`);
 		expect(text).toMatch(/^- source: \.opencode\/agents\/herald\.md$/m);
 		expect(text).toMatch(/^  - \.opencode\/agents\/herald\.md$/m);
-		expect(text).toMatch(/^pending: \[\]$/m);
 
 		// Reading the file back yields the document it was written from.
 		expect(await new YamlBindingsStore().load(bindingsPath)).toEqual({
 			coreRevision: REVISION,
-			root: null,
 			editor: "opencode",
 			exclude: [],
-			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "region" }],
-			pending: [],
+			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 		});
 	});
 
-	it("refuses a document whose schema label, revision or pending shape is malformed", async () => {
-		const malformed = [
-			bindingsText({ schema: "2" }),
-			bindingsText({ coreRevision: "deadbeef" }),
-			bindingsText({ pending: "5" }),
-		];
+	it("refuses a document whose schema label or revision is malformed", async () => {
+		const malformed = [bindingsText({ schema: "2" }), bindingsText({ coreRevision: "deadbeef" })];
 		for (const text of malformed) {
 			await writeFile(bindingsPath, text, "utf8");
 			expect(await new YamlBindingsStore().load(bindingsPath), text).toBeNull();
@@ -201,10 +193,10 @@ describe("the persisted document's schema", () => {
 		}
 
 		// The clearance registry owns the mode: a leftover `raw` hint against a
-		// region record is refused rather than silently ignored.
-		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_REGION]]))).toEqual({
+		// merge record is refused rather than silently ignored.
+		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_MERGE]]))).toEqual({
 			code: "invalid",
-			message: `binding mode 'raw' conflicts with source clearance mode 'region' for ${AGENT_SOURCE}`,
+			message: `binding mode 'raw' conflicts with source clearance mode 'merge' for ${AGENT_SOURCE}`,
 		});
 		// Against a raw record the same entry is not a conflict.
 		expect(bindingModeConflict(entry, new Map<string, BindingMode>([[AGENT_SOURCE, MODE_RAW]]))).toBeNull();

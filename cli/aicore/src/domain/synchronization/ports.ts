@@ -11,8 +11,6 @@ import type { BindingMode, CommandName } from "./constants.ts";
 import type { BindingsDocument } from "./bindings.ts";
 import type { ClearanceEntry } from "./clearance.ts";
 import type { SynchronizationFailure } from "./failures.ts";
-import type { ReconciliationEntry, MissingRegionSource, RetiredLayout } from "./reconciliation.ts";
-import type { SourceCoreRead } from "./regions.ts";
 import type { MutationOwner } from "./write-targets.ts";
 
 /** The clearance registry, read from the source root. */
@@ -30,8 +28,6 @@ export interface BindingsStore {
 	load(path: string): Promise<BindingsDocument | null>;
 	/** Write the bindings document, creating its directory when absent. */
 	save(path: string, document: BindingsDocument): Promise<void>;
-	/** Write the reconciliation report beside the bindings document. */
-	writeReport(bindingsPath: string, entries: readonly ReconciliationEntry[], revision: string): Promise<void>;
 }
 
 export interface ClearanceStore {
@@ -40,8 +36,6 @@ export interface ClearanceStore {
 
 /** The read-only source tree. */
 export interface SourceFiles {
-	/** Read a source document's core; `null` when the file is absent. */
-	readCore(path: string): Promise<SourceCoreRead | null>;
 	/** Read a source file's bytes verbatim, without decoding. */
 	readBytes(path: string): Promise<Uint8Array | null>;
 	/** Read a source file's whole text, without newline translation. */
@@ -87,27 +81,6 @@ export interface FilesystemLayout {
 	 * disk".
 	 */
 	enumerateFilesUnder(root: string): Promise<readonly string[]>;
-	/** The destination root runtime file's path. */
-	resolveRootFile(destinationRoot: string, document: BindingsDocument): Promise<string>;
-	/** The destination instruction root present on disk, or `null`. */
-	detectRootFile(destinationRoot: string): Promise<string | null>;
-	/** Caller must validate root paths for safe reads before invoking this projection. */
-	planBlocker(
-		destinationRoot: string,
-		document: BindingsDocument,
-		pending: readonly string[],
-		missing: readonly MissingRegionSource[],
-		payload: readonly PlannedPayload[],
-		retired?: readonly RetiredLayout[],
-	): Promise<{ readonly path: string; readonly content: string } | null>;
-	/** Bring the root runtime file's blocker in line with `pending`, any missing region-managed source and any destination-owned retirement. */
-	syncBlocker(
-		destinationRoot: string,
-		document: BindingsDocument,
-		pending: readonly string[],
-		missing: readonly MissingRegionSource[],
-		retired?: readonly RetiredLayout[],
-	): Promise<void>;
 }
 
 /** One path whose contents a command reads, with the owner of that path. */
@@ -132,8 +105,8 @@ export type PlannedMutation = {
 	 * The owner of the changed path.
 	 *
 	 * Two mutations of the same owner may resolve to one path — the root
-	 * runtime file is both a payload destination and the file the blocker is
-	 * written into — while two different owners may not.
+	 * runtime file is both a payload destination and an inventory-owned path —
+	 * while two different owners may not.
 	 */
 	readonly owner: MutationOwner;
 };
@@ -146,7 +119,6 @@ export type WriteTargetRequest = {
 	readonly bindingsPath: string;
 	readonly document: BindingsDocument;
 	readonly modes: ReadonlyMap<string, BindingMode>;
-	readonly newRawDestinations: ReadonlySet<string>;
 	/** The preflight phase: the reads to validate, or the mutations to validate. */
 	readonly phase?: "read" | "mutations";
 	/** The paths whose contents are read, validated before they are read. */
@@ -158,4 +130,21 @@ export type WriteTargetRequest = {
 export interface WriteTargetGuard {
 	/** Return the refusal these write targets earn, or `null` when all are safe. */
 	refuse(request: WriteTargetRequest): Promise<SynchronizationFailure | null>;
+}
+
+/** The outcome of writing a blocked run's destination-local report. */
+export type SyncReportWrite =
+	| { readonly ok: true; readonly path: string }
+	| { readonly ok: false; readonly reason: string };
+
+export interface SyncReportWriter {
+	/**
+	 * Write the blocked run's report and return its path, or report why the
+	 * destination could not be written.
+	 *
+	 * A report is a diagnostic, never the run's safety guarantee: when the
+	 * destination refuses the write, the refusal is a value so the caller can
+	 * still state the collisions. Any other exception stays an exception.
+	 */
+	write(destinationRoot: string, report: string): Promise<SyncReportWrite>;
 }

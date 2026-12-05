@@ -14,7 +14,7 @@
  * the infrastructure adapter; the decision and its diagnostics live here.
  *
  * Beside the preflight rule this module owns the path identity every comparison
- * shares, and the one rule that says what a pending write leaves behind, so the
+ * shares, and the one rule that says what a planned write leaves behind, so the
  * planner and the executor cannot disagree about a file's content.
  */
 
@@ -25,21 +25,19 @@ import type { PlannedPayload } from "./ports.ts";
 /**
  * Who owns the destination path a planned mutation changes.
  *
- * The owner names what the path is for, not what the mutation does: the root
- * runtime file, a payload destination, the bindings document, the
- * reconciliation report, the secret material, or the secret directory.
+ * The owner names what the path is for, not what the mutation does: a payload
+ * destination, the bindings document, the secret material, or the secret
+ * directory.
  */
-export type MutationOwner = "root" | "payload" | "bindings" | "report" | "secret" | "directory";
+export type MutationOwner = "payload" | "bindings" | "secret" | "directory";
 
 /** What a write target is for, as the diagnostics name it. */
-export type WriteTargetKind = "root" | "destination payload" | "bindings" | "report" | "secret" | "directory";
+export type WriteTargetKind = "destination payload" | "bindings" | "secret" | "directory";
 
 /** The diagnostic name each mutation owner is reported under. */
 const OWNER_KINDS: Readonly<Record<MutationOwner, WriteTargetKind>> = {
-	root: "root",
 	payload: "destination payload",
 	bindings: "bindings",
-	report: "report",
 	secret: "secret",
 	directory: "directory",
 };
@@ -51,7 +49,7 @@ export function writeTargetKind(owner: MutationOwner): WriteTargetKind {
 
 /** Whether a kind names a path the destination's own content lives in. */
 function isDestinationContent(kind: WriteTargetKind): boolean {
-	return kind === "root" || kind === "destination payload" || kind === "secret" || kind === "directory";
+	return kind === "destination payload" || kind === "secret" || kind === "directory";
 }
 
 /** A filesystem object's device/inode identity. */
@@ -79,28 +77,13 @@ export type WriteTargetObservation = {
 	readonly directory: boolean;
 };
 
-/** One observed destination that is raw- or merge-bound. */
-export type NonRegionDestinationObservation = {
+/** One observed destination a live binding writes. */
+export type PayloadDestinationObservation = {
 	readonly path: string;
 	readonly resolvedPath: string;
 	readonly exists: boolean;
 	readonly regularFile: boolean;
 	readonly identity: FileIdentity | null;
-};
-
-/** One raw target `init` plans to create. */
-export type PlannedRawCreation = {
-	readonly path: string;
-	readonly resolvedPath: string;
-	readonly exists: boolean;
-	readonly parentIsDirectory: boolean;
-};
-
-/** The default root runtime file `init` would fall back to. */
-export type ImplicitRootObservation = {
-	readonly path: string;
-	readonly resolvedPath: string;
-	readonly regularFile: boolean;
 };
 
 /** Everything the preflight rule needs, already observed. */
@@ -110,10 +93,7 @@ export type WriteTargetFacts = {
 	readonly destinationRoot: string;
 	readonly sourceFileIdentities: readonly FileIdentity[];
 	readonly targets: readonly WriteTargetObservation[];
-	readonly nonRegionDestinations: readonly NonRegionDestinationObservation[];
-	/** Present only for `init` when the bindings name no explicit root. */
-	readonly implicitRoot: ImplicitRootObservation | null;
-	readonly plannedRawCreations: readonly PlannedRawCreation[];
+	readonly payloadDestinations: readonly PayloadDestinationObservation[];
 };
 
 /** Everything the read rule needs, already observed. */
@@ -178,7 +158,6 @@ export function refuseWriteTargets(facts: WriteTargetFacts): SynchronizationFail
 	const sourceIdentities = new Set(facts.sourceFileIdentities.map(identityKey));
 	const resolvedTargets = new Map<string, WriteTargetObservation>();
 	const targetIdentities = new Map<string, WriteTargetObservation>();
-	let resolvedRoot: string | null = null;
 
 	for (const target of facts.targets) {
 		if (target.symbolicLink) {
@@ -198,14 +177,9 @@ export function refuseWriteTargets(facts: WriteTargetFacts): SynchronizationFail
 		}
 		const previous = resolvedTargets.get(target.resolvedPath);
 		if (previous !== undefined) {
-			if (previous.kind === "root" && target.kind === "destination payload" && isNonRegion(facts, target)) {
-				return refuse(`root write target aliases non-region destination: ${target.path}`);
-			}
 			// Two owners may not resolve to one path: the write would land on a
-			// file another owner owns. The same owner may write one path twice —
-			// the root runtime file is both a payload destination and the file
-			// the blocker is written into.
-			if (previous.kind !== target.kind && !sameRootRegionTarget(previous, target, facts)) {
+			// file another owner owns. The same owner may write one path twice.
+			if (previous.kind !== target.kind) {
 				return refuse(`distinct write targets alias after resolution: ${previous.path} and ${target.path}`);
 			}
 		} else {
@@ -225,9 +199,9 @@ export function refuseWriteTargets(facts: WriteTargetFacts): SynchronizationFail
 			const previousTarget = targetIdentities.get(key);
 			if (previousTarget !== undefined) {
 				// Two targets that name one path are one file, not an aliasing pair:
-				// the root runtime file is observed as the root and written as the
-				// payload and as the blocker. A different path that shares the
-				// inode is the aliasing the rule refuses.
+				// the same destination is observed and written more than once. A
+				// different path that shares the inode is the aliasing the rule
+				// refuses.
 				if (!samePath(previousTarget, target)) {
 					return refuse(
 						`distinct write targets share a filesystem inode: ${previousTarget.path} and ${target.path}`,
@@ -237,44 +211,9 @@ export function refuseWriteTargets(facts: WriteTargetFacts): SynchronizationFail
 				targetIdentities.set(key, target);
 			}
 		}
-		if (target.kind === "root") {
-			resolvedRoot = target.resolvedPath;
-		}
-	}
-
-	for (const destination of facts.nonRegionDestinations) {
-		if (resolvedRoot !== null && resolvedRoot === destination.resolvedPath) {
-			return refuse(`root write target aliases non-region destination: ${destination.path}`);
-		}
-		const rootIdentity = facts.targets.find((target) => target.kind === "root")?.identity ?? null;
-		if (
-			destination.exists &&
-			destination.regularFile &&
-			rootIdentity !== null &&
-			destination.identity !== null &&
-			identityKey(rootIdentity) === identityKey(destination.identity)
-		) {
-			return refuse(`root write target aliases non-region destination: ${destination.path}`);
-		}
-	}
-
-	if (facts.implicitRoot !== null && !facts.implicitRoot.regularFile) {
-		for (const creation of facts.plannedRawCreations) {
-			if (creation.exists || !creation.parentIsDirectory) {
-				continue;
-			}
-			if (creation.resolvedPath === facts.implicitRoot.resolvedPath) {
-				return refuse(`default root would alias newly created raw destination: ${creation.path}`);
-			}
-		}
 	}
 
 	return null;
-}
-
-/** Return whether a payload target is bound in a raw or merge mode. */
-function isNonRegion(facts: WriteTargetFacts, target: WriteTargetObservation): boolean {
-	return facts.nonRegionDestinations.some((destination) => destination.resolvedPath === target.resolvedPath);
 }
 
 /**
@@ -300,35 +239,14 @@ function samePath(previous: WriteTargetObservation, target: WriteTargetObservati
 }
 
 /**
- * Return whether two targets are the same root/region pair.
+ * The last planned effect on a path, as the run's own read would see it.
  *
- * The root runtime file may legitimately be a region destination of its own; the
- * alias refusals exist for every other collision.
- */
-function sameRootRegionTarget(
-	previous: WriteTargetObservation,
-	target: WriteTargetObservation,
-	facts: WriteTargetFacts,
-): boolean {
-	const kinds = new Set<WriteTargetKind>([previous.kind, target.kind]);
-	return (
-		previous.lexicalPath === target.lexicalPath &&
-		kinds.size === 2 &&
-		kinds.has("root") &&
-		kinds.has("destination payload") &&
-		!isNonRegion(facts, target)
-	);
-}
-
-/**
- * The last pending effect on a path, as the run's own read would see it.
- *
- * One rule for every caller: the content a pending write leaves behind is the
+ * One rule for every caller: the content a planned write leaves behind is the
  * content the next read observes. A byte write is decoded exactly as the
  * destination's reader decodes it, so a byte order mark stays part of the text.
  *
- * `undefined` means no pending effect, so the file on disk is authoritative;
- * `null` means the pending effects delete the path.
+ * `undefined` means no planned effect, so the file on disk is authoritative;
+ * `null` means the planned effects delete the path.
  */
 export function projectedPayloadText(path: string, payload: readonly PlannedPayload[]): string | null | undefined {
 	const identity = pathIdentity(path);
@@ -356,8 +274,8 @@ export function isWithin(path: string, root: string): boolean {
  * Return the identity of a path: one absolute form every comparison shares.
  *
  * Separators are normalized, `.` and `..` components are resolved and the
- * root prefix is kept, so the payload effects, the blocker projection and the
- * secret projection all recognize the same file however it was spelled.
+ * root prefix is kept, so the payload effects and the secret projection all
+ * recognize the same file however it was spelled.
  */
 export function pathIdentity(path: string): string {
 	const normalized = path.replaceAll("\\", "/");

@@ -1,8 +1,8 @@
 /**
  * Integration: the layout adapter across its real filesystem boundary.
  *
- * Three concerns live here, all exercised against a real isolated filesystem in
- * a disposable root (contract T4, T18).
+ * These concerns are all exercised against a real isolated filesystem in a
+ * disposable root (contract T4, T18).
  *
  * The directory enumeration defines what a cleared directory root puts in a
  * distribution set. Every assertion reads entry metadata with `lstat`, so a
@@ -10,15 +10,6 @@
  * link. The one assertion over the checkout's own skill root states a property
  * that holds whether or not that root's dependencies are installed, so it never
  * depends on the operator's install state.
- *
- * The instruction-root detection resolves the destination's root runtime file:
- * a supported instruction file is detected, another name is never guessed, and
- * a recorded root is resolved at the recorded path.
- *
- * The post-payload blocker planning decides what the reconciliation blocker
- * write should contain, given the pending payload writes: the planned content
- * is compared against the content the executor's own writes leave behind, so a
- * projection that disagrees with the execution cannot pass unnoticed.
  */
 
 import { lstat, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
@@ -28,10 +19,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
 import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
-import { removeFile, writeBytesFile, writeTextFile } from "#infrastructure/synchronization/local-files.ts";
-import { syncReconciliationBlocker } from "#domain/synchronization/reconciliation.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
-import { makeBindingsDocument } from "#support/synchronization.factory.ts";
 
 /** Prefix that identifies a root this suite owns. */
 const ROOT_PREFIX = "aicore-cli-layout-";
@@ -185,140 +173,5 @@ describe("directory enumeration", () => {
 			expect(observed.isFile(), `${path} is not a regular file`).toBe(true);
 			expect(observed.isSymbolicLink(), `${path} is a link`).toBe(false);
 		}
-	});
-});
-
-describe("instruction root detection", () => {
-	const document = makeBindingsDocument({ root: null });
-
-	test("a destination whose instruction file has another name is not detected, and no name is guessed", async () => {
-		await writeFixture("CLAUDE.md", "# this project's instructions\n");
-
-		// Detection reads only the supported instruction file.
-		expect(await layout.detectRootFile(root)).toBeNull();
-		// With nothing to detect the root path is the supported file's own path,
-		// which the reader reports missing, so the enrollment refuses instead.
-		expect(await layout.resolveRootFile(root, document)).toBe(join(root, "AGENTS.md"));
-	});
-
-	test("a destination holding the supported instruction file detects and resolves it", async () => {
-		await writeFixture("AGENTS.md", "# shared instructions\n");
-
-		expect(await layout.detectRootFile(root)).toBe("AGENTS.md");
-		expect(await layout.resolveRootFile(root, document)).toBe(join(root, "AGENTS.md"));
-	});
-
-	test("a document recording a root resolves at the recorded path", async () => {
-		await writeFixture("AGENTS.md", "# shared instructions\n");
-		await writeFixture("docs/CLAUDE.md", "# another file\n");
-
-		expect(await layout.resolveRootFile(root, makeBindingsDocument({ root: "docs/CLAUDE.md" }))).toBe(
-			join(root, "docs", "CLAUDE.md"),
-		);
-	});
-});
-
-describe("post-payload blocker planning", () => {
-	const document = makeBindingsDocument({ root: null });
-	const pending = ["example.md"];
-	const body = "# instructions\n";
-	const expected = (text: string) => syncReconciliationBlocker(text, pending, "opencode", []);
-
-	test("plans against a newly created implicit root without creating it", async () => {
-		const path = join(root, "AGENTS.md");
-		const result = await layout.planBlocker(
-			root,
-			document,
-			pending,
-			[],
-			[{ kind: "text-write", path, content: "# instructions\r\n" }],
-		);
-		expect(result).toEqual({ path, content: expected(body) });
-		await expect(lstat(path)).rejects.toMatchObject({ code: "ENOENT" });
-	});
-
-	test("selects the explicit root even when AGENTS exists", async () => {
-		await writeFixture("AGENTS.md", "# other\n");
-		await writeFixture("custom.md", body);
-		const path = join(root, "custom.md");
-		const result = await layout.planBlocker(root, makeBindingsDocument({ root: "custom.md" }), pending, [], []);
-		expect(result).toEqual({ path, content: expected(body) });
-		expect(await readFile(path, "utf8")).toBe(body);
-	});
-
-	test("reads existing root content and plans a blocker mutation", async () => {
-		await writeFixture("AGENTS.md", body);
-		const path = join(root, "AGENTS.md");
-		expect(await layout.planBlocker(root, document, pending, [], [])).toEqual({ path, content: expected(body) });
-		expect(await readFile(path, "utf8")).toBe(body);
-	});
-
-	test("omits a blocker write when content is already current", async () => {
-		await writeFixture("AGENTS.md", expected(body));
-		expect(await layout.planBlocker(root, document, pending, [], [])).toBeNull();
-	});
-
-	test("does not plan a blocker on a retired implicit root", async () => {
-		await writeFixture("AGENTS.md", body);
-		const path = join(root, "AGENTS.md");
-		expect(await layout.planBlocker(root, document, pending, [], [{ kind: "file-delete", path }])).toBeNull();
-		expect(await readFile(path, "utf8")).toBe(body);
-	});
-
-	test("uses the last ordered byte write as the root's effective UTF-8 content", async () => {
-		await writeFixture("AGENTS.md", "# old\n");
-		const path = join(root, "AGENTS.md");
-		const result = await layout.planBlocker(
-			root,
-			document,
-			pending,
-			[],
-			[
-				{ kind: "file-delete", path },
-				{ kind: "byte-write", path, content: new TextEncoder().encode(body) },
-			],
-		);
-		expect(result).toEqual({ path, content: expected(body) });
-	});
-
-	test("projection agrees with execution after ordered payload writes", async () => {
-		const path = join(root, "AGENTS.md");
-		await writeFixture("AGENTS.md", "# prior\n");
-		const bytes = new TextEncoder().encode("# bytes\r\n");
-		const projected = await layout.planBlocker(
-			root,
-			document,
-			pending,
-			[],
-			[
-				{ kind: "file-delete", path },
-				{ kind: "byte-write", path, content: bytes },
-				{ kind: "text-write", path, content: "# final\r\nline\r" },
-			],
-		);
-		expect(await readFile(path, "utf8")).toBe("# prior\n");
-		await removeFile(path);
-		await writeBytesFile(path, bytes);
-		await writeTextFile(path, "# final\r\nline\r");
-		await layout.syncBlocker(root, document, pending, []);
-		expect(projected).toEqual({ path, content: await readFile(path, "utf8") });
-	});
-
-	test("a byte-written file with a byte order mark projects what its own read produces", async () => {
-		const path = join(root, "AGENTS.md");
-		const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode("# bytes\n")]);
-		const projected = await layout.planBlocker(
-			root,
-			document,
-			pending,
-			[],
-			[{ kind: "byte-write", path, content: bytes }],
-		);
-		await writeBytesFile(path, bytes);
-		await layout.syncBlocker(root, document, pending, []);
-		// The projection keeps the byte order mark, exactly as the read that
-		// follows the write produces it.
-		expect(projected).toEqual({ path, content: await readFile(path, "utf8") });
-		expect(projected?.content.startsWith("﻿")).toBe(true);
 	});
 });

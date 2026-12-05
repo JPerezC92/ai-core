@@ -5,11 +5,9 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.2.2
+  version: 2.2.3
   domain: git
 ---
-
-<!-- core:begin -->
 
 ## Ownership
 
@@ -43,7 +41,7 @@ Combine compatible authorized Herald operations and reuse its session and unchan
 
 1. The content owner authors the delivery's publication input — `<delivery>/pr-publication.json` — through `git-pr`, in the shape of `.agents/skills/git-pr/references/_pr-publication-input.md`. No Markdown is authored.
 2. The writer generates the creation body and its receipt: `prepare_pr_review.ts --input <delivery>/pr-publication.json --output <delivery>/pr-creation-body.md`. The command creates the body exclusively, writes `<delivery>/pr-creation-body.md.receipt.json` beside it and prints the receipt `{"status":"prepared","title":"<title>"}`. This is the one authoritative rejection point for an invalid input.
-3. **Initial creation.** The writer inspects the exact bytes of the generated creation body for attribution. That inspection is the always-on attribution prohibition of `.opencode/agents/herald.md` `#### PR lifecycle`; it is not the step 7 scan, and it is never reported as one. Herald 📯 (Release Manager) then creates the pull request from that creation body and the title recorded in its receipt, and returns the persisted capture. The creation body keeps the canonical creation shape, including the `No review findings yet.` findings placeholder, and carries no evidence-stage result.
+3. **Initial creation.** The writer inspects the exact bytes of the generated creation body for attribution. That inspection is the always-on attribution prohibition of `.opencode/agents/herald.md` `### PR lifecycle`; it is not the step 7 scan, and it is never reported as one. Herald 📯 (Release Manager) then creates the pull request from that creation body and the title recorded in its receipt, and returns the persisted capture. The creation body keeps the canonical creation shape, including the `No review findings yet.` findings placeholder, and carries no evidence-stage result.
 4. Herald 📯 (Release Manager) establishes the immutable head identity — PR number, URL, head OID, base branch and state — from the authenticated live capture of the pull request created at step 3, and pins them for the whole flow.
 5. The writer generates the evidence body into a fresh body path from the current publication input, by the same command as step 2: the writer records the review findings, evidence and verdict in the publication input and generates a fresh body with its own receipt. The creation body and its receipt remain as history.
 6. Herald 📯 (Release Manager) prepares the immutable review evidence: `prepare_pr_evidence.ts prepare-local --pr <number> --base $BASE --receipt <evidence body>.receipt.json --body <evidence body> --output SNAPSHOT`, where `<number>` is the number pinned at step 4 and the receipt and body are the step 5 pair. `prepare-snapshot` and `snapshot` are the supplied-inventory and supplied-scanner-shape alternatives; reuse `scripts/scan_attribution.ts` through its existing authorized route. The receipt supplies the generated title; this workflow never reads the publication input and never compares the supplied artifacts with an earlier state.
@@ -81,4 +79,3 @@ Combine compatible authorized Herald operations and reuse its session and unchan
 - It asks for, stores and compares no prior publication state: no prior-publication input, no decisions file, no receipt digest, no snapshot digest, no protected-section exception and no previous body. Every decision travels in the publication input.
 - The canonical body format stays in `.agents/skills/git-pr/references/_pr-evidence-format.md`, and the publication input contract stays in `.agents/skills/git-pr/references/_pr-publication-input.md`.
 - This contract never merges a pull request, by any mechanism including the GitHub API and browser automation; the merge belongs to the user alone and no step in this sequence performs it.
-<!-- core:end -->

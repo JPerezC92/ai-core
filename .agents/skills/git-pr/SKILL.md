@@ -5,11 +5,9 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 4.2.1
+  version: 4.2.2
   domain: git
 ---
-
-<!-- core:begin -->
 
 ## Steps
 
@@ -70,7 +68,7 @@ A review input's `baseRef` is rendered as `origin/<baseRef>` in the generated bo
 
 The same command serves both stages: an input without `review` is a creation input, an input with `review` is a review update. The command never compares the generated body with an earlier body, a capture or a published state — the current JSON input is the only source of the body — and it keeps no prior-state snapshot, receipt digest or history record of its own. The generated body is checked against the canonical body format before it is created, so an invalid body is never written.
 
-The publication input and the generated body are caller-supplied paths inside one work-specific preparation directory, and every delivery — a single-pull-request delivery included — supplies its own, which is what identifies its context and keeps it from writing into another delivery's files. A re-run of the same delivery updates its own input in place; a generated body is never overwritten, because existing exclusive-create behavior refuses an occupied body path and a regenerating stage uses a fresh body path. That preparation directory holds reproducible detail only: evidence required for future verification or acceptance lives in a durable source, and `.agents/skills/odd-workflow/SKILL.md` `### Log evidence` owns that rule. This skill never publishes or mutates a pull request and never runs a Git or GitHub command.
+The publication input and the generated body are caller-supplied paths inside one work-specific preparation directory, and every delivery — a single-pull-request delivery included — supplies its own, which is what identifies its context and keeps it from writing into another delivery's files. A re-run of the same delivery updates its own input in place; a generated body is never overwritten, because existing exclusive-create behavior refuses an occupied body path and a regenerating stage uses a fresh body path. That preparation directory holds reproducible detail only: evidence required for future verification or acceptance lives in a durable source, and `.agents/skills/odd-workflow/SKILL.md` `## Log evidence` owns that rule. This skill never publishes or mutates a pull request and never runs a Git or GitHub command.
 
 ## Rules
 
@@ -79,4 +77,3 @@ The publication input and the generated body are caller-supplied paths inside on
 - Never author Markdown publication content: no description, heading, table, checkbox, findings row or evidence section is written by hand, and a generated body is never edited or reused as an input.
 - Do not record a result, claim executed evidence, or set an evidence-stage status in the creation input. The preparing agent's own evidence record instead follows `.agents/skills/git-pr-workflow/SKILL.md` and `references/_pr-evidence-format.md`; no fabricated results.
 - Do not force the title to match the branch; report the mismatch and keep the diff-derived title.
-<!-- core:end -->

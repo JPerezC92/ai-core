@@ -72,7 +72,7 @@ describe("selection persistence", () => {
 	test("a failed write records no selection", async () => {
 		const selections = makeSelections();
 		const operations = makeOperations();
-		operations.apply.execute.mockResolvedValueOnce(makeOutcomeRefused());
+		operations.synchronize.execute.mockResolvedValueOnce(makeOutcomeRefused());
 
 		await operation({ operations, selections }).execute({
 			target: DESTINATION_PATH,

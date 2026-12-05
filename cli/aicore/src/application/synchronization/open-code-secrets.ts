@@ -9,7 +9,7 @@
  * performs none of this.
  *
  * The setup is planned before it runs: the operation learns which writes it
- * will perform, from the facts the pending payload writes leave behind, and
+ * will perform, from the facts the planned payload writes leave behind, and
  * the write-target preflight validates those writes before the first one
  * happens. The executor itself stays the one that performs them.
  */
@@ -47,13 +47,13 @@ export type OpenCodeSecretsPaths = {
 export type OpenCodeSecretsPreparation = {
 	readonly destinationRoot: string;
 	readonly paths: OpenCodeSecretsPaths;
-	/** Whether the OpenCode configuration is present after the pending writes. */
+	/** Whether the OpenCode configuration is present after the planned writes. */
 	readonly configurationPresent: boolean;
 	/** Whether the ignore file's contents are read to plan the secret writes. */
 	readonly readsIgnore: boolean;
 };
 
-/** Facts observed safely or projected from pending synchronization writes. */
+/** Facts observed safely or projected from planned synchronization writes. */
 type OpenCodeSecretsFacts = {
 	readonly configurationPresent: boolean;
 	readonly gitignore: string | null;
@@ -78,8 +78,8 @@ function openCodeSecretsPaths(destinationRoot: string, layout: FilesystemLayout)
 /**
  * Observe what the secret setup will read, before it reads it.
  *
- * The configuration is present when the pending writes leave it there, and the
- * ignore file is read only when the setup has to plan its rule and no pending
+ * The configuration is present when the planned writes leave it there, and the
+ * ignore file is read only when the setup has to plan its rule and no planned
  * write already decides the file's content.
  */
 export async function prepareOpenCodeSecrets(
@@ -122,7 +122,7 @@ function planOpenCodeSecrets(editor: EditorProfile, facts: OpenCodeSecretsFacts)
  * The secret mutations the setup performs, as the mutations the preflight
  * validates.
  *
- * The ignore file's content is the content the pending writes leave behind,
+ * The ignore file's content is the content the planned writes leave behind,
  * or the content disk holds — read only after the read preflight cleared it.
  * An existing credential is never read: only its absence is observed.
  */
@@ -189,7 +189,7 @@ export async function ensureOpenCodeSecrets(
 	}
 }
 
-/** Return whether a path is present once the pending writes have been applied. */
+/** Return whether a path is present once the planned writes have been applied. */
 async function presentAfterWrites(
 	path: string,
 	payload: readonly PlannedPayload[],

@@ -205,11 +205,11 @@
     }
   },
   // What loads before any action, and what is reached by reading its owner.
-  // Keep the region-managed shared rules loaded so destination-owned
-  // instructions remain available. The raw workflow and specialized owners
-  // are read on the action triggers in AGENTS.md. Cursor has no instructions
-  // list and reads the shared rules and applicable owners through that entry.
-  "instructions": [".aicore/core/knowledge/agent-rules.md"],
+  // The shared contract and shared rules load in this order for every session.
+  // The raw workflow and specialized owners are read on the action triggers in
+  // agent-contract.md. A Cursor project has no instructions list: it receives
+  // the same two texts as always-applied rules under .cursor/rules/.
+  "instructions": [".aicore/core/knowledge/agent-contract.md", ".aicore/core/knowledge/agent-rules.md"],
   "permissions": [
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },

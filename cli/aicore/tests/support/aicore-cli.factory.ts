@@ -12,9 +12,8 @@
 
 import { mock, type MockProxy } from "vitest-mock-extended";
 
-import { ApplyCoreRevision } from "#application/synchronization/apply-core-revision.ts";
-import { EnrollDestinations } from "#application/synchronization/enroll-destinations.ts";
-import type { EnrollmentRequest, SynchronizationRequest } from "#application/synchronization/requests.ts";
+import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
+import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
@@ -50,16 +49,9 @@ export function makeSynchronizationRequest(overrides: Partial<SynchronizationReq
 	};
 }
 
-/** The request a first enrollment hands to its operation. */
-export function makeEnrollmentRequest(overrides: Partial<EnrollmentRequest> = {}): EnrollmentRequest {
-	return {
-		...makeSynchronizationRequest(),
-		regionDeclarations: [],
-		rawDeclarations: [],
-		bindCleared: true,
-		rootOverride: null,
-		...overrides,
-	};
+/** An `init` request over the shared synchronization request. */
+export function makeEnrollmentRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
+	return makeSynchronizationRequest(overrides);
 }
 
 /** A completed operation's domain result. */
@@ -98,12 +90,11 @@ export function makeSavedSelection(overrides: Partial<SavedSelection> = {}): Sav
 /** The three application operations a synchronization run collaborates with. */
 export type OperationDoubles = {
 	readonly check: MockProxy<VerifyDestinations>;
-	readonly apply: MockProxy<ApplyCoreRevision>;
-	readonly enroll: MockProxy<EnrollDestinations>;
+	readonly synchronize: MockProxy<SynchronizeDistribution>;
 };
 
 /**
- * The three operations, each reporting its own successful result by default.
+ * The two operations, each reporting its own successful result by default.
  *
  * A case that needs a different result queues it on the operation it concerns,
  * so the assertion stays on the operation whose behaviour it measures.
@@ -111,13 +102,11 @@ export type OperationDoubles = {
 export function makeOperations(): OperationDoubles {
 	const operations: OperationDoubles = {
 		check: mock<VerifyDestinations>(),
-		apply: mock<ApplyCoreRevision>(),
-		enroll: mock<EnrollDestinations>(),
+		synchronize: mock<SynchronizeDistribution>(),
 	};
 
 	operations.check.execute.mockResolvedValue(makeSucceeded("current"));
-	operations.apply.execute.mockResolvedValue(makeSucceeded("applied"));
-	operations.enroll.execute.mockResolvedValue(makeSucceeded("initialized"));
+	operations.synchronize.execute.mockResolvedValue(makeSucceeded("applied"));
 	return operations;
 }
 
