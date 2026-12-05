@@ -74,7 +74,7 @@ The tool never runs Git. It distributes the files of the checkout it is given.
 | ---- | ------------------------------------------------------------------------------------------------- |
 | 0    | the run applied, or `check` reports `current`                                                     |
 | 1    | drift, a blocked collision, a declined deletion, a missing managed file or a write-time I/O error |
-| 2    | malformed input: bindings, clearance, markers, revision syntax, or an editor this build rejects   |
+| 2    | malformed input: bindings, clearance, or an editor this build rejects                             |
 
 ## Operator boundary
 

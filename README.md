@@ -133,7 +133,7 @@ When a distributed file carries content the destination still needs, copy it int
 
 A synced surface carries no destination-local version field, in the root runtime or in an agent definition. A destination records its own changes in its Git history and its feature document `## Log`. A synchronization never resets or advances a version field, because no version field exists.
 
-A destination's **active runtime** carries destination-only identity: its `AGENTS.md` names the destination project and holds its own context, with no AICore identity, repository, management-tool, reuse-guide, provenance or lineage reference. Source identity stays authoritative in the adopter's `.aicore/core.yaml` bindings, which are the provenance record.
+A destination's **active runtime** carries destination-only identity: its `AGENTS.md` names the destination project and holds its own context, with no AICore identity, repository, management-tool, reuse-guide, provenance or lineage reference. The adopter's `.aicore/core.yaml` bindings record which paths the destination manages; they are not a record of a source revision.
 
 ### Root document layout
 
@@ -151,7 +151,7 @@ A destination's own identity — project name, systems, approvers, registers —
 
 ### Neutral core and source-owned state
 
-Each destination records its managed paths and the pinned core revision in its own `.aicore/core.yaml` inventory. A blocked run leaves exactly one transient file, `.aicore/sync-report.md`, which sits outside the inventory and outside every managed path. AICore keeps no adopter registry and no cross-destination verification checker — destination state is destination-owned. Every other shipped AICore surface stays neutral and names no adopter (gitignored temporal output is not shipped).
+Each destination records its managed paths in its own `.aicore/core.yaml` inventory. A blocked run leaves exactly one transient file, `.aicore/sync-report.md`, which sits outside the inventory and outside every managed path. AICore keeps no adopter registry and no cross-destination verification checker — destination state is destination-owned. Every other shipped AICore surface stays neutral and names no adopter (gitignored temporal output is not shipped).
 
 Substitute real tooling only in destination-owned project extensions or destination configuration. Do not edit protected mandatory text to retokenize it: the core ships neutral on purpose, and a local grant never creates authority forbidden by core.
 
@@ -161,7 +161,7 @@ The `incident-workflow` skill scaffolds a per-ticket working analysis and collap
 
 ### New project — start from this repository
 
-Clone AICore, then remove only source-local state so the fresh project starts clean: `output/`, `docs/research/`, `docs/README.md` (remove or rewrite as the destination's own documentation map), `docs/debt.md` and any other project-owned register, AICore's git history, and the content of project-owned files such as `AGENTS.md`. ODD feature documents in `odd/tasks/` are the active record. Keep the distributed Core files intact. Customize your own `AGENTS.md` and your own configuration to your stack, and add destination-owned architecture guides as [.aicore/core/architecture/README.md](.aicore/core/architecture/README.md) directs rather than editing a distributed architecture document. Do not treat the clone as enrolled: future `core-sync apply` or `core-sync check` runs require an authorized enrollment first — `core-sync init` from a **separate** AICore source checkout at the selected revision. Never run core-sync with an overlapping source and destination root, and never assemble the destination's `.aicore/core.yaml` by hand; the enrollment writes the inventory and pins the revision.
+Clone AICore, then remove only source-local state so the fresh project starts clean: `output/`, `docs/research/`, `docs/README.md` (remove or rewrite as the destination's own documentation map), `docs/debt.md` and any other project-owned register, AICore's git history, and the content of project-owned files such as `AGENTS.md`. ODD feature documents in `odd/tasks/` are the active record. Keep the distributed Core files intact. Customize your own `AGENTS.md` and your own configuration to your stack, and add destination-owned architecture guides as [.aicore/core/architecture/README.md](.aicore/core/architecture/README.md) directs rather than editing a distributed architecture document. Do not treat the clone as enrolled: future `core-sync apply` or `core-sync check` runs require an authorized enrollment first — `core-sync init` from a **separate** AICore source checkout at the selected revision. Never run core-sync with an overlapping source and destination root, and never assemble the destination's `.aicore/core.yaml` by hand; the enrollment writes the inventory.
 
 ## Development
 

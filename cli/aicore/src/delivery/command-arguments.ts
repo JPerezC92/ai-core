@@ -2,20 +2,19 @@
  * Delivery: the advanced command line, mapped to the typed request it names.
  *
  * The advanced commands' public command line is part of the published contract:
- * `--source`, `--destination`, `--bindings` and `--source-revision` for every
- * command, and `--editor` for every command. This module turns that vector into
- * the request the application operation receives, in a single mapping step
- * (contract C4), so the operator's syntax keeps working unchanged while nothing
- * below the delivery edge speaks a command-line vector.
+ * `--source`, `--destination` and `--bindings` for every command, and `--editor`
+ * for every command. This module turns that vector into the request the
+ * application operation receives, in a single mapping step (contract C4), so the
+ * operator's syntax keeps working unchanged while nothing below the delivery edge
+ * speaks a command-line vector.
  *
  * A vector the command line rejects produces the result it produced before:
  * exit `2`, the diagnostic on standard error, and nothing on standard output.
  * The diagnostic keeps the command's own program name, because the operator
  * asked for that command.
  *
- * The revision's own syntax and an unknown editor are argument-validity rules,
- * not mapping syntax: the mapping carries what the operator supplied and
- * `RunAdvancedCommand` decides.
+ * An unknown editor is an argument-validity rule, not mapping syntax: the
+ * mapping carries what the operator supplied and `RunAdvancedCommand` decides.
  */
 
 import type { AdvancedRequest } from "#application/run-advanced-command.ts";

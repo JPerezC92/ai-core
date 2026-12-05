@@ -2,9 +2,9 @@
  * Application operation: run one advanced synchronization command.
  *
  * This is the CLI's command router: it owns the argument-validity policy for the
- * advanced command line — the source-revision syntax and an editor the profiles
- * do not implement — and, once the arguments are accepted, dispatches to the
- * operation that performs the command. Collaborators are injected through the
+ * advanced command line — an editor the profiles do not implement — and, once
+ * the arguments are accepted, dispatches to the operation that performs the
+ * command. Collaborators are injected through the
  * constructor (architecture contract C3), and the returned value is the
  * dispatched operation's own domain result: no exit status, no operator copy, no
  * stream writing (C6, P2).

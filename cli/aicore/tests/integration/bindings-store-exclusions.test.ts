@@ -76,15 +76,7 @@ describe("the exclusion declaration", () => {
 
 	it("rejects an unsafe entry as malformed, and reads an absent key as no opt-outs", async () => {
 		for (const entry of ["../escape", "/absolute/path", ".agents\\skills\\op-model\\"]) {
-			const text = [
-				"schema: 1",
-				"core_revision: null",
-				"exclude:",
-				`- ${entry}`,
-				"bindings: []",
-				"pending: []",
-				"",
-			].join("\n");
+			const text = ["schema: 1", "exclude:", `- ${entry}`, "bindings: []", ""].join("\n");
 			expect(parseBindingsDocument(readDocumentText(text)), entry).toBeNull();
 			await writeFile(bindingsPath, text, "utf8");
 			expect(await new YamlBindingsStore().load(bindingsPath), entry).toBeNull();
@@ -92,14 +84,7 @@ describe("the exclusion declaration", () => {
 
 		// A document that declares no `exclude` key has declared no opt-outs, and an
 		// unknown key elsewhere is still ignored rather than read as one.
-		const absent = [
-			"schema: 1",
-			"core_revision: null",
-			"unknown_key: ignored",
-			"bindings: []",
-			"pending: []",
-			"",
-		].join("\n");
+		const absent = ["schema: 1", "unknown_key: ignored", "bindings: []", ""].join("\n");
 		await writeFile(bindingsPath, absent, "utf8");
 		const loaded = await new YamlBindingsStore().load(bindingsPath);
 		expect(loaded?.exclude).toEqual([]);
