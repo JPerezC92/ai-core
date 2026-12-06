@@ -39,6 +39,12 @@ The `snapshot` input is already scanner-shaped: `schema`, `pr_number`, `head_sha
 
 Both capture files of `verify` — the baseline and the persisted capture — are supplied by their owner in the seven-field metadata form: `number`, `headRefOid`, `baseRefName`, `headRefName`, `state`, `title` and `body`. Supplying that form is the caller's obligation rather than a tool check: `verify` requires the two supplied captures to be objects with identical key sets and equal non-`body` values, and requires the persisted body to equal the published body bytes. Supply both captures in the same shape even when the live handoff carries more, such as `url` and `files`. The persisted capture is the owner's authenticated observation of the pull request after the publication write. The workflow skill's `verify` never redeclares that schema; it requires the persisted capture to carry exactly the intended capture's field set and values and its body to equal the published body bytes, so the persisted capture inherits the schema its owner produced.
 
+### Writing a capture byte-exactly
+
+The persisted body is compared byte for byte with the generated body, so the capture must be written as UTF-8 without a byte-order mark and without line-ending translation. Write it with a UTF-8 writer that behaves the same on Windows and Linux — for example `fs.writeFileSync(path, text, "utf8")` in Node, which emits UTF-8 without a BOM on both — and never capture through shell redirection or an encoding-defaulting cmdlet: PowerShell 5.1 turns `>` and `Out-File` into UTF-16LE with a BOM, and the comparison then fails for a reason that has nothing to do with the publication. After writing, confirm the file's byte length equals the byte length of the text supplied, and treat a mismatch as a capture that is not usable.
+
+No library is required for this: a UTF-8 writer and a length check are enough, and both exist in every environment this project runs.
+
 ## Decisions file
 
 Retired. No command accepts a decisions file, and no side file carries a decision: N/A exclusions, advisory acceptance, deferrals and authorized debt are records of the publication input, validated with it. Never reconstruct one from a retired decisions file, and never treat a decision record as proof of its own authority.

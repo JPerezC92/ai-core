@@ -123,16 +123,18 @@ function wallClock(date: Date): Date {
 function parseLocalTimestamp(value: string): Date | undefined {
 	const text = value.trim();
 	if (text.includes("<") || text.includes("Y")) return undefined;
-	const match = /^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2})$/.exec(text);
+	const match = /^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(text);
 	if (!match) return undefined;
-	const [year, month, day, hour, minute] = match.slice(1).map(Number) as [number, number, number, number, number];
-	const date = new Date(Date.UTC(year, month - 1, day, hour, minute, 0, 0));
+	const [year, month, day, hour, minute] = match.slice(1, 6).map(Number) as [number, number, number, number, number];
+	const second = match[6] === undefined ? 0 : Number(match[6]);
+	const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second, 0));
 	if (
 		date.getUTCFullYear() !== year ||
 		date.getUTCMonth() !== month - 1 ||
 		date.getUTCDate() !== day ||
 		date.getUTCHours() !== hour ||
-		date.getUTCMinutes() !== minute
+		date.getUTCMinutes() !== minute ||
+		date.getUTCSeconds() !== second
 	)
 		return undefined;
 	return date;

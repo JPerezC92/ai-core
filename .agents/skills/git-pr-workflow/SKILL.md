@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 2.2.3
+  version: 2.2.4
   domain: git
 ---
 
@@ -47,7 +47,7 @@ Combine compatible authorized Herald operations and reuse its session and unchan
 6. Herald 📯 (Release Manager) prepares the immutable review evidence: `prepare_pr_evidence.ts prepare-local --pr <number> --base $BASE --receipt <evidence body>.receipt.json --body <evidence body> --output SNAPSHOT`, where `<number>` is the number pinned at step 4 and the receipt and body are the step 5 pair. `prepare-snapshot` and `snapshot` are the supplied-inventory and supplied-scanner-shape alternatives; reuse `scripts/scan_attribution.ts` through its existing authorized route. The receipt supplies the generated title; this workflow never reads the publication input and never compares the supplied artifacts with an earlier state.
 7. The writer scans the exact bytes it will publish: run the attribution scanner over the prepared snapshot, whose title and body artifacts are the generated title and the generated evidence body. Any attribution match blocks the upload.
 8. The evidence owner checks live freshness immediately before publication. Herald 📯 (Release Manager) executes the ONE evidence-publication write against the exact generated evidence-body file, and returns the persisted capture. The initial `gh pr create` at step 3 is a separate creation operation and is not a second publication write. A stale head or body, failed upload or divergent readback blocks acceptance; never blindly overwrite or automatically retry.
-9. The writer verifies persistence: `prepare_pr_evidence.ts verify --baseline BASELINE --current PERSISTED --body <evidence body>`, then scans the actual persisted body for attribution and completes the final live reread. `BASELINE` is the intended capture the writer holds for this publication — the authenticated live observation of the pull request it is publishing against — and `PERSISTED` is the fresh capture Herald 📯 (Release Manager) returns after the write; both are supplied in the same seven-field form. The writer — not the executor — performs these steps. The persisted capture must carry exactly the intended capture's field set and values, and its body must equal the published body bytes.
+9. The writer verifies persistence: `prepare_pr_evidence.ts verify --baseline BASELINE --current PERSISTED --body <evidence body>`, then scans the actual persisted body for attribution and completes the final live reread. `BASELINE` is the intended capture the writer holds for this publication — the authenticated live observation of the pull request it is publishing against — and `PERSISTED` is the fresh capture Herald 📯 (Release Manager) returns after the write; both are supplied in the same seven-field form. The writer — not the executor — performs these steps. The persisted capture must carry exactly the intended capture's field set and values, and its body must equal the published body bytes. Write both captures as `references/_pr-workflow-inputs.md` → `### Writing a capture byte-exactly` states: UTF-8 without a byte-order mark, never through shell redirection, with the written byte length checked against the supplied text.
 
 ## Required properties
 

@@ -44,6 +44,15 @@ describe("SLA clock window", () => {
 		);
 	});
 
+	it("accepts a local start that carries seconds instead of calling it invalid", () => {
+		const warnings = run({
+			...active,
+			SLA_start: "2026-01-01T00:00:30",
+			Updated: "2026-01-01T01:00",
+		});
+		expect(warnings).not.toContain("SLA-INVALID: start is invalid");
+	});
+
 	it("reports an overdue deadline even if its start is invalid", () => {
 		for (const start of ["malformed", "2026-01-01T00:00", "2026-01-03T00:00Z"]) {
 			expect(run({ ...active, SLA_due: "2026-01-01T17:00Z", SLA_start: start })).toContain(
