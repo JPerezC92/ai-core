@@ -12,7 +12,6 @@ export type SynchronizationRequest = {
 	readonly sourceRoot: string;
 	readonly destinationRoot: string;
 	readonly bindingsPath: string;
-	readonly sourceRevision: string;
 	/** The requested editor profile; absent leaves the destination's own choice. */
 	readonly editor: EditorProfile | undefined;
 };

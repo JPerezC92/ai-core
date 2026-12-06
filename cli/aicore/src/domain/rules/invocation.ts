@@ -4,14 +4,7 @@
  * Pure per scripts-shape P1: typed data in, typed data out, no IO.
  */
 
-import {
-	ADVANCED_COMMANDS,
-	REVISION_ENV_VAR,
-	REVISION_PATTERN,
-	SUPPORTED_EDITORS,
-	type AdvancedCommand,
-	type SupportedEditor,
-} from "#domain/constants.ts";
+import { ADVANCED_COMMANDS, SUPPORTED_EDITORS, type AdvancedCommand, type SupportedEditor } from "#domain/constants.ts";
 import { fail, succeed, type Result } from "#domain/failures.ts";
 import { isSupportedEditor } from "./selection.ts";
 
@@ -20,7 +13,6 @@ export type ParsedInvocation =
 			readonly kind: "sync";
 			readonly target?: string;
 			readonly editor?: string;
-			readonly revision?: string;
 			readonly help: boolean;
 	  }
 	| {
@@ -31,7 +23,7 @@ export type ParsedInvocation =
 	  }
 	| { readonly kind: "help" };
 
-const SYNC_FLAGS = ["--target", "--editor", "--source-revision"] as const;
+const SYNC_FLAGS = ["--target", "--editor"] as const;
 
 type SyncFlag = (typeof SYNC_FLAGS)[number];
 
@@ -103,7 +95,6 @@ export function parseInvocation(argv: readonly string[]): Result<ParsedInvocatio
 		kind: "sync",
 		...(collected["--target"] === undefined ? {} : { target: collected["--target"] }),
 		...(collected["--editor"] === undefined ? {} : { editor: collected["--editor"] }),
-		...(collected["--source-revision"] === undefined ? {} : { revision: collected["--source-revision"] }),
 		help,
 	});
 }
@@ -119,27 +110,4 @@ export function resolveEditor(requested: string): Result<SupportedEditor> {
 		return succeed(requested);
 	}
 	return fail("unsupported-editor", `unknown editor "${requested}". Supported: ${SUPPORTED_EDITORS.join(", ")}.`);
-}
-
-/**
- * Resolve the source revision from an explicit value, then the operator setting.
- *
- * The CLI never runs Git, so an absent or malformed revision is a reported
- * failure rather than an implicit lookup. Syntax is checked with the engine's own
- * rule so the engine is never reached with a value it would have to reject.
- */
-export function resolveRevision(flag: string | undefined, setting: string | undefined): Result<string> {
-	const candidate = flag ?? setting;
-	if (candidate === undefined || candidate.trim() === "") {
-		return fail(
-			"invalid-revision",
-			"no source revision available. Supply --source-revision <40-hex> or set " +
-				`$${REVISION_ENV_VAR}. This tool never runs Git: the revision must come from ` +
-				"the release owner, so Herald 📯 (Release Manager) remains the only Git executor.",
-		);
-	}
-	if (!REVISION_PATTERN.test(candidate)) {
-		return fail("invalid-revision", `source revision "${candidate}" is not a 40-character lowercase hex string.`);
-	}
-	return succeed(candidate);
 }

@@ -13,12 +13,7 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, test } from "vitest";
 
-import {
-	REVISION,
-	createRepresentativeFixture,
-	invokeWithRevision,
-	type RepresentativeFixture,
-} from "#support/aicore-cli.e2e-harness.ts";
+import { createRepresentativeFixture, invoke, type RepresentativeFixture } from "#support/aicore-cli.e2e-harness.ts";
 
 const BINDINGS = ".aicore/core.yaml";
 const REPORT = ".aicore/sync-report.md";
@@ -42,8 +37,6 @@ function argumentsFor(command: "init" | "apply" | "check", created: Representati
 		created.destination,
 		"--bindings",
 		join(created.destination, BINDINGS),
-		"--source-revision",
-		REVISION,
 	];
 }
 
@@ -52,7 +45,7 @@ describe("exclusive ownership distribution", () => {
 		fixture = await createRepresentativeFixture();
 		const created = fixture;
 
-		const applied = await invokeWithRevision(argumentsFor("init", created), created);
+		const applied = await invoke(argumentsFor("init", created), created);
 		expect(applied.status, applied.stderr).toBe(0);
 		expect(applied.stdout).toMatch(/applied/);
 
@@ -66,10 +59,11 @@ describe("exclusive ownership distribution", () => {
 		expect(contract.startsWith("# Agent contract")).toBe(true);
 
 		const bindings = await readFile(join(created.destination, BINDINGS), "utf8");
-		expect(bindings).toContain(`core_revision: "${REVISION}"`);
+		expect(bindings).toContain("schema: 1");
+		expect(bindings).not.toContain("core_revision");
 		expect(bindings).not.toContain("pending:");
 
-		const checked = await invokeWithRevision(argumentsFor("check", created), created);
+		const checked = await invoke(argumentsFor("check", created), created);
 		expect(checked.status, checked.stderr).toBe(0);
 		expect(checked.stdout.trim()).toBe("current");
 	});
@@ -81,7 +75,7 @@ describe("exclusive ownership distribution", () => {
 		await mkdir(dirname(planted), { recursive: true });
 		await writeFile(planted, "project-owned content\n", "utf8");
 
-		const applied = await invokeWithRevision(argumentsFor("init", created), created);
+		const applied = await invoke(argumentsFor("init", created), created);
 		expect(applied.status).toBe(1);
 		expect(applied.stderr).toContain("ownership collision");
 		expect(applied.stderr).toContain(RULES);
@@ -103,7 +97,7 @@ describe("exclusive ownership distribution", () => {
 		fixture = await createRepresentativeFixture();
 		const created = fixture;
 
-		const applied = await invokeWithRevision(argumentsFor("init", created), created);
+		const applied = await invoke(argumentsFor("init", created), created);
 		expect(applied.status, applied.stderr).toBe(0);
 		expect((await stat(join(created.destination, RULES))).isFile()).toBe(true);
 
@@ -117,7 +111,7 @@ describe("exclusive ownership distribution", () => {
 		delete clearance.cleared[RULES];
 		await writeFile(clearancePath, `${JSON.stringify(clearance, null, 2)}\n`, "utf8");
 
-		const declined = await invokeWithRevision(argumentsFor("apply", created), created);
+		const declined = await invoke(argumentsFor("apply", created), created);
 		// No interactive terminal in the harness: the run declines without asking.
 		expect(declined.status).toBe(1);
 		expect(declined.stderr).toContain("deletion declined");

@@ -1,6 +1,6 @@
 # Core synchronization
 
-Synchronization distributes a destination's exclusively Core-owned resources from a pinned source revision: it creates what is missing, updates what it already manages, retires what left the distribution, and refuses to touch a path a project already owns. The OpenCode configuration is the one documented shared-ownership exception.
+Synchronization distributes a destination's exclusively Core-owned resources from a source checkout: it creates what is missing, updates what it already manages, retires what left the distribution, and refuses to touch a path a project already owns. The OpenCode configuration is the one documented shared-ownership exception.
 
 **Status:** achieved
 
@@ -11,10 +11,10 @@ Synchronization distributes a destination's exclusively Core-owned resources fro
 - [x] R3 — An explicitly supplied destination or editor overrides the persisted selection and is recorded.
 - [x] R4 — Only an editor profile this build implements is accepted; an unknown one is refused with a clear message rather than substituted.
 - [x] R5 — A destination's editor is fixed by its enrollment: a later run requesting another editor is refused and writes nothing.
-- [x] R6 — Source identity is supplied by configuration and never obtained by synchronization executing Git; an absent or malformed identity stops the run.
+- [x] R6 — Synchronization never executes Git: it distributes the files of the source checkout it is given and obtains no source identity of its own.
 - [x] R7 — The destination's synchronization state location and the source checkout location are resolved without per-run arguments.
 - [x] R8 — Distribution clearance is enforced: only resources cleared for distribution are delivered.
-- [x] R9 — A run that cannot confirm a destination's state reports it as not current; verification reports current only when every desired path is present, the inventory matches the desired set, and the pinned revision is the requested one.
+- [x] R9 — A run that cannot confirm a destination's state reports it as not current; verification reports current only when every desired path is present and the inventory matches the desired set. It does not compare content and does not claim the destination holds the newest bytes.
 - [x] R10 — Synchronization never modifies its source and keeps operator-local configuration separate from distributed content and destination-owned records.
 - [x] R11 — An unsafe write target is refused before the first write: a symbolic link, a non-regular file, a path resolving outside the destination root or inside the source tree, and two targets that alias one file.
 - [x] R12 — A refusal writes nothing, and an applied run reports its outcome and every retired path; an outcome that leaves the destination not current exits non-zero.

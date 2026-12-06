@@ -50,7 +50,7 @@ export function readDocumentText(text: string): unknown {
 
 /** Render a bindings document. */
 export function writeBindingsDocument(record: BindingsRecord): string {
-	const lines: string[] = [`schema: ${String(record.schema)}`, `core_revision: ${scalar(record.core_revision)}`];
+	const lines: string[] = [`schema: ${String(record.schema)}`];
 	if (record.editor !== undefined) {
 		lines.push(`editor: ${scalar(record.editor)}`);
 	}

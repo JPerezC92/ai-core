@@ -23,8 +23,6 @@ import type {
 	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
-const REVISION = "0123456789abcdef0123456789abcdef01234567";
-
 type Harness = {
 	readonly plan?: unknown;
 	readonly guardRefusal?: boolean;
@@ -44,7 +42,6 @@ function build(harness: Harness = {}) {
 	}
 
 	const document: BindingsDocument = {
-		coreRevision: null,
 		editor: "opencode",
 		exclude: [],
 		bindings: [],
@@ -119,7 +116,6 @@ function build(harness: Harness = {}) {
 				bindingsPath: "/dest/.aicore/core.yaml",
 				sourceRoot: "/src",
 				destinationRoot: "/dest",
-				sourceRevision: REVISION,
 				editor: "opencode",
 			}),
 		written,
@@ -197,7 +193,6 @@ describe("the synchronization coordinator", () => {
 		expect(outcome.ok).toBe(true);
 		expect(run.written).toEqual(["/dest/a.md"]);
 		expect(run.saved).toHaveLength(1);
-		expect(run.saved[0]?.coreRevision).toBe(REVISION);
 		expect(run.saved[0]?.bindings.map((entry) => entry.destinations)).toEqual([["a.md"]]);
 	});
 });

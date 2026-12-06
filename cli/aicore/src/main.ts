@@ -9,12 +9,7 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-	ADVANCED_COMMANDS,
-	LOCAL_CONFIG_OVERRIDE_ENV_VAR,
-	REVISION_ENV_VAR,
-	SUPPORTED_EDITORS,
-} from "#domain/constants.ts";
+import { ADVANCED_COMMANDS, LOCAL_CONFIG_OVERRIDE_ENV_VAR, SUPPORTED_EDITORS } from "#domain/constants.ts";
 import { parseInvocation } from "#domain/rules/invocation.ts";
 import type { OperatorSettings } from "#domain/settings.ts";
 import type {
@@ -64,10 +59,10 @@ export function checkoutRoot(): string {
 export const USAGE = `aicore — synchronization CLI
 
 Usage:
-  pnpm aicore sync [--target <path>] [--editor <editor>] [--source-revision <40-hex>]
-  pnpm aicore check --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
-  pnpm aicore apply --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
-  pnpm aicore init  --source <dir> --destination <dir> --bindings <file> --source-revision <40-hex>
+  pnpm aicore sync [--target <path>] [--editor <editor>]
+  pnpm aicore check --source <dir> --destination <dir> --bindings <file>
+  pnpm aicore apply --source <dir> --destination <dir> --bindings <file>
+  pnpm aicore init  --source <dir> --destination <dir> --bindings <file>
 
 Options for sync:
   --target <path>          destination project; remembered for later runs.
@@ -77,7 +72,6 @@ Options for sync:
                            Each editor receives the shared content and its own agent
                            directory; only an editor with a merge target receives the
                            project configuration.
-  --source-revision <hex>  source revision to pin, or set $${REVISION_ENV_VAR}
   -h, --help               show this message
 
 A destination's editor is fixed by its enrollment; changing it is a
@@ -86,11 +80,10 @@ destination-owned migration, not something a synchronization performs.
 Advanced commands (${ADVANCED_COMMANDS.join(", ")}) pass their arguments straight
 to the existing synchronization engine and keep its exit status unchanged.
 
-The tool never runs Git. The source revision must be supplied by the operator or
-by the release owner, so Herald 📯 (Release Manager) remains the only Git executor.
+The tool never runs Git. It distributes the files of the checkout it is given and
+records no source revision.
 
 Environment:
-  ${REVISION_ENV_VAR}       source revision to pin when --source-revision is absent
   ${LOCAL_CONFIG_OVERRIDE_ENV_VAR}   override the operator-local selection file path
 
 Exit status: 0 current, applied, or a proposal with nothing for the destination
@@ -115,7 +108,6 @@ type SynchronizationDependencies = {
 
 function operatorSettings(environment: Readonly<Record<string, string | undefined>>): OperatorSettings {
 	return {
-		sourceRevision: environment[REVISION_ENV_VAR],
 		localConfigPath: environment[LOCAL_CONFIG_OVERRIDE_ENV_VAR],
 	};
 }
@@ -213,14 +205,12 @@ export async function main(
 
 		const result = await new SynchronizeDestination({
 			checkoutRoot: root,
-			settings,
 			...operations,
 			files: syncFiles,
 			selections: new LocalJsonSelectionStore(root, settings.localConfigPath),
 		}).execute({
 			target: invocation.target,
 			editor: invocation.editor,
-			revision: invocation.revision,
 		});
 
 		if (!result.ok) {

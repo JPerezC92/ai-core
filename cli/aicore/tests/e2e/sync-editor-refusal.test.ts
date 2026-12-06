@@ -9,7 +9,7 @@ import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { createFixture, invokeWithRevision, type Fixture } from "#support/aicore-cli.e2e-harness.ts";
+import { createFixture, invoke, type Fixture } from "#support/aicore-cli.e2e-harness.ts";
 
 let fixture: Fixture | undefined;
 
@@ -23,10 +23,7 @@ describe("editor refusal", () => {
 		const created = await createFixture({ editor: "opencode" });
 		fixture = created;
 
-		const result = await invokeWithRevision(
-			["sync", "--target", created.destination, "--editor", "cursor"],
-			created,
-		);
+		const result = await invoke(["sync", "--target", created.destination, "--editor", "cursor"], created);
 
 		expect(result.status).toBe(2);
 		expect(result.stderr).toMatch(/enrolled for editor 'opencode'/);

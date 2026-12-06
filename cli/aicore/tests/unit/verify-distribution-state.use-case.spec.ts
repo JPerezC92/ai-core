@@ -16,8 +16,6 @@ import type { BindingsStore, ClearanceStore, FilesystemLayout } from "#domain/sy
 const SOURCE_ROOT = "/src";
 const DESTINATION_ROOT = "/dest";
 const BINDINGS_PATH = "/dest/.aicore/core.yaml";
-const REVISION = "0123456789abcdef0123456789abcdef01234567";
-const OTHER_REVISION = "fedcba9876543210fedcba9876543210fedcba98";
 
 type Harness = {
 	readonly desired?: readonly string[];
@@ -41,7 +39,6 @@ function verify(harness: Harness) {
 	}
 
 	const document: BindingsDocument = {
-		coreRevision: harness.revision ?? REVISION,
 		editor: "opencode",
 		exclude: [...(harness.exclude ?? [])],
 		bindings: (harness.managed ?? desired).map((path) => ({
@@ -65,7 +62,6 @@ function verify(harness: Harness) {
 		sourceRoot: SOURCE_ROOT,
 		destinationRoot: DESTINATION_ROOT,
 		bindingsPath: BINDINGS_PATH,
-		sourceRevision: REVISION,
 		editor: "opencode",
 	});
 }
@@ -89,13 +85,6 @@ describe("verifying a destination", () => {
 
 		expect(outcome.ok).toBe(false);
 		expect(outcome.ok ? "" : outcome.failure.message).toContain("managed path no longer distributed: retired.md");
-	});
-
-	test("a pinned revision other than the requested one is drift", async () => {
-		const outcome = await verify({ revision: OTHER_REVISION });
-
-		expect(outcome.ok).toBe(false);
-		expect(outcome.ok ? "" : outcome.failure.message).toContain("revision drift");
 	});
 
 	test("an excluded source is neither required nor reported as a retired managed path", async () => {

@@ -19,7 +19,6 @@ import {
 	makeOperations,
 	makeSavedSelection,
 	makeSelections,
-	makeSettings,
 	makeSynchronizationRequest,
 	type OperationDoubles,
 } from "#support/aicore-cli.factory.ts";
@@ -27,7 +26,6 @@ import {
 function operation(options: { operations: OperationDoubles; selections?: MockProxy<SelectionStore> }) {
 	return new SynchronizeDestination({
 		checkoutRoot: CHECKOUT_ROOT,
-		settings: makeSettings(),
 		...options.operations,
 		files: makeFilesystem({
 			directories: [DESTINATION_PATH],
@@ -48,7 +46,6 @@ describe("update decision", () => {
 		const result = await operation({ operations }).execute({
 			target: undefined,
 			editor: undefined,
-			revision: undefined,
 		});
 
 		expect(result.ok).toBeTruthy();
@@ -65,7 +62,6 @@ describe("update decision", () => {
 		await operation({ operations }).execute({
 			target: undefined,
 			editor: undefined,
-			revision: undefined,
 		});
 
 		expect(operations.synchronize.execute.mock.invocationCallOrder[0]).toBeLessThan(
@@ -80,7 +76,6 @@ describe("update decision", () => {
 		await operation({ operations, selections }).execute({
 			target: undefined,
 			editor: undefined,
-			revision: undefined,
 		});
 
 		expect(selections.write).not.toHaveBeenCalled();

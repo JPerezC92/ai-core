@@ -69,25 +69,6 @@ describe("argument-validity policy", () => {
 		vi.clearAllMocks();
 	});
 
-	test("a malformed source revision is refused before any operation runs", async () => {
-		const operations = makeOperations();
-
-		const outcome = await operation(operations).execute({
-			command: "check",
-			request: makeSynchronizationRequest({ sourceRevision: "not-a-revision" }),
-			requestedEditor: "opencode",
-		});
-
-		expect(outcome).toStrictEqual({
-			ok: false,
-			failure: {
-				code: "invalid",
-				message: "argument --source-revision: must be a 40-character lowercase hex string",
-			},
-		});
-		expectNoDispatch(operations);
-	});
-
 	test("an editor the profiles do not implement is refused by name, with the supported set", async () => {
 		const operations = makeOperations();
 

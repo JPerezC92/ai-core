@@ -24,9 +24,6 @@ export const CLEARANCE_SCHEMA = 1;
 /** The bindings document's schema version. */
 export const SCHEMA_VERSION = 1;
 
-/** A pinned source revision: 40 lowercase hexadecimal characters. */
-export const REVISION_PATTERN = /^[0-9a-f]{40}$/u;
-
 /** The source-side clearance registry's filename inside the source root. */
 export const CLEARANCE_FILENAME = "distribution-clearance.json";
 
