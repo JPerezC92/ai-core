@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 5.1.3
+  version: 5.1.4
   dependencies: yaml@2.9.1
 ---
 

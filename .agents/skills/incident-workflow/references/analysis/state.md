@@ -1,7 +1,7 @@
 ---
 Phase: "identify"
 SLA-due: "<evidenced deadline, unavailable, or not_applicable>"
-Updated: "YYYY-MM-DDTHH:MM"
+Updated: "YYYY-MM-DDTHH:MM[:SS]"
 Hypotheses-outstanding: "3/3"
 Query-budget: "0/6"
 identification_verdict: "pending"
