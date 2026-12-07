@@ -28,6 +28,12 @@ export const SCHEMA_VERSION = 1;
 export const CLEARANCE_FILENAME = "distribution-clearance.json";
 
 /**
+ * The number of collision paths above which the full list goes to the
+ * destination report instead of the terminal.
+ */
+export const COLLISION_LIST_THRESHOLD = 20;
+
+/**
  * The cleared sources a destination may never opt out of.
  *
  * They are the baseline an enrollment exists to deliver: the root runtime file

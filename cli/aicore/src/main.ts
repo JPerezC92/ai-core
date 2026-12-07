@@ -49,6 +49,7 @@ import { LocalSourceFiles } from "#infrastructure/synchronization/local-source-f
 import { LocalSyncReport } from "#infrastructure/synchronization/local-sync-report.ts";
 import { LocalWriteTargetGuard } from "#infrastructure/synchronization/write-target-guard.ts";
 import { ConsoleRetirementConfirmer } from "#delivery/retirement-confirmation.ts";
+import { ConsoleAdoptionConfirmer } from "#delivery/adoption-confirmation.ts";
 
 /** The AICore checkout root: three levels above this module's directory. */
 export function checkoutRoot(): string {
@@ -151,6 +152,9 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		guard: dependencies.guard,
 		plan,
 		confirm,
+		adoption: new ConsoleAdoptionConfirmer(process.stdin.isTTY === true, (line) => {
+			process.stderr.write(`${line}\n`);
+		}),
 		report: new LocalSyncReport(),
 	});
 

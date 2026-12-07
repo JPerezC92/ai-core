@@ -1,15 +1,16 @@
 /**
  * Unit: the synchronization coordinator.
  *
- * Two boundaries the coordinator owns: a plan that reports collisions writes the
- * report and nothing else, and an unsafe write target is refused before the
- * first write. Both stop the run without touching the destination or the
- * inventory.
+ * Two boundaries the coordinator owns: a plan that reports collisions asks for
+ * adoption and writes nothing when declined, and an unsafe write target is
+ * refused before the first write. A confirmed adoption replaces the colliding
+ * files and records them.
  */
 
 import { describe, expect, test } from "vitest";
 
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
+import type { AdoptionConfirmer, AdoptionRequest } from "#application/synchronization/confirm-adoption.ts";
 import type { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
 import type { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
@@ -26,6 +27,8 @@ import type {
 type Harness = {
 	readonly plan?: unknown;
 	readonly guardRefusal?: boolean;
+	/** Whether the adoption question is answered yes. */
+	readonly adoptionAccepted?: boolean;
 	/** Whether the report destination refuses the write. */
 	readonly reportRefusal?: string;
 };
@@ -35,6 +38,7 @@ function build(harness: Harness = {}) {
 	const written: string[] = [];
 	const saved: BindingsDocument[] = [];
 	const reports: string[] = [];
+	const adoptionCalls: AdoptionRequest[] = [];
 
 	const parsed = parseClearanceDocument({ schema: 1, cleared: { "a.md": { mode: "raw" } } });
 	if (!parsed.ok) {
@@ -77,16 +81,24 @@ function build(harness: Harness = {}) {
 		exists: async () => false,
 	} as unknown as FilesystemLayout;
 
+	const planned = {
+		kind: "planned" as const,
+		writes: [{ kind: "bytes" as const, path: "/dest/a.md", content: new Uint8Array() }],
+		deletions: [],
+		managed: ["a.md"],
+	};
+
 	const plan = (harness.plan ?? {
-		execute: async () => ({
-			kind: "planned",
-			writes: [{ kind: "bytes", path: "/dest/a.md", content: new Uint8Array() }],
-			deletions: [],
-			managed: ["a.md"],
-		}),
+		execute: async () => planned,
 	}) as PlanDistribution;
 
 	const confirm = { execute: async () => ({ kind: "proceed" }) } as unknown as ConfirmRetirements;
+	const adoption = {
+		confirm: async (request: AdoptionRequest) => {
+			adoptionCalls.push(request);
+			return harness.adoptionAccepted === true;
+		},
+	} as AdoptionConfirmer;
 	const report = {
 		write: async (_root: string, text: string) => {
 			reports.push(text);
@@ -107,6 +119,7 @@ function build(harness: Harness = {}) {
 		guard,
 		plan,
 		confirm,
+		adoption,
 		report,
 	});
 
@@ -121,11 +134,31 @@ function build(harness: Harness = {}) {
 		written,
 		saved,
 		reports,
+		adoptionCalls,
+		planned,
+	};
+}
+
+/** A plan that reports collisions first and plans the adopted set second. */
+function blockedThenPlanned(collisions: readonly { path: string; reason: string }[]) {
+	let calls = 0;
+	return {
+		execute: async () => {
+			calls += 1;
+			return calls === 1
+				? { kind: "blocked" as const, collisions }
+				: {
+						kind: "planned" as const,
+						writes: [{ kind: "bytes" as const, path: "/dest/a.md", content: new Uint8Array() }],
+						deletions: [],
+						managed: ["a.md"],
+					};
+		},
 	};
 }
 
 describe("the synchronization coordinator", () => {
-	test("a collision block writes only the report and names its path", async () => {
+	test("a collision asks for adoption and writes nothing when declined", async () => {
 		const run = build({
 			plan: {
 				execute: async () => ({
@@ -138,25 +171,56 @@ describe("the synchronization coordinator", () => {
 		const outcome = await run.execute();
 
 		expect(outcome.ok).toBe(false);
-		expect(outcome.ok ? "" : outcome.failure.message).toContain("ownership collision");
-		expect(outcome.ok ? "" : outcome.failure.message).toContain("/dest/.aicore/sync-report.md");
-		expect(run.reports).toHaveLength(1);
-		expect(run.reports[0]).toContain("`a.md`");
+		expect(outcome.ok ? "" : outcome.failure.message).toContain("adoption declined");
+		expect(outcome.ok ? "" : outcome.failure.message).toContain("a.md");
+		expect(run.adoptionCalls).toHaveLength(1);
+		expect(run.adoptionCalls[0]?.paths).toEqual(["a.md"]);
+		expect(run.adoptionCalls[0]?.reportPath).toBeNull();
+		expect(run.reports).toEqual([]);
 		expect(run.written).toEqual([]);
 		expect(run.saved).toEqual([]);
 	});
 
-	test("a report that cannot be written still names every collision and the failure", async () => {
+	test("a long collision list is written to the report before the question", async () => {
+		const collisions = Array.from({ length: 21 }, (_, index) => ({
+			path: `file-${String(index)}.md`,
+			reason: "the path already exists and is not owned",
+		}));
 		const run = build({
-			plan: {
-				execute: async () => ({
-					kind: "blocked",
-					collisions: [
-						{ path: "a.md", reason: "the path already exists and is not owned" },
-						{ path: "b.md", reason: "the path already exists and is not owned" },
-					],
-				}),
-			},
+			plan: { execute: async () => ({ kind: "blocked", collisions }) },
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(false);
+		expect(run.reports).toHaveLength(1);
+		expect(run.adoptionCalls[0]?.reportPath).toBe("/dest/.aicore/sync-report.md");
+		expect(outcome.ok ? "" : outcome.failure.message).toContain("Report: /dest/.aicore/sync-report.md");
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	test("a confirmed adoption replaces the colliding files and records them", async () => {
+		const run = build({
+			plan: blockedThenPlanned([{ path: "a.md", reason: "the path already exists and is not owned" }]),
+			adoptionAccepted: true,
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(true);
+		expect(run.written).toEqual(["/dest/a.md"]);
+		expect(run.saved).toHaveLength(1);
+		expect(run.saved[0]?.bindings.map((entry) => entry.destinations)).toEqual([["a.md"]]);
+	});
+
+	test("a report that cannot be written still names the collision count and the failure", async () => {
+		const collisions = Array.from({ length: 21 }, (_, index) => ({
+			path: `file-${String(index)}.md`,
+			reason: "the path already exists and is not owned",
+		}));
+		const run = build({
+			plan: { execute: async () => ({ kind: "blocked", collisions }) },
 			reportRefusal: "EACCES: permission denied, open '/dest/.aicore/sync-report.md'",
 		});
 
@@ -164,10 +228,7 @@ describe("the synchronization coordinator", () => {
 
 		expect(outcome.ok).toBe(false);
 		const message = outcome.ok ? "" : outcome.failure.message;
-		// The diagnostic the report would have carried survives the report's failure.
-		expect(message).toContain("ownership collision on 2 path(s)");
-		expect(message).toContain("a.md");
-		expect(message).toContain("b.md");
+		expect(message).toContain("adoption declined on 21 path(s)");
 		expect(message).toContain("could not be written");
 		expect(message).toContain("EACCES");
 		expect(run.written).toEqual([]);

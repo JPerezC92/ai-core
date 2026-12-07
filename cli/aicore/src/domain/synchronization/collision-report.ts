@@ -1,15 +1,14 @@
 /**
  * The collision report (pure).
  *
- * A blocked run writes exactly one destination-local document. It states the
- * outcome, every detected collision with its exact path and factual reason, and
- * confirms that no distribution operation and no inventory write happened. It is
+ * A long collision list is written to one destination-local document before the
+ * adoption question. It states every detected collision with its exact path and
+ * factual reason, what confirming would do, and what declining would do. It is
  * readable with no knowledge of where the distribution came from, and it asks
- * for no repair procedure, agent or history investigation: the reader
- * decides what to do with the named paths.
+ * for no repair procedure, agent or history investigation.
  */
 
-/** One path a run refuses to touch, and why. */
+/** One path whose current content would be replaced by adoption. */
 export type Collision = {
 	/** Destination-relative path. */
 	readonly path: string;
@@ -17,7 +16,7 @@ export type Collision = {
 	readonly reason: string;
 };
 
-/** What one blocked run reports. */
+/** What one adoption report carries. */
 export type CollisionReportInput = {
 	/** The destination root the run was asked to update. */
 	readonly destination: string;
@@ -25,16 +24,16 @@ export type CollisionReportInput = {
 	readonly collisions: readonly Collision[];
 };
 
-/** Render the blocked run's report. */
+/** Render the adoption report for a long collision list. */
 export function renderCollisionReport(input: CollisionReportInput): string {
 	const lines: string[] = [
-		"# Synchronization blocked — ownership collisions",
+		"# Synchronization — existing files at Core paths",
 		"",
 		`Destination: ${input.destination}`,
 		"",
-		"**Outcome: blocked.** The run performed no distribution operation.",
+		"**Outcome: awaiting your decision.** Nothing has been written.",
 		"",
-		"## Collisions",
+		"## Existing files",
 		"",
 	];
 
@@ -44,16 +43,16 @@ export function renderCollisionReport(input: CollisionReportInput): string {
 
 	lines.push(
 		"",
-		"## What did not happen",
+		"## If you confirm",
 		"",
-		"- No distributed file was created, updated or deleted.",
-		"- No project-owned file was modified.",
-		"- The managed-path inventory was not written.",
+		"- Each file above is replaced by the Core's version.",
+		"- The managed-path inventory records each path as Core-owned.",
 		"",
-		"## What you decide",
+		"## If you decline",
 		"",
-		"Each path above already exists in this project and is not recorded as Core-owned, so the run will not overwrite or adopt it.",
-		"Move or rename the file, or remove it deliberately, and run the update again. Resolving these paths is this project's decision; nothing else is required.",
+		"- No distributed file is created, updated or deleted.",
+		"- No project-owned file is modified.",
+		"- The managed-path inventory is not written.",
 		"",
 	);
 

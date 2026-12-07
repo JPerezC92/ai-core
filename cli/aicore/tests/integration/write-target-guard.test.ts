@@ -140,6 +140,7 @@ function makeSynchronization(
 		guard,
 		plan,
 		confirm,
+		adoption: { confirm: async () => false },
 		report: new LocalSyncReport(),
 	});
 }

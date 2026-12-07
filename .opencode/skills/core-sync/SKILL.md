@@ -35,16 +35,16 @@ One path's operation follows three facts — managed, desired, exists:
 | yes     | no      | yes    | delete    |
 | yes     | no      | no     | none      |
 | no      | yes     | no     | create    |
-| no      | yes     | yes    | collision |
+| no      | yes     | yes    | adopt     |
 | no      | no      | either | ignore    |
 
 A retired path that is already absent needs no operation; the inventory entry goes with the completed retirement.
 
-## Collision preflight
+## Collision adoption
 
 Every path the run must consider is classified before the first write. All detectable collisions are collected, not just the first.
 
-When any collision exists: nothing is created, updated, recreated or deleted; no project-owned file is modified; the inventory is not written; the run writes one report at `.aicore/sync-report.md` and its output names that path. The report lists every collision with its exact path and the factual reason, and confirms that no distribution operation began. It prescribes no repair procedure, invokes no agent and asks for no history investigation — resolving the named paths is the destination's decision.
+When collisions exist, the run lists the existing files and asks whether to adopt them. A list at or below the configured threshold is shown in the terminal; a longer list is written in full to `.aicore/sync-report.md` and the terminal names that path and the count. Confirming replaces each file with the Core version and records those paths as Core-owned; declining, or a run with no terminal, writes nothing and leaves the files and the inventory unchanged. The report prescribes no repair procedure, invokes no agent and asks for no history investigation.
 
 ## Retiring files
 
@@ -73,14 +73,14 @@ The tool never runs Git. It distributes the files of the checkout it is given.
 | Exit | Meaning                                                                                           |
 | ---- | ------------------------------------------------------------------------------------------------- |
 | 0    | the run applied, or `check` reports `current`                                                     |
-| 1    | drift, a blocked collision, a declined deletion, a missing managed file or a write-time I/O error |
+| 1    | drift, a declined adoption, a declined deletion, a missing managed file or a write-time I/O error |
 | 2    | malformed input: bindings, clearance, or an editor this build rejects                             |
 
 ## Operator boundary
 
-The operator runs the tool and reads its report. Do not hand-edit a distributed file: the next run replaces it. Do not hand-edit the destination's inventory to bypass a collision or a deletion: the collision means a project file occupies a path the distribution wants, and the destination decides what to do with it.
+The operator runs the tool and reads its report. Do not hand-edit a distributed file: the next run replaces it. Do not hand-edit the destination's inventory to bypass an adoption question or a deletion: the adoption question means a project file occupies a path the distribution wants, and the destination decides whether to replace it.
 
-A blocked run is a complete handoff: the report names every affected path.
+A declined run is a complete handoff: the output names every affected path.
 
 ## Scope
 
@@ -88,7 +88,7 @@ Ordinary files and directories only. A link in the source is never followed or d
 
 ## Troubleshooting
 
-- **Ownership collision (exit 1).** The named path exists and the inventory does not own it. Move, rename or delete that file deliberately, then run again. Nothing else was written.
+- **Adoption declined (exit 1).** Existing files occupy desired paths and the answer was no or there was no terminal. Nothing was written. Re-run and accept, or move the files yourself.
 - **Deletion declined (exit 1).** The run stopped before deleting; every file and the inventory are unchanged. Re-run and accept, or remove the paths yourself.
 - **Missing managed file (exit 1, `check`).** The distribution wants a path that is absent. Run `apply` to recreate it.
 - **Managed path no longer distributed (exit 1, `check`).** The inventory still owns a path the distribution dropped. Run `apply` to retire it.

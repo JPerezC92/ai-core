@@ -28,7 +28,7 @@ Adoption, destination-binding and synchronization procedure is documentation, no
 
 ### Destination modification boundary (HARD RULE)
 
-Running a synchronization is the _entire_ operator action for a destination: run the core-sync tool (`sync`/`apply`/`init`/`check`) and read its report. Never hand-edit a distributed file — the next run replaces it — and never edit a destination's `.aicore/core.yaml` to bypass a collision or a planned deletion. A blocked run writes only `.aicore/sync-report.md` and names its path; resolving the named paths, accepting a deletion and any migration belong to the destination, not to this checkout. Report the tool's result and stop.
+Running a synchronization is the _entire_ operator action for a destination: run the core-sync tool (`sync`/`apply`/`init`/`check`) and read its report. Never hand-edit a distributed file — the next run replaces it — and never edit a destination's `.aicore/core.yaml` to bypass an adoption question or a planned deletion. A declined adoption or deletion writes nothing; a long collision list is written to `.aicore/sync-report.md`. Resolving the named paths, accepting an adoption or a deletion and any migration belong to the destination, not to this checkout. Report the tool's result and stop.
 
 ### Environment constraints
 
