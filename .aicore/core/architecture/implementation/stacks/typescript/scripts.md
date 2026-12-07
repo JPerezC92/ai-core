@@ -1,7 +1,7 @@
 # TypeScript scripts implementation guide
 
-> **Status:** proposed
-> **Reviewed:** pending
+> **Status:** reference
+> **Reviewed:** 2026-12-06 — documentation review of heading order, obligation mapping, contract citations and cross-guide consistency; implementation conformance not assessed
 
 ## Applicability and ownership
 
@@ -56,7 +56,7 @@ Three kinds of specifier are never conflated.
 
 ### Source extensions and the alias mechanism
 
-- A specifier that names a project file carries its source extension — `.ts`, `.tsx`, `.mts`, `.cts` — on relative and aliased references alike. Parent-directory traversal (`../`) is not used. A relative specifier may stay in the importing module's directory or descend into a child directory of that directory; a private alias remains the preferred form where it makes a cross-directory or cross-layer reference clearer, and a reference that would otherwise depend on the importing file's depth goes through the package's declared mechanism. Neither form authorizes a dependency the architecture forbids: the direction permitted between layers and zones is governed by the common contract and the applicable shape, not by the syntax of the specifier, so a relative child-directory import is not by itself a boundary violation. A language- or framework-specific guide may impose a stricter import convention for the shape it covers.
+- A specifier that names a project file carries its source extension — `.ts`, `.tsx`, `.mts`, `.cts` — on relative and aliased references alike. No specifier contains a `..` path segment. A relative specifier may stay in the importing module's directory or descend into a child directory of that directory; a private alias remains the preferred form where it makes a cross-directory or cross-layer reference clearer, and a reference that would otherwise depend on the importing file's depth goes through the package's declared mechanism. Neither form authorizes a dependency the architecture forbids: the direction permitted between layers and zones is governed by the common contract and the applicable shape, not by the syntax of the specifier, so a relative child-directory import is not by itself a boundary violation.
 - One alias mechanism per package, declared in the package's own `package.json` `imports` map under `#` keys, is the recommended concrete mechanism: the compiler resolves that map from the manifest, and a runtime or bundler resolves it only where that runtime or bundler actually supports the resolution. Where a runtime or bundler requires additional resolver configuration, that configuration is supplied explicitly and validated; a passing type check is not evidence that the runtime resolves the alias.
 - Two map shapes are usable and are not mixed inside one package: an extensionless key where the extension arrives in the specifier (`"#domain/*": "./src/domain/*"` resolving `#domain/constants.ts`), or a key carrying the `.ts` trailer where the extension arrives in the target (`"#domain/*.ts": "./src/domain/*.ts"`).
 - A directly executed package points its map at source files. A compiled package points it at build output using the trailer form (`"#domain/*.ts": "./dist/domain/*.js"`), because a compiled target must not receive the source extension; with `rootDir` and `outDir` corresponding to the source and output layout, the compiler maps that compiled target back to the source file, so type checking does not require a build first.

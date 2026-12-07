@@ -18,7 +18,7 @@ Provide one review rubric for a change candidate, applied in one of two modes. *
 
 1. Apply `## Rubric` to the actual candidate.
 2. Obtain the candidate and any Git-derived evidence through Herald 📯 (Release Manager). A read-only Git fact is not a separate context and creates no reviewer.
-3. Fix every evidenced defect that is in scope, local and reversible under `.aicore/core/knowledge/agent-rules.md` `## Finding disposition`; report the ones it cannot fix.
+3. Fix every evidenced defect that is in scope, local and reversible under `agent-rules` `## Finding disposition (HARD RULE)`; report the ones it cannot fix.
 4. Rerun the checks the correction invalidated.
 5. Report the result as self-review, and continue the authorized task.
 
@@ -97,7 +97,7 @@ Mode A reports under the task's existing evidence procedure and may use the same
 
 ## How findings are disposed
 
-Both modes feed one rule, `.aicore/core/knowledge/agent-rules.md` `## Finding disposition`: fix-first when in scope and safe, otherwise a reported decision. In Mode A the author applies it directly and continues. In Mode B the findings return to Cipher 🔓 (Lead Orchestrator), which applies it; the reviewer does not fix source, does not re-review its own remediation, and does not become a gate.
+Both modes feed one rule, `agent-rules` `## Finding disposition (HARD RULE)`: fix-first when in scope and safe, otherwise a reported decision. In Mode A the author applies it directly and continues. In Mode B the findings return to Cipher 🔓 (Lead Orchestrator), which applies it; the reviewer does not fix source, does not re-review its own remediation, and does not become a gate.
 
 ## Hard limits
 

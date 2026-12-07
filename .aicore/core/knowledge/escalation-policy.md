@@ -2,7 +2,7 @@
 
 ## Purpose and authority
 
-This contract owns routing conditions, evidence references, required ticket selections, and action prerequisites. It does not own diagnosis or grant execution authority. Apply [shared rules](agent-rules.md) → Register-first identification, Evidence discipline, and User-Authority-Only rule; follow `incident-workflow` for identification and synthesis.
+This contract owns routing conditions, evidence references, required ticket selections, and action prerequisites. It does not own diagnosis or grant execution authority. Apply `agent-rules` → Register-first identification, Evidence discipline, and User-Authority-Only rule; follow `incident-workflow` for identification and synthesis.
 
 Incident identification remains symptom → incident problem → verdict under those rules. A routing row references that result; it never issues an independent verdict, upgrades a match, or bypasses register-first identification. Generic conditions, such as missing requester information, need no invented problem ID. A receiving team's routing responsibility is not evidence that it caused a defect or owns its remediation.
 
