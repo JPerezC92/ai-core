@@ -28,15 +28,15 @@ The engine is content-agnostic. It copies bytes, creates what is missing, retire
 
 One path's operation follows three facts — managed, desired, exists:
 
-| Managed | Desired | Exists | Operation |
-| ------- | ------- | ------ | --------- |
-| yes     | yes     | yes    | update    |
-| yes     | yes     | no     | create    |
-| yes     | no      | yes    | delete    |
-| yes     | no      | no     | none      |
-| no      | yes     | no     | create    |
-| no      | yes     | yes    | adopt     |
-| no      | no      | either | ignore    |
+| Managed | Desired | Exists | Operation                         |
+| ------- | ------- | ------ | --------------------------------- |
+| yes     | yes     | yes    | update                            |
+| yes     | yes     | no     | create                            |
+| yes     | no      | yes    | delete                            |
+| yes     | no      | no     | none                              |
+| no      | yes     | no     | create                            |
+| no      | yes     | yes    | collision (adopt on confirmation) |
+| no      | no      | either | ignore                            |
 
 A retired path that is already absent needs no operation; the inventory entry goes with the completed retirement.
 

@@ -1,6 +1,6 @@
 # Core synchronization
 
-Synchronization distributes a destination's exclusively Core-owned resources from a source checkout: it creates what is missing, updates what it already manages, retires what left the distribution, and refuses to touch a path a project already owns. The OpenCode configuration is the one documented shared-ownership exception.
+Synchronization distributes a destination's exclusively Core-owned resources from a source checkout: it creates what is missing, updates what it already manages, retires what left the distribution, and never adopts or overwrites a path a project already owns without explicit confirmation. The OpenCode configuration is the one documented shared-ownership exception.
 
 **Status:** achieved
 
@@ -17,7 +17,7 @@ Synchronization distributes a destination's exclusively Core-owned resources fro
 - [x] R9 — A run that cannot confirm a destination's state reports it as not current; verification reports current only when every desired path is present and the inventory matches the desired set. It does not compare content and does not claim the destination holds the newest bytes.
 - [x] R10 — Synchronization never modifies its source and keeps operator-local configuration separate from distributed content and destination-owned records.
 - [x] R11 — An unsafe write target is refused before the first write: a symbolic link, a non-regular file, a path resolving outside the destination root or inside the source tree, and two targets that alias one file.
-- [x] R12 — A refusal writes nothing, and an applied run reports its outcome and every retired path; an outcome that leaves the destination not current exits non-zero.
+- [x] R12 — A refusal writes nothing except the destination-local collision report when the list is long; an applied run reports its outcome and every retired path; an outcome that leaves the destination not current exits non-zero.
 - [x] R13 — Shared skills are distributed under `.agents/skills/`, which every supported editor discovers natively, and no skill is duplicated into an editor-specific directory.
 - [x] R14 — Shared documentation lives under `.aicore/core/` in both the source and a destination.
 - [x] R15 — Each supported editor receives the same shared content, at its Core path for the shared files and at that editor's own agent directory for agents. The Core contract and rules reach OpenCode through its configured `instructions` list and a Cursor project as always-applied rules under `.cursor/rules/`, written from the same canonical files; capability differences are documented rather than implied.
@@ -30,7 +30,7 @@ Synchronization distributes a destination's exclusively Core-owned resources fro
 - [x] R22 — A distributed file lives under `.aicore/core/` unless a native editor location is required for discovery or runtime behaviour; no file is relocated for structural consistency alone.
 - [x] R23 — A destination reads, runs and updates its local copy without knowing about or depending on the upstream repository the distribution came from.
 - [x] R24 — Synchronization creates every desired path that is new, updates or recreates every managed path still in the distribution, deletes every managed path absent from it once the operator confirms the retirement, leaves a path in neither untouched, and performs no operation on a retired path that is already absent.
-- [x] R25 — Synchronization is content-agnostic: it does not detect local modifications, interpret or compare distributed content, reconstruct earlier versions, consult version-control history, or introduce historical hashes.
+- [x] R25 — Except for the documented OpenCode configuration merge, synchronization is content-agnostic: it does not detect local modifications, interpret or compare distributed content, reconstruct earlier versions, consult version-control history, or introduce historical hashes.
 - [x] R26 — A managed, exclusively Core-owned path is replaced by the desired distribution whatever its current content or age, and a content difference between such a file and its desired distribution is not a synchronization conflict.
 - [x] R27 — A desired path that already exists and is not registered as Core-owned is an ownership collision; it is never adopted without explicit confirmation.
 - [x] R28 — Every ownership collision is detected before the first distribution operation, and the preflight collects all detectable collisions rather than stopping at the first.
