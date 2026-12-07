@@ -2,9 +2,23 @@
 
 This directory is the canonical source of the shared formatting, linting and compiler standards. It holds the rules; a project holds its own configuration that consumes them. A project never edits one of these files in place.
 
-**Receiving these files is not adopting them.** They arrive as part of the shared core. They install nothing, change no project configuration, format nothing, and authorize no edit. Adoption is a separate, authorized task in the project that consumes them.
+**Receiving these files is not adopting them.** They install nothing, change no project configuration, format nothing, and authorize no edit. Adoption is a separate, authorized task in the project that consumes them.
 
 **If a file this document names is missing, report the missing resource and stop the affected adoption.** Never skip an applicable standard, substitute a local guess, or proceed as though the standard did not exist.
+
+## Before you configure a project
+
+The files in this directory are the canonical standards. They configure nothing by themselves:
+a project's own `biome.json`, `.oxlintrc.json`, `tsconfig.json` and root `.editorconfig` are not
+part of this directory and are never created from it. In particular, the root `.editorconfig`
+is the project's own file, created from the `editorconfig` template and extended with the
+project's sections.
+
+A project that only holds these files is **not configured**. Before creating or changing any
+format, lint or typecheck command, follow **Adopting in a new project** for a first setup, or
+**Adopting in an existing project** for an existing tooling configuration, and record the
+outcome as that section requires. Treat a project with no root `.editorconfig`, with local rules
+that duplicate a canonical file, or with no verification command as **not adopted**.
 
 ## What is here
 
@@ -147,11 +161,19 @@ A project includes only the commands its stack applies: one without TypeScript d
 6. Run every verification command you added in step 5 — the ones applicable to the standards you confirmed in step 1 — and confirm each exits clean before the adoption is complete. A project that added no lint or no type-check command runs neither.
 7. Record the adoption in the project's own documentation.
 
+**Definition of done.** The adoption is complete only when the project has all of: the
+dependencies for the applicable standards installed; `biome.json`, `.oxlintrc.json` and
+`tsconfig.json` extending the canonical files wherever the applicability table requires them; a
+root `.editorconfig` copied from `editorconfig` with the project's own sections appended after
+it; the verification commands for those standards added and passing; and a written record naming
+the standards applied, the tested versions actually installed, the files created and any
+authorized exception. A project without that record is not adopted.
+
 A project must not define its own formatting or linting rules before consulting this document. Equivalent rules written locally are a duplication defect, not a project decision.
 
 ## Adopting in an existing project
 
-This is a procedure for a separate, authorized task. Performing it is not part of receiving these files.
+This is a procedure for a separate, authorized task. Performing it is not part of receiving these files. The definition of done in the previous section applies here as well.
 
 1. **Inspect** the project's existing formatter, linter, compiler and EditorConfig configuration, and every command that runs them.
 2. **Classify** each declared setting as _canonical_ (the canonical file already states it), _project-owned_ (the lists below), or _incompatible_ (it would weaken a canonical rule).
@@ -186,7 +208,7 @@ An exception is a setting that **weakens** a canonical rule: a different quote s
 
 Receiving updated canonical files is not authorization to modify project-owned configuration, install a dependency, or change existing code.
 
-- A new canonical file version arrives with the shared core.
+- A new canonical file version replaces the previous one.
 - Re-read this document when the tested versions change; a dependency update is a separate, authorized action.
 - A canonical change that alters formatting or linting results is reported as a potential behavior change before the project runs the formatter or the linter over its tree.
 - After an update, re-verify effective consumption (below). A canonical change and a local exception may conflict; the exception is revisited by its owner, never discarded silently.

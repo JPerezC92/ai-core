@@ -22,7 +22,7 @@ This catalog is the fixed, durable index of error-signature classes shared by in
 - A class's **Required signals** never depend on the outcome of executing a reusable identification pack, so that pack stays discoverable before it has been executed.
 - Only this catalog and the project's local catalog match a symptom class. Ticket archives, patterns registers, KBA/RCA catalogs, and knowledge search are evidence/backfill sources — they never match a class and never issue an identification verdict.
 - Every problem row MUST reference at least one class defined here or in the project's local catalog.
-- Routing is canonical — no workaround before the canonical diagnostic runs (version-first and stop-and-ask per `.aicore/core/knowledge/agent-rules.md`).
+- Routing is canonical — no workaround before the canonical diagnostic runs (version-first and stop-and-ask per `agent-rules`).
 
 ## Register
 

@@ -29,7 +29,7 @@
 
 ## Report discipline (HARD RULE)
 
-Apply `AGENTS.md` → `## Shared conduct — all agents`. That conduct is shared by every role.
+Apply `agent-contract` → `## Shared conduct — all agents`. That conduct is shared by every role.
 
 A report delivered to a user or to a delegate is written in the format its assignment prescribes and leads with the result:
 
@@ -118,7 +118,7 @@ Name a business artifact for the predicate or use case it expresses, not for the
 A delivery is **ready** when every applicable guarantee is established — by its required check having passed, or by an alternative procedure that establishes it when that check could not execute, under `.aicore/core/knowledge/agent-workflow.md` → `### Verification contingency` — and no `BLOCK` finding is open. It is **not ready** when any required check failed, any applicable guarantee remains unestablished, any required test-plan item is unchecked, or any `BLOCK` finding is open. Availability never decides readiness, and an instrument that did not execute is never reported as passed. An independent review is not a required check; a delivery without one can be ready, and the absence of a verdict never blocks.
 
 - **Findings require disposition.** For every finding a review returns, record its ID, severity, status and evidence. Status vocabulary: `🔴 OPEN` · `✅ FIXED (round <N>)` · `⏸ DEFERRED → <destination>` · `✖ REJECTED (not a defect)`.
-- Apply `## Finding disposition`; deferral requires explicit user authority and a named durable destination, never "ignore".
+- Apply `## Finding disposition (HARD RULE)`; deferral requires explicit user authority and a named durable destination, never "ignore".
 - **Account uniquely.** `Counts: fixed <F> · open <O> · deferred <D> · rejected <R> (of <M>)`, counting each ID once in its current status. A proposed deferral counts as open.
 - **A review round is reported when it happens.** A user-requested review's result is reported once, in the combined summary below; no per-round ceremony is owed when no review ran.
 

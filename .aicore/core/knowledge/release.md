@@ -23,7 +23,7 @@ The PR body carries the delivery evidence: `## Summary`, a `## Test plan` of `- 
 
 ### Finding actions
 
-After a review round, or when a user report or failed check produces findings, apply `.aicore/core/knowledge/agent-rules.md` `## Finding disposition` and `## Delivery readiness and findings`. Fix-first decides each finding; a deferral needs explicit user authority and a named durable destination; refutation preserves the evidence that settles it. No tracker or additional approval step is introduced.
+After a review round, or when a user report or failed check produces findings, apply `agent-rules` `## Finding disposition (HARD RULE)` and `## Delivery readiness and findings`. Fix-first decides each finding; a deferral needs explicit user authority and a named durable destination; refutation preserves the evidence that settles it. No tracker or additional approval step is introduced.
 
 ### Post-merge reporting
 
@@ -36,4 +36,4 @@ After merge, verify and report the outcome; do not automatically edit tracked fi
 - PR body format: `.agents/skills/git-pr/SKILL.md` and `.agents/skills/git-pr/references/_pr-evidence-format.md`; the presentation standard is `git-pr`'s reference
 - Cleanup proof: the native merge-proof procedure in `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup` — the PR's recorded merge commit reachable from the verified base, together with the verified PR identity and the pinned local and remote branch tips. It is evidence only, never authorization, and no separate validator runs.
 - A pull-request merge is never an agent operation. Merging is the user's alone under every instruction.
-- Finding presentation: `.aicore/core/knowledge/agent-rules.md` `## Delivery readiness and findings`
+- Finding presentation: `agent-rules` `## Delivery readiness and findings`

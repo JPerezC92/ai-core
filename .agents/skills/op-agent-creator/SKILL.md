@@ -12,7 +12,7 @@ metadata:
 
 ### Knowledge hooks
 
-This project's pre-flight knowledge hooks are `.aicore/core/knowledge/agent-rules.md` and `.aicore/core/knowledge/agent-workflow.md`; skip the workflow entry only when it is not present yet, and declare no other hook here. A destination that holds its own skill-migration reference or skills inventory binds it in its own instructions; this project declares none, and a declared-but-absent hook degrades gracefully.
+This project's pre-flight knowledge hooks are `agent-rules` and `.aicore/core/knowledge/agent-workflow.md`; skip the workflow entry only when it is not present yet, and declare no other hook here. A destination that holds its own skill-migration reference or skills inventory binds it in its own instructions; this project declares none, and a declared-but-absent hook degrades gracefully.
 
 ### Claude Code migration
 
@@ -104,7 +104,7 @@ Create a new OpenCode-native agent under `.opencode/agents/{name}.md`. The agent
      - **A.** Auto-update the description with a recommended addition
      - **B.** Let the user edit manually
      - **C.** Abort agent creation
-6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `.aicore/core/knowledge/agent-rules.md` `## Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the section set defined in this skill) is authoritative; reference it for full text:
+6. **Step 6 — Pre-validation (agent-contract subset).** Generated specs must cite `agent-rules` `## Clean architecture (language-agnostic) (HARD RULE)` and must not tell a language section to suspend it. Before writing, run these checks against the fully built agent definition. The agent runtime-spec contract (the section set defined in this skill) is authoritative; reference it for full text:
 
    ```
    - [ ] File is `.opencode/agents/<name>.md` — a single markdown file, not a folder

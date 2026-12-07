@@ -38,6 +38,12 @@ A run enumerates each root and adds every file it holds, except dependency insta
 
 A row that declares `editors` names every supported editor exactly once, with either one safe destination path or `{"omitted": true}`.
 
+## References inside distributed content
+
+A distributed document that refers to another distributed document names the target's logical document name and its exact section title — never a filesystem path — whenever the target's destination differs by editor. For example: `agent-rules` → `## Finding disposition (HARD RULE)`.
+
+The document name disambiguates a title that another document also uses, and the title is quoted exactly, including any suffix such as `(HARD RULE)`. A path is valid only in the editor that receives the file at that path, so a projected file is never referenced by path.
+
 ## Delivery format
 
 A delivered destination may declare `"format"`:
