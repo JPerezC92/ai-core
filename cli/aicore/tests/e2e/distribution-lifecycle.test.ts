@@ -3,9 +3,9 @@
  *
  * Three user-facing results, each through the assembled entry point: an empty
  * destination receives the whole desired set and verifies as current; a path
- * that already exists outside the inventory blocks the run and is reported
- * without touching anything; and a managed path that leaves the distribution is
- * not deleted when the operator declines.
+ * that already exists outside the inventory asks for adoption and writes
+ * nothing when no terminal can answer; and a managed path that leaves the
+ * distribution is not deleted when the operator declines.
  */
 
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -16,7 +16,6 @@ import { afterEach, describe, expect, test } from "vitest";
 import { createRepresentativeFixture, invoke, type RepresentativeFixture } from "#support/aicore-cli.e2e-harness.ts";
 
 const BINDINGS = ".aicore/core.yaml";
-const REPORT = ".aicore/sync-report.md";
 const CONTRACT = ".aicore/core/knowledge/agent-contract.md";
 const RULES = ".aicore/core/knowledge/agent-rules.md";
 
@@ -68,7 +67,7 @@ describe("exclusive ownership distribution", () => {
 		expect(checked.stdout.trim()).toBe("current");
 	});
 
-	test("a desired path that already exists outside the inventory blocks the run and is reported", async () => {
+	test("a desired path that already exists asks for adoption and writes nothing without a terminal", async () => {
 		fixture = await createRepresentativeFixture();
 		const created = fixture;
 		const planted = join(created.destination, RULES);
@@ -77,14 +76,11 @@ describe("exclusive ownership distribution", () => {
 
 		const applied = await invoke(argumentsFor("init", created), created);
 		expect(applied.status).toBe(1);
-		expect(applied.stderr).toContain("ownership collision");
+		// The short list stays in the terminal; the non-interactive run declines.
+		expect(applied.stderr).toContain("The following existing files are not recorded as Core-owned:");
 		expect(applied.stderr).toContain(RULES);
-
-		// The contract names the report's path, and the report names the collision.
-		expect(applied.stderr).toContain("sync-report.md");
-		const report = await readFile(join(created.destination, REPORT), "utf8");
-		expect(report).toContain(`\`${RULES}\``);
-		expect(report).toContain("No distributed file was created, updated or deleted.");
+		expect(applied.stderr).toContain("No interactive terminal: nothing was written.");
+		expect(applied.stderr).toContain("adoption declined");
 
 		// Nothing else was written: the planted file is untouched and no other
 		// desired path arrived.

@@ -33,10 +33,11 @@ import {
 	planOpenCodeSecretWrites,
 	prepareOpenCodeSecrets,
 } from "./synchronization/open-code-secrets.ts";
-import type { BindingMode } from "#domain/synchronization/constants.ts";
+import { COLLISION_LIST_THRESHOLD, type BindingMode } from "#domain/synchronization/constants.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
-import { PlanDistribution } from "./synchronization/plan-distribution.ts";
+import { type DistributionPlan, PlanDistribution } from "./synchronization/plan-distribution.ts";
 import { ConfirmRetirements } from "./synchronization/confirm-retirements.ts";
+import type { AdoptionConfirmer } from "./synchronization/confirm-adoption.ts";
 
 /** What one synchronization run is asked to do. */
 export type SynchronizeDistributionRequest = {
@@ -56,6 +57,7 @@ export type SynchronizeDistributionDependencies = {
 	readonly guard: WriteTargetGuard;
 	readonly plan: PlanDistribution;
 	readonly confirm: ConfirmRetirements;
+	readonly adoption: AdoptionConfirmer;
 	readonly report: SyncReportWriter;
 };
 
@@ -67,7 +69,17 @@ export class SynchronizeDistribution {
 	}
 
 	async execute(request: SynchronizeDistributionRequest): Promise<OperationOutcome> {
-		const { bindings, clearance: store, destinations, layout, guard, plan, confirm, report } = this.#dependencies;
+		const {
+			bindings,
+			clearance: store,
+			destinations,
+			layout,
+			guard,
+			plan,
+			confirm,
+			adoption,
+			report,
+		} = this.#dependencies;
 
 		const loaded = await bindings.load(request.bindingsPath);
 		if (loaded === null && (await layout.exists(request.bindingsPath))) {
@@ -139,36 +151,62 @@ export class SynchronizeDistribution {
 		}
 
 		const managed = document.bindings.flatMap((entry) => entry.destinations);
-		const planned = await plan.execute({
+		const firstPlan = await plan.execute({
 			sourceRoot: request.sourceRoot,
 			destinationRoot: request.destinationRoot,
 			managed,
 			desired,
 		});
 
-		if (planned.kind === "failed") {
-			return failed(planned.failure);
+		if (firstPlan.kind === "failed") {
+			return failed(firstPlan.failure);
 		}
 
-		if (planned.kind === "blocked") {
-			const collisions = planned.collisions;
-			const written = await report.write(
-				request.destinationRoot,
-				renderCollisionReport({ destination: request.destinationRoot, collisions }),
-			);
-			// The report is a convenience; its failure must not cost the operator the
-			// only diagnostic the run produces, so the collisions are named here either
-			// way and the report's own failure is stated beside them.
-			const reportOutcome = written.ok
-				? `Report: ${written.path}`
-				: `The report could not be written: ${written.reason}`;
-			return failed(
-				drift(
-					`ownership collision on ${String(collisions.length)} path(s): ${collisions
-						.map((collision) => collision.path)
-						.join(", ")}. Nothing was written. ${reportOutcome}`,
-				),
-			);
+		let planned: Extract<DistributionPlan, { kind: "planned" }>;
+		if (firstPlan.kind === "blocked") {
+			const collisions = firstPlan.collisions;
+			const paths = collisions.map((collision) => collision.path);
+			let reportPath: string | null = null;
+			let reportFailure: string | null = null;
+			if (paths.length > COLLISION_LIST_THRESHOLD) {
+				const written = await report.write(
+					request.destinationRoot,
+					renderCollisionReport({ destination: request.destinationRoot, collisions }),
+				);
+				if (written.ok) {
+					reportPath = written.path;
+				} else {
+					reportFailure = written.reason;
+				}
+			}
+
+			const accepted = await adoption.confirm({ paths, reportPath });
+			if (!accepted) {
+				const detail =
+					reportPath !== null
+						? ` Report: ${reportPath}`
+						: reportFailure !== null
+							? ` The report could not be written: ${reportFailure}`
+							: "";
+				return failed(
+					drift(
+						`adoption declined on ${String(paths.length)} path(s): ${paths.join(", ")}. Nothing was written.${detail}`,
+					),
+				);
+			}
+
+			const adopted = await plan.execute({
+				sourceRoot: request.sourceRoot,
+				destinationRoot: request.destinationRoot,
+				managed: [...managed, ...paths],
+				desired,
+			});
+			if (adopted.kind !== "planned") {
+				return failed(drift(`adoption could not be planned: ${paths.join(", ")}. Nothing was written.`));
+			}
+			planned = adopted;
+		} else {
+			planned = firstPlan;
 		}
 
 		// The secret setup is planned from the payload this run leaves behind, and
