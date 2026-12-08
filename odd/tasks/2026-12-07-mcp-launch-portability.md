@@ -1,8 +1,10 @@
 # MCP launch portability
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-07
+> **Closed:** 2026-12-07
 > **Objective:** Every MCP server this project registers starts from one configured command form on Linux and on Windows, and the rule that produces that form is documented where a registration is written.
 > **Branch:** fix/mcp-portable-launch
 > **Delivery:** Two work-unit commits on one branch — (1) the portable launch form in the tracked OpenCode configuration, the two documentation owners that state the rule, this record and the durable feature file, (2) the standing retirement deletions. Rollback is a single revert of commit 1, which restores the previous per-server commands and removes the rule.
@@ -16,11 +18,14 @@
 
 ## Tasks
 
-- T1 | S1, S2 | inline (one coherent configuration slice; the launch form and its two platform guarantees ship together) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T2 | S3 | inline (documentation owners of the rule; no separate implementation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T1 | S1, S2 | inline (one coherent configuration slice; the launch form and its two platform guarantees ship together) — Cipher 🔓 (Lead Orchestrator) | done | commit: fa04c635a077f826d6f65b2bdc20935100c0116f
+- T2 | S3 | inline (documentation owners of the rule; no separate implementation) — Cipher 🔓 (Lead Orchestrator) | done | commit: fa04c635a077f826d6f65b2bdc20935100c0116f
 
 ## Log
 
 - L1 — Authorized work. The user reported that this project's MCP registrations carry Windows-era launch commands and now fail on Linux, supplied `/home/jperez/Projects/projects-personal-tismart/tismart-support` as a project that solved it, asked for verification that solution is correct, and required that the missing guidance be documented and made distributable because the omission is this project's own.
 - L2 — Verified the supplied solution: `mcp-servers/scripts/launch-npx.mjs` in that checkout spawns `npx` directly and routes it through `ComSpec` only when `process.platform === "win32"`, and its three registrations call it with the same package pins this project uses. It is correct in effect but unnecessary here: this checkout's editor (opencode v2.4.5) spawns every local process through `cross-spawn` (`packages/util/src/cross-spawn-spawner.ts` at tag `v2.4.5`), and `cross-spawn` resolves a PATH `npx` to its `.cmd` shim and re-launches it as `cmd.exe /d /s /c "<escaped command line>"` on `win32` only (`cross-spawn@7.0.6 lib/parse.js`). The editor therefore already performs exactly what the launcher re-implements, so a pointer-free plain command form is sufficient and adds no distributed file or relative-path coupling. Adopting the launcher would also hard-code a destination-relative script path into every enrolled project.
 - L3 — Retirement check at task start: `node .agents/skills/odd-workflow/scripts/retirement_check.ts odd/tasks` reports 16 candidates of 27 records. A durable-surface search for every candidate name over `.aicore`, `.agents`, `docs`, `odd/features`, `README.md` and `AGENTS.md` returned no reference, so none is retained for an evidenced dependency.
+- L4 — Implementation delivered in `fa04c63` (five paths: `.opencode/opencode.jsonc`, both documentation owners, this record and the durable feature file). Linux evidence at that content: the previous form reproduces the reported defect — spawning `cmd /c npx …` exits 1 with `spawn error: ENOENT | spawn cmd ENOENT`; the current form starts both enabled `npx` registrations and completes one `initialize` exchange (`chrome_devtools 1.12.0`, `memories 0.7.9`) through `node output/mcp-launch-probe.mjs <server>`; the JSONC parse reports 7 servers and 0 shell-prefixed `command` arrays. Windows rests on the inspected spawner and shim-resolution source in L2, not on execution. Project gates: `pnpm format:check` passed (425 files, no fixes); `pnpm typecheck` passed for all six workspace packages and `pnpm lint` could not run to completion, both failing only on the non-workspace `mcp-servers/system-one` whose `node_modules` is absent (`tsc: command not found`; `Cannot find type definition file for 'node'`) — a pre-existing provisioning gap unrelated to this diff, whose guarantee the diff establishes by containing no TypeScript or JavaScript outside the gitignored probe.
+- L5 — Standing retirement executed in `d1e8646`: the 16 candidates deleted after the eligibility report and a recoverability re-check in which every index blob matched the blob at its carrying commit reachable from `origin/main`. Nothing else was staged.
+- L6 — Close: 2026-12-07. Outcome against the Specs at `fa04c63`: S1 — both enabled `npx` registrations start on this Linux host and complete an `initialize` exchange, and the parse finds no shell-prefixed command among the 7 servers. S2 — the editor resolves the `npx` `.cmd` shim itself, so no prefix is needed; real Windows execution is unavailable here and is not claimed. S3 — `docs/tooling.md` → `## Launch and privacy boundaries` and `README.md` state the form, its reason and the failure a prefix produces, and the tracked configuration follows them. Durable feature `odd/features/mcp-server-launch.md`: R2 and R3 ticked on verified evidence, R1 left unticked because Windows execution could not be verified, so the derived status is `partial`. Checks: format:check passed; lint and typecheck unavailable for `mcp-servers/system-one` on a missing install, recorded above rather than passed. No independent review was requested, so none ran and no verdict is claimed. Disposition: completed, carrying the stated Windows limitation.
