@@ -32,6 +32,8 @@ The reported version must be `0.51.0`.
 
 Use this checkout's tracked OpenCode configuration, without embedding machine-specific executable paths. Launch OpenCode from the checkout root. The repository root carries no Python project.
 
+**One launch form for every platform.** A local MCP registration names the program to execute and its arguments, and nothing in front of them: `["npx", "-y", "<package>@<version>", …]`, `["uvx", …]`, `["node", "<script>", …]`. Never prefix a platform shell — no `cmd /c`, `sh -c` or `powershell -Command`. The editor resolves a platform shim itself: on Windows an `npx` on `PATH` is a `.cmd` shim that a plain spawn cannot execute, and OpenCode launches every local process through `cross-spawn`, which resolves that shim and re-launches it as `cmd.exe /d /s /c "<escaped command line>"`; on Linux the same registration spawns the executable directly. A `cmd /c` prefix therefore starts on Windows only and fails on Linux with `cmd` not found, which is the defect this rule prevents. A launcher script is not the remedy either: it re-implements the shim resolution the editor already performs and puts one more distributed file at a destination-relative path in every enrolled project. Check a registration by starting it and completing an MCP `initialize` exchange, never by reading only the entry.
+
 Keep the existing privacy controls unchanged: the `memories` server sets `MEMORIES_SKIP_POSTINSTALL=1` and the `npx` servers set `npm_config_ignore_scripts=true`; Semgrep uses `SEMGREP_SEND_METRICS=off` and `OTEL_SDK_DISABLED=true`. Locking dependencies is not a vulnerability-cleanliness claim.
 
 ## Lint and format
