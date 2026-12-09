@@ -7,8 +7,10 @@ name: MCP launch verification
 
 on:
   pull_request:
+  # Every branch push, not only the base: the Windows evidence has to exist
+  # before the governing record can be closed, and a pull request may not be
+  # created before that closure is committed.
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

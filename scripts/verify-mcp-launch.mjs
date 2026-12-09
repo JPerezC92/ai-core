@@ -5,9 +5,14 @@
  *   1. rejects a command that prefixes a platform shell, because the editor
  *      resolves a platform shim itself and a shell prefix breaks the other
  *      platform;
- *   2. spawns the configured command and completes one MCP `initialize`
+ *   2. launches the configured command and completes one MCP `initialize`
  *      exchange, reporting a registration whose executable is absent as
  *      skipped rather than verified.
+ *
+ * Launching goes through `cross-spawn`, which is the resolution the editor
+ * performs: on Windows a plain `spawn` cannot execute the `npx.cmd` shim, so
+ * launching with a stricter mechanism than the editor's would fail for a
+ * reason that has nothing to do with the configuration under test.
  *
  * Exit 0 only when no registration carries a shell prefix and every enabled
  * registration whose executable is `npx` completed the exchange. Any other
@@ -16,9 +21,10 @@
  *
  * Usage: node scripts/verify-mcp-launch.mjs [--config <path>]
  */
-import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+
+import crossSpawn from "cross-spawn";
 
 const DEFAULT_CONFIG_PATH = ".opencode/opencode.jsonc";
 const REQUIRED_EXECUTABLE = "npx";
@@ -110,10 +116,9 @@ function handshake(server) {
 			child.kill("SIGTERM");
 			resolve(result);
 		};
-		const child = spawn(command, args, {
+		const child = crossSpawn(command, args, {
 			stdio: ["pipe", "pipe", "pipe"],
 			env: { ...process.env, ...server.environment },
-			shell: false,
 		});
 
 		timer = setTimeout(
