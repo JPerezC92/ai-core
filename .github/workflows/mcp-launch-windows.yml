@@ -1,0 +1,36 @@
+name: MCP launch verification
+
+# The launch form of a local MCP registration is platform-dependent: on Windows
+# an `npx` on PATH is a `.cmd` shim that a plain spawn cannot execute, and the
+# editor resolves it itself. That guarantee cannot be established on Linux, so
+# it is verified here on a real Windows host.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-launch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-launch:
+    name: Windows launch verification
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify every npm-published MCP registration starts
+        run: node scripts/verify-mcp-launch.mjs
