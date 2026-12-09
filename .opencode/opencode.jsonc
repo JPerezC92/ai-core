@@ -331,17 +331,15 @@
           "SYSTEM_ONE_TIMEOUT_MS": "15000"
         }
       },
+      // Every npm-published server registers the plain executable and its
+      // arguments. The editor resolves a platform shim itself: on Windows an
+      // `npx` on PATH is a `.cmd` shim that a plain spawn cannot execute, and
+      // OpenCode launches local processes through `cross-spawn`, which routes
+      // that shim through the command processor. A `cmd /c` prefix is
+      // Windows-only and fails on Linux, where `cmd` does not exist.
       "chrome-devtools": {
         "type": "local",
-        "command": [
-          "cmd",
-          "/c",
-          "npx",
-          "-y",
-          "chrome-devtools-mcp@1.12.0",
-          "--no-usage-statistics",
-          "--no-performance-crux"
-        ],
+        "command": ["npx", "-y", "chrome-devtools-mcp@1.12.0", "--no-usage-statistics", "--no-performance-crux"],
         "environment": {
           "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
         }
