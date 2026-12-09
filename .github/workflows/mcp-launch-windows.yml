@@ -34,5 +34,14 @@ jobs:
         with:
           node-version: "24"
 
+      # The probe launches through cross-spawn, so it needs that dependency
+      # resolved from the frozen lockfile. Corepack ships with Node, which keeps
+      # the toolchain to the two actions above instead of adding a third.
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install dependencies from the frozen lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Verify every npm-published MCP registration starts
         run: node scripts/verify-mcp-launch.mjs
