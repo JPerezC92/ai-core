@@ -153,7 +153,7 @@ function handshake(server) {
 		});
 		child.stderr.setEncoding("utf8");
 		child.stderr.on("data", (chunk) => {
-			stderrTail = (stderrTail + chunk).slice(-400);
+			stderrTail = (stderrTail + chunk).slice(-4000);
 		});
 		child.on("error", (error) => {
 			if (error.code === "ENOENT") {
@@ -163,10 +163,13 @@ function handshake(server) {
 			finish({ kind: "failed", detail: error.message });
 		});
 		child.on("exit", (code, signal) => {
-			const tail = stderrTail.trim().split("\n").pop() ?? "";
+			const excerpt = stderrTail
+				.trim()
+				.replace(/\s*\r?\n\s*/gu, " | ")
+				.slice(-700);
 			finish({
 				kind: "failed",
-				detail: `exited before initialize (code=${code} signal=${signal})${tail ? `: ${tail}` : ""}`,
+				detail: `exited before initialize (code=${code} signal=${signal})${excerpt ? `: ${excerpt}` : ""}`,
 			});
 		});
 
