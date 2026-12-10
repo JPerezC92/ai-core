@@ -348,7 +348,6 @@
         "type": "local",
         "command": ["npx", "-y", "@memories.sh/cli@0.7.9", "serve"],
         "environment": {
-          "npm_config_ignore_scripts": "true",
           "MEMORIES_SKIP_POSTINSTALL": "1"
         }
       },
