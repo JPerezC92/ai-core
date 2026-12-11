@@ -20,14 +20,16 @@ runtimeOnFail: download
 
 # One version per third-party package that more than one workspace package
 # uses. A workspace package references it as `catalog:` instead of restating
-# the number. The distributed skill packages are deliberately absent: they are
-# copied out as self-contained artifacts and a `catalog:` specifier would only
-# resolve inside this workspace. Their versions are kept honest by
-# `scripts/check-dependency-drift.mjs`, which fails verification on divergence.
+# the number, and that includes the distributed skill packages under
+# `.agents/skills/`. Those are copied out as directories, so a receiving
+# project must declare this catalog at its own root and list the skills as
+# workspace members before an installation resolves; that obligation is stated
+# where adoption is described. `scripts/check-dependency-drift.mjs` fails
+# verification when any package restates a catalogued version.
 #
 # `catalogMode` is intentionally unset. It governs `pnpm add`, not installation,
 # and its `strict` and `prefer` modes can write `catalog:` into a distributed
-# skill manifest, which is exactly the dependency this repository must not have.
+# skill manifest without the receiving project owning that decision.
 catalog:
   "@types/node": 24.19.2
   typescript: 6.0.3
