@@ -199,6 +199,9 @@ importers:
       oxlint-tsgolint:
         specifier: 7.0.2009
         version: 7.0.2009
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   .agents/skills/git-pr:
     dependencies:

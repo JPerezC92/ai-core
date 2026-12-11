@@ -32,6 +32,7 @@
     "@biomejs/biome": "2.6.10",
     "cross-spawn": "7.1.2",
     "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009"
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "catalog:"
   }
 }
