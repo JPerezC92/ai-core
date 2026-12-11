@@ -27,12 +27,13 @@ runtimeOnFail: download
 # where adoption is described. `scripts/check-dependency-drift.mjs` fails
 # verification when any package restates a catalogued version.
 #
-# `catalogMode` is intentionally unset. It governs `pnpm add`, not installation,
-# and its `strict` and `prefer` modes can write `catalog:` into a distributed
-# skill manifest without the receiving project owning that decision.
+# `catalogMode` is intentionally unset: it changes how `pnpm add` behaves, not
+# what an installation resolves, and its `strict` mode would reject a legitimate
+# root-only tool while adding no guarantee that the drift check does not
+# already establish.
 catalog:
   "@types/node": 24.19.2
   typescript: 6.0.3
-  vite: 8.3.8
-  vitest: 5.1.0
+  vite: 8.4.2
+  vitest: 5.1.2
   zod: 4.6.7

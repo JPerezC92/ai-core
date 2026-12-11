@@ -29,9 +29,9 @@
     "verify:full": "pnpm verify && pnpm -r test && pnpm test:cli:e2e"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "cross-spawn": "7.1.2",
-    "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007"
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009"
   }
 }

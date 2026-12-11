@@ -21,6 +21,6 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vitest-mock-extended": "6.0.0"
+    "vitest-mock-extended": "6.0.1"
   }
 }
