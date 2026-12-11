@@ -61,7 +61,7 @@ This project's canonical checks, which are the forms the permission model treats
 - `pnpm --dir cli/aicore test:e2e` — the CLI's end-to-end level.
 - `pnpm --dir mcp-servers/system-one exec vitest run` — the System 1 MCP suite.
 - `pnpm --dir .agents/skills/<skill> exec vitest run` and `pnpm --dir .agents/skills/<skill> typecheck` — a skill package's own suite and typecheck, where the skill is listed in `pnpm-workspace.yaml`.
-- `pnpm lint` (Oxlint), `pnpm format:check` (Biome, report only) and `pnpm typecheck` (every workspace project plus the non-workspace root) — the read-only whole-tree gates. `pnpm verify` composes exactly these three, and `pnpm verify:full` adds every suite.
+- `pnpm lint` (Oxlint), `pnpm format:check` (Biome, report only), `pnpm typecheck` (every workspace package) and `pnpm check:versions` (dependency-version drift against the root catalog) — the read-only whole-tree gates. `pnpm verify` composes exactly these four, and `pnpm verify:full` adds every suite.
 - `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` and `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features` — the ODD validators.
 - `pnpm aicore apply|check|init` — the Core Sync lifecycle.
 

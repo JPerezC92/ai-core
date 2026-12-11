@@ -1,8 +1,36 @@
 packages:
   - "cli/*"
+  - "mcp-servers/*"
   - ".agents/skills/odd-workflow"
   - ".agents/skills/git-pr-workflow"
   - ".agents/skills/incident-workflow"
   - ".agents/skills/op-skill-creator"
   - ".agents/skills/git-pr"
   - ".agents/skills/op-model"
+
+# The runtime this repository supports is declared once, in the root
+# package.json: `engines.node` states the floor and `devEngines.runtime` the
+# version that is actually used. `engineStrict` turns a runtime outside the
+# floor into an install failure instead of a warning, and `runtimeOnFail:
+# download` overrides the root declaration's `onFail: error` so a developer on
+# another Node.js line still gets the declared runtime rather than a broken
+# install. No version is repeated here.
+engineStrict: true
+runtimeOnFail: download
+
+# One version per third-party package that more than one workspace package
+# uses. A workspace package references it as `catalog:` instead of restating
+# the number. The distributed skill packages are deliberately absent: they are
+# copied out as self-contained artifacts and a `catalog:` specifier would only
+# resolve inside this workspace. Their versions are kept honest by
+# `scripts/check-dependency-drift.mjs`, which fails verification on divergence.
+#
+# `catalogMode` is intentionally unset. It governs `pnpm add`, not installation,
+# and its `strict` and `prefer` modes can write `catalog:` into a distributed
+# skill manifest, which is exactly the dependency this repository must not have.
+catalog:
+  "@types/node": 24.19.2
+  typescript: 6.0.3
+  vite: 8.3.8
+  vitest: 5.1.0
+  zod: 4.6.7

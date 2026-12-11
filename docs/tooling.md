@@ -10,7 +10,7 @@ This guide provides checkout-local setup instructions for **this AICore source**
 
 **system-one** is this checkout's TypeScript MCP at `mcp-servers/system-one/src/mcp/stdio.ts`. It stays in the source configuration so AICore sessions load it, and merge omits it from destinations. It is launched exactly as registered — `node mcp-servers/system-one/src/mcp/stdio.ts`, run from the checkout root — and it serves one tool, `evaluate_odd_evidence`, over stdio.
 
-**Provisioning.** `mcp-servers/system-one` sits outside `pnpm-workspace.yaml` and owns its install root, `mcp-servers/system-one/package.json`, plus its own lockfile beside it: `pnpm --dir mcp-servers/system-one install --frozen-lockfile --ignore-scripts`. It needs Node.js `>= 24` because `stdio.ts` runs as TypeScript through Node's type stripping rather than a build step.
+**Provisioning.** `mcp-servers/system-one` is a workspace package, so the single root `pnpm install` installs it: there is no separate install root and no second lockfile. It runs `stdio.ts` as TypeScript through Node's type stripping rather than a build step, so it needs the runtime this repository declares once in the root `package.json`.
 
 **Configuration.** The server reads `SYSTEM_ONE_ENDPOINT` (default `http://127.0.0.1:1234`), `SYSTEM_ONE_MODEL` (default `d1-2b@q8_0`), `SYSTEM_ONE_TIMEOUT_MS` (default `15000`), `SYSTEM_ONE_PROFILE` (default the package's `profiles/odd-evidence-v4.json`), `SYSTEM_ONE_TRACE_PATH` and `SYSTEM_ONE_IMAGE_DIR`. The tracked configuration sets the first three; a blank or unusable value falls back to the documented default instead of preventing the server from starting. It expects a local LM Studio-compatible endpoint at that address.
 
@@ -40,9 +40,9 @@ Keep the existing privacy controls unchanged: the `memories` server sets `MEMORI
 
 ## Lint and format
 
-One formatter and one linter cover the whole checkout, installed once at the workspace root. `mcp-servers/system-one` stays outside `pnpm-workspace.yaml` with its own lockfile, but it is reached by both tools because both read files by path and resolve each file's own `tsconfig.json`.
+One formatter and one linter cover the whole checkout, installed once at the workspace root. Every package, `mcp-servers/system-one` included, is a workspace member, so the single install reaches all of them and both tools read every file by path and resolve each file's own `tsconfig.json`.
 
-**Two installs are still required.** The root `pnpm install` never installs dependencies for the non-workspace root, so type-aware linting and `typecheck` over it depend on its own `node_modules` existing. Provision both before relying on `verify`.
+**One install covers every package.** The root `pnpm install` installs every workspace member, `mcp-servers/system-one` included, so type-aware linting and `typecheck` need no second provisioning step.
 
 | Concern                | Tool              | Pinned version |
 | ---------------------- | ----------------- | -------------- |
@@ -57,7 +57,7 @@ pnpm format          # rewrite the tree with Biome
 pnpm format:check    # read-only: report files that are not formatted
 pnpm lint            # oxlint, type-aware, all three source trees
 pnpm lint:fix        # oxlint with mechanical fixes
-pnpm typecheck       # tsc in the seven workspace packages plus the non-workspace mcp-servers/system-one
+pnpm typecheck       # tsc in every workspace package
 pnpm verify          # format:check + lint + typecheck; never writes
 pnpm verify:full     # verify, then every package's test suite and the CLI end-to-end suite
 ```
@@ -66,7 +66,7 @@ pnpm verify:full     # verify, then every package's test suite and the CLI end-t
 
 **Markdown is formatted, with two safeguards.** `markdown.parser.frontmatter` is explicitly `true`; when it is left at its `false` default Biome does not recognize YAML frontmatter and reflows the block as prose, which flattens nested keys and destroys the document's metadata. `markdown.formatter.formatEmbeds` is explicitly `false`, so fenced code and frontmatter are preserved byte-for-byte instead of being re-indented by their own language formatter.
 
-**Scope is declared, not subtracted.** `files.includes` is `["**"]` and carries no negation, so every tracked file is in the formatter's scope and no file is excused by path. `output/` and `.secrets/` are gitignored and stay out of the tree through `vcs.useIgnoreFile`. pnpm's lockfiles need no exclusion: Biome does not process a file named `pnpm-lock.yaml` at any depth (verified over both tracked lockfiles, the root one and `mcp-servers/system-one/pnpm-lock.yaml`), and `pnpm-workspace.yaml`, which Biome does process, is already format-stable.
+**Scope is declared, not subtracted.** `files.includes` is `["**"]` and carries no negation, so every tracked file is in the formatter's scope and no file is excused by path. `output/` and `.secrets/` are gitignored and stay out of the tree through `vcs.useIgnoreFile`. pnpm's lockfiles need no exclusion: Biome does not process a file named `pnpm-lock.yaml` at any depth (verified over the one tracked lockfile), and `pnpm-workspace.yaml`, which Biome does process, is already format-stable.
 
 **ODD change records are outside the Markdown formatter's scope.** One `overrides` entry sets `markdown.formatter.enabled: false` for `odd/tasks/**/*.md`, because a change record's job includes quoting the user's request verbatim and Biome 2.6.8 damages that content. Measured on copies of the affected records with this repository's own `.editorconfig` and `biome.json`: on a record whose verbatim quotation contains a quote-marker-only line directly after a heading inside a blockquote nested in a list item, each `--write` pass adds two more spaces of indentation to that line, so three passes produce three different files and `format` still exits 1; on two other records a single pass converges only by deleting 21 and 26 blank lines from inside the quotation. No configuration option reaches either defect — the Markdown formatter exposes `enabled`, `formatEmbeds`, `indentStyle`, `indentWidth`, `lineEnding`, `lineWidth`, `proseWrap` and `trailingNewline`, none of which governs blockquote idempotency or blank-line retention inside a quotation. Scope is therefore the only lever, and it is applied to the class of document that quotes requests rather than to individual files.
 

@@ -27,8 +27,8 @@ type ProfileFilePaths = {
 
 // Paths are derived from this module's location, so the suite reads the package's own
 // profile document rather than a developer's machine state. The missing case names a
-// document the package never ships, and the malformed case reads the package's own YAML
-// lockfile, which is readable text that cannot parse as JSON.
+// document the package never ships, and the malformed case reads the package's own entry
+// module, which is readable text that cannot parse as JSON.
 function createProfileFilePaths(): ProfileFilePaths {
 	const profilesDirectory = fileURLToPath(new URL("../../profiles/", import.meta.url));
 	const profileId = "odd-evidence-v4";
@@ -36,7 +36,7 @@ function createProfileFilePaths(): ProfileFilePaths {
 		profilePath: join(profilesDirectory, `${profileId}.json`),
 		missingProfilePath: join(profilesDirectory, `${profileId}.missing.json`),
 		nonProfileJsonPath: fileURLToPath(new URL("../../package.json", import.meta.url)),
-		malformedJsonPath: fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
+		malformedJsonPath: fileURLToPath(new URL("../../src/mcp/stdio.ts", import.meta.url)),
 		expectedProfileId: profileId,
 		expectedProfileVersion: 4,
 	};
