@@ -67,6 +67,24 @@ function readDeclarations(projectPath) {
 	return declarations;
 }
 
+/** True when the project path is the workspace root. */
+function isRootProject(projectPath) {
+	return resolve(projectPath) === resolve(process.cwd());
+}
+
+/** Read a manifest's declared Node.js support range. */
+function readNodeFloor(projectPath) {
+	const manifest = JSON.parse(readFileSync(resolve(projectPath, "package.json"), "utf8"));
+	const declared = manifest.engines?.node;
+	return typeof declared === "string" ? declared : undefined;
+}
+
+/** Reduce a semver range or exact pin to its first major.minor, or undefined. */
+function majorMinor(value) {
+	const match = /(\d+)\.(\d+)\.\d+/u.exec(value ?? "");
+	return match === null ? undefined : `${match[1]}.${match[2]}`;
+}
+
 function main() {
 	const root = process.cwd();
 	const catalog = readCatalog();
@@ -114,6 +132,35 @@ function main() {
 			expected: "a catalog entry",
 			rule: "a dependency declared by more than one workspace package must be declared in the catalog",
 		});
+	}
+
+	// The type definitions must describe the runtime the repository claims to
+	// support. Newer types let `tsc` accept an API that does not exist at the
+	// declared floor, and the failure then happens at run time instead of at
+	// compile time, on the machine of whoever is on the oldest supported Node.
+	const rootProject = readProjects().find((project) => isRootProject(project.path));
+	const nodeFloor = readNodeFloor(rootProject?.path ?? root);
+	const floorMajorMinor = majorMinor(nodeFloor);
+	const typesMajorMinor = majorMinor(catalog["@types/node"]);
+	if (floorMajorMinor === undefined || typesMajorMinor === undefined) {
+		violations.push({
+			package: "package.json",
+			dependency: "@types/node",
+			declared: catalog["@types/node"] ?? "absent",
+			expected: `a version line matching engines.node (${nodeFloor ?? "not declared"})`,
+			rule: "the type definitions could not be compared with the declared runtime floor",
+		});
+	} else {
+		checked += 1;
+		if (typesMajorMinor !== floorMajorMinor) {
+			violations.push({
+				package: "package.json",
+				dependency: "@types/node",
+				declared: catalog["@types/node"],
+				expected: `the ${floorMajorMinor} line of engines.node`,
+				rule: "the type definitions must describe the oldest supported runtime",
+			});
+		}
 	}
 
 	const report = {
