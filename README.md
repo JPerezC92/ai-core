@@ -134,6 +134,12 @@ When a distributed file carries content the destination still needs, copy it int
 
 A synced surface carries no destination-local version field, in the root runtime or in an agent definition. A destination records its own changes in its Git history and its feature document `## Log`. A synchronization never resets or advances a version field, because no version field exists.
 
+### Distributed skill packages resolve their versions from the workspace catalog
+
+The skill packages under `.agents/skills/` reference shared dependency versions as `catalog:` instead of restating them, and they carry no runtime floor of their own: the supported Node.js version is declared once, in the core's root manifest. A destination that installs them therefore declares the same catalog entries in a `catalog` block in its root `pnpm-workspace.yaml`, lists the skill directories in that file's `packages`, and states the runtime it supports in its own root manifest. Declaring the catalog alone is not enough: a directory that is not a workspace member cannot resolve a catalog entry, and the install fails with `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`.
+
+The core's own verification fails when a package restates a catalogued version, so a divergence between a catalog and a skill manifest is caught before publication rather than in the destination.
+
 A destination's **active runtime** carries destination-only identity: its `AGENTS.md` names the destination project and holds its own context, with no AICore identity, repository, management-tool, reuse-guide, provenance or lineage reference. The adopter's `.aicore/core.yaml` bindings record which paths the destination manages; they are not a record of a source revision.
 
 ### Root document layout
