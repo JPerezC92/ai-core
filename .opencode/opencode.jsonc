@@ -212,10 +212,6 @@
   "instructions": [".aicore/core/knowledge/agent-contract.md", ".aicore/core/knowledge/agent-rules.md"],
   "permissions": [
     { "action": "read", "resource": "*", "effect": "allow" },
-    { "action": "read", "resource": "*.env", "effect": "deny" },
-    { "action": "read", "resource": "*.env.*", "effect": "deny" },
-    { "action": "read", "resource": "*.env.example", "effect": "allow" },
-    { "action": "read", "resource": "*.env.*.example", "effect": "allow" },
     { "action": "glob", "resource": "*", "effect": "allow" },
     { "action": "grep", "resource": "*", "effect": "allow" },
     { "action": "webfetch", "resource": "*", "effect": "allow" },
@@ -314,7 +310,21 @@
     { "action": "shell", "resource": "* > /var/*", "effect": "deny" },
     { "action": "shell", "resource": "* > /opt/*", "effect": "deny" },
     { "action": "shell", "resource": "* > /dev/sd*", "effect": "deny" }
-    // NOTE: the OpenCode TUI must be RESTARTED for these changes to take effect.
+    // Configuration reloads live; no TUI restart is needed for these rows.
+  ],
+  // Hard control for secret-bearing names. Unlike a permission rule, a policy
+  // statement cannot be lifted by a later allow, an agent rule or an "Allow
+  // always" approval, and it never prompts. It governs the `read` tool only:
+  // shell, grep and MCP readers are outside it by design, so this is an
+  // accident guard and not a confidentiality boundary. Live credentials do not
+  // belong in the worktree. Patterns use `*`, which spans `/`; the `.example`
+  // statements follow the denies because the last match wins.
+  "policies": [
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.secrets/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.example", "effect": "allow" },
+    { "action": "tool.use", "resource": "read:*.env.*.example", "effect": "allow" }
   ],
   "compaction": {
     "auto": true,
