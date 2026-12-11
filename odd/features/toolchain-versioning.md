@@ -14,3 +14,4 @@ AICore keeps one authoritative declaration of the Node.js runtime it supports an
 - [x] R6 — A workspace package that restates a catalogued version fails verification with a message naming the package and the dependency.
 - [x] R7 — The MCP server package under `mcp-servers/` is installed by the single workspace installation, has no lockfile of its own, and is covered by the recursive workspace commands without a special-case invocation.
 - [x] R8 — Version upgrades are delivered as separate reviewable units per behaviour, with major-version upgrades never mixed into a patch or minor refresh.
+- [x] R9 — Continuous integration runs the repository's verification gates on the runtime declared in the root manifest, so the declared toolchain is enforced where the code is integrated and not only on a developer machine.
