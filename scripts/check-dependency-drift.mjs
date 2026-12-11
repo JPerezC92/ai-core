@@ -71,11 +71,16 @@ function main() {
 	const root = process.cwd();
 	const catalog = readCatalog();
 	const violations = [];
+	const shared = new Map();
 	let checked = 0;
 
 	for (const project of readProjects()) {
 		const relativePath = relative(root, project.path).split(sep).join("/");
 		const declarations = readDeclarations(project.path);
+
+		for (const [name, declaration] of declarations) {
+			shared.set(name, [...(shared.get(name) ?? []), { relativePath, declaration }]);
+		}
 
 		for (const name of Object.keys(catalog)) {
 			const declaration = declarations.get(name);
@@ -92,6 +97,23 @@ function main() {
 				});
 			}
 		}
+	}
+
+	// The reverse direction: a dependency two packages declare but the catalog
+	// does not hold is the duplication itself, and `pnpm install` accepts it
+	// silently. Without this pass the check would only police the entries
+	// someone remembered to catalogue.
+	for (const [name, declarations] of shared) {
+		if (declarations.length < 2) continue;
+		if (Object.hasOwn(catalog, name)) continue;
+		checked += 1;
+		violations.push({
+			package: declarations.map((entry) => entry.relativePath).join(", "),
+			dependency: name,
+			declared: declarations[0].declaration.version,
+			expected: "a catalog entry",
+			rule: "a dependency declared by more than one workspace package must be declared in the catalog",
+		});
 	}
 
 	const report = {
