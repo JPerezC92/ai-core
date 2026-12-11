@@ -1,13 +1,13 @@
 # Toolchain versioning
 
-AICore keeps one authoritative declaration of the Node.js runtime it supports and one authoritative version for each third-party dependency its workspace packages share, so a version never has to be read from, or corrected in, more than one place. Distributed skill packages resolve those same versions from the catalog and keep only their own runtime floor.
+AICore keeps one authoritative declaration of the Node.js runtime it supports and one authoritative version for each third-party dependency its workspace packages share, so a version never has to be read from, or corrected in, more than one place. Distributed skill packages resolve those same versions from the catalog, and the runtime floor is declared once, at the root.
 
 **Status:** achieved
 
 ## Requirements
 
-- [x] R1 — The Node.js runtime this repository supports is declared once, in the root manifest, and no package that lives only in this repository declares it again.
-- [x] R2 — A distributed skill package declares its own runtime floor and resolves its shared dependency versions through the workspace catalog, so a receiving project that installs it declares those catalog entries and lists the skill as a workspace member.
+- [x] R1 — The Node.js runtime this repository supports is declared once, in the root manifest, and no other package manifest declares it.
+- [x] R2 — A distributed skill package resolves its shared dependency versions through the workspace catalog, and a receiving project declares both those catalog entries and its own runtime floor, listing the skill as a workspace member.
 - [x] R3 — An installation performed under a Node.js version outside the declared support range fails, rather than continuing with a warning.
 - [x] R4 — Continuous integration installs the runtime declared in the root manifest, and no workflow repeats that version as a literal.
 - [x] R5 — A third-party dependency used by more than one workspace package, a distributed skill package included, has exactly one version declaration, held in the workspace catalog, and each package references it instead of restating it.

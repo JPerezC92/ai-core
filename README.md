@@ -136,7 +136,7 @@ A synced surface carries no destination-local version field, in the root runtime
 
 ### Distributed skill packages resolve their versions from the workspace catalog
 
-The skill packages under `.agents/skills/` reference shared dependency versions as `catalog:` instead of restating them. A destination that installs them therefore declares the same entries in a `catalog` block in its root `pnpm-workspace.yaml` **and** lists the skill directories in that file's `packages`. Declaring the catalog alone is not enough: a directory that is not a workspace member cannot resolve a catalog entry, and the install fails with `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`.
+The skill packages under `.agents/skills/` reference shared dependency versions as `catalog:` instead of restating them, and they carry no runtime floor of their own: the supported Node.js version is declared once, in the core's root manifest. A destination that installs them therefore declares the same catalog entries in a `catalog` block in its root `pnpm-workspace.yaml`, lists the skill directories in that file's `packages`, and states the runtime it supports in its own root manifest. Declaring the catalog alone is not enough: a directory that is not a workspace member cannot resolve a catalog entry, and the install fails with `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`.
 
 The core's own verification fails when a package restates a catalogued version, so a divergence between a catalog and a skill manifest is caught before publication rather than in the destination.
 
