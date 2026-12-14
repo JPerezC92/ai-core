@@ -88,6 +88,26 @@ async function filesNamingIncidentContent(root: string): Promise<string[]> {
 	return offenders;
 }
 
+/** Every delivered file with a pointer to the incident-unit document that omits its condition. */
+async function filesWithUnconditionalIncidentPointer(root: string): Promise<string[]> {
+	const entries = await readdir(root, { recursive: true, withFileTypes: true });
+	const offenders: string[] = [];
+	for (const entry of entries) {
+		if (!entry.isFile() || entry.parentPath === undefined) {
+			continue;
+		}
+		const path = join(entry.parentPath, entry.name);
+		const body = await readFile(path, "utf8");
+		for (const line of pointerLines(body)) {
+			if (!UNIT_INSTALLED.test(line)) {
+				offenders.push(`${path.slice(root.length + 1)}: ${line.trim()}`);
+				break;
+			}
+		}
+	}
+	return offenders;
+}
+
 describe("a development-only installation from this checkout", () => {
 	test("delivers no reference to the incident content it does not hold", async () => {
 		fixture = await createFixture();
@@ -112,10 +132,8 @@ describe("a development-only installation from this checkout", () => {
 		for (const document of [CONTRACT, WORKFLOW]) {
 			const pointers = pointerLines(await readFile(join(created.destination, document), "utf8"));
 			expect(pointers.length, `${document} must keep its conditional pointer`).toBeGreaterThan(0);
-			for (const pointer of pointers) {
-				expect(pointer, `${document} must state the condition beside its pointer`).toMatch(UNIT_INSTALLED);
-			}
 		}
+		expect(await filesWithUnconditionalIncidentPointer(created.destination)).toEqual([]);
 
 		const rules = await readFile(join(created.destination, RULES), "utf8");
 		expect(rules).not.toMatch(/S-\d\d/);

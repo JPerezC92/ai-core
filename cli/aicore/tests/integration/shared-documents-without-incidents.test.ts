@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
+import { excludedFromDistribution, parseClearanceDocument } from "#domain/synchronization/clearance.ts";
 import { BASELINE_UNIT } from "#domain/synchronization/constants.ts";
 
 const CHECKOUT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
@@ -52,16 +52,6 @@ const INCIDENT_DOCUMENTS = [
 	".aicore/core/knowledge/escalation-policy.md",
 	".aicore/core/knowledge/diagnostics/symptoms.md",
 ] as const;
-
-/** Whether a source path is excluded from the distribution set. */
-function excludedFromDistribution(path: string): boolean {
-	return (
-		path.split("/").includes("node_modules") ||
-		path.split("/").includes(".git") ||
-		path.split("/").includes("__pycache__") ||
-		path.endsWith(".pyc")
-	);
-}
 
 /** Every source file the registry covers for one unit, expanding directory roots. */
 async function unitSources(unit: string): Promise<string[]> {
