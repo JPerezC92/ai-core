@@ -54,6 +54,9 @@ export function writeBindingsDocument(record: BindingsRecord): string {
 	if (record.editor !== undefined) {
 		lines.push(`editor: ${scalar(record.editor)}`);
 	}
+	if (record.units !== undefined) {
+		lines.push(`units: [${record.units.map((unit) => scalar(unit)).join(", ")}]`);
+	}
 	if (record.exclude !== undefined && record.exclude.length > 0) {
 		lines.push("exclude:");
 		for (const source of record.exclude) {

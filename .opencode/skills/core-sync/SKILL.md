@@ -5,7 +5,7 @@ license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 3.0.0
+  version: 3.1.0
 ---
 
 ## What I do
@@ -21,8 +21,19 @@ The engine is content-agnostic. It copies bytes, creates what is missing, retire
 ## Ownership and inventory
 
 - The source's `distribution-clearance.json` decides what ships. Only cleared paths are delivered; dependency installation directories, the version-control directory and interpreter caches never join a set.
-- The destination's `.aicore/core.yaml` records the managed paths. It records **ownership, not existence**: a managed path that is absent is recreated only while the distribution still wants it.
+- The destination's `.aicore/core.yaml` records the managed paths and the distribution units it receives. It records **ownership, not existence**: a managed path that is absent is recreated only while the distribution still wants it.
 - A path the inventory does not own is a project file. It is never adopted automatically, and a path outside both the inventory and the distribution is never touched.
+
+## Distribution units
+
+Every cleared record declares one unit: `baseline`, `development` or `incident`. A record without a unit, or with a value outside those three, is refused as malformed input rather than distributed on a guess.
+
+- `baseline` always travels: it is the contract, the rules, the workflow owner, the debt policy and the shared tooling that an enrolled destination needs to run.
+- `development` and `incident` are the selectable units. `development` carries the development lifecycle and its skills; `incident` carries the incident skill, the diagnostic catalogs and the escalation policy.
+
+A repeatable `--unit` on `sync`, `apply` or `init` selects them, and `check` accepts it too. Naming no unit keeps the destination's recorded selection; an inventory that records none receives both, so an installation made before units existed keeps its behaviour. The desired set is the baseline plus the selected units, minus the destination's `exclude` entries. The selection is written with the installation as `units: [development]` in the inventory, and a full selection writes no `units` key. `check` names the units it verified in its success line.
+
+Narrowing an existing installation retires the paths the removed unit leaves, by the same planned deletion and confirmation as any other retirement. Choosing `incident` without `development` is permitted but is not a supported combination: the incident skill reads development rules, and the baseline rules keep their pointers to the incident skill and the escalation policy, which a development-only destination does not deliver.
 
 ## Lifecycle
 
@@ -53,15 +64,15 @@ A managed path the distribution no longer contains is a planned deletion. The ru
 ## Commands
 
 ```bash
-# One command: create, update, retire and report.
-pnpm aicore sync [--target <path>] [--editor <opencode|cursor>]
+# One command: create, update, retire and report. --unit is repeatable.
+pnpm aicore sync [--target <path>] [--editor <opencode|cursor>] [--unit <development|incident>]...
 
 # The same engine, with explicit roots.
-pnpm aicore apply --source <dir> --destination <dir> --bindings <file>
-pnpm aicore init  --source <dir> --destination <dir> --bindings <file>
+pnpm aicore apply --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
+pnpm aicore init  --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
 
-# Read-only: presence and inventory consistency.
-pnpm aicore check --source <dir> --destination <dir> --bindings <file>
+# Read-only: presence and inventory consistency for the recorded (or named) units.
+pnpm aicore check --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
 ```
 
 `apply` and `init` perform the same operation; `init` is retained for the first run on a destination that holds no inventory yet. `check` writes nothing: it reports a missing desired path or a managed path the distribution no longer contains. It does not compare content.
@@ -74,7 +85,7 @@ The tool never runs Git. It distributes the files of the checkout it is given.
 | ---- | ------------------------------------------------------------------------------------------------- |
 | 0    | the run applied, or `check` reports `current`                                                     |
 | 1    | drift, a declined adoption, a declined deletion, a missing managed file or a write-time I/O error |
-| 2    | malformed input: bindings, clearance, or an editor this build rejects                             |
+| 2    | malformed input: bindings, clearance, an editor this build rejects, or a unit it does not offer   |
 
 ## Operator boundary
 

@@ -5,6 +5,7 @@
  */
 
 import { ADVANCED_COMMANDS, SUPPORTED_EDITORS, type AdvancedCommand, type SupportedEditor } from "#domain/constants.ts";
+import { BASELINE_UNIT, type DistributionUnit, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import { fail, succeed, type Result } from "#domain/failures.ts";
 import { isSupportedEditor } from "./selection.ts";
 
@@ -13,6 +14,8 @@ export type ParsedInvocation =
 			readonly kind: "sync";
 			readonly target?: string;
 			readonly editor?: string;
+			/** The units the operator named, in the order given; empty when none. */
+			readonly units: readonly string[];
 			readonly help: boolean;
 	  }
 	| {
@@ -23,7 +26,7 @@ export type ParsedInvocation =
 	  }
 	| { readonly kind: "help" };
 
-const SYNC_FLAGS = ["--target", "--editor"] as const;
+const SYNC_FLAGS = ["--target", "--editor", "--unit"] as const;
 
 type SyncFlag = (typeof SYNC_FLAGS)[number];
 
@@ -61,6 +64,7 @@ export function parseInvocation(argv: readonly string[]): Result<ParsedInvocatio
 	}
 
 	const collected: Partial<Record<SyncFlag, string>> = {};
+	const units: string[] = [];
 	let help = false;
 
 	for (let index = 0; index < rest.length; index += 1) {
@@ -84,6 +88,11 @@ export function parseInvocation(argv: readonly string[]): Result<ParsedInvocatio
 		if (value === undefined || value.startsWith("--")) {
 			return fail("unavailable-configuration", `option "${flag}" requires a value.`);
 		}
+		if (flag === "--unit") {
+			units.push(value);
+			index += 1;
+			continue;
+		}
 		if (collected[flag] !== undefined) {
 			return fail("unavailable-configuration", `option "${flag}" was supplied more than once.`);
 		}
@@ -95,6 +104,7 @@ export function parseInvocation(argv: readonly string[]): Result<ParsedInvocatio
 		kind: "sync",
 		...(collected["--target"] === undefined ? {} : { target: collected["--target"] }),
 		...(collected["--editor"] === undefined ? {} : { editor: collected["--editor"] }),
+		units,
 		help,
 	});
 }
@@ -110,4 +120,40 @@ export function resolveEditor(requested: string): Result<SupportedEditor> {
 		return succeed(requested);
 	}
 	return fail("unsupported-editor", `unknown editor "${requested}". Supported: ${SUPPORTED_EDITORS.join(", ")}.`);
+}
+
+/**
+ * Resolve the units an operator selected.
+ *
+ * An absent selection answers `undefined`, which leaves the destination's
+ * recorded choice in force. The baseline is the one unit a selection cannot
+ * make: it always travels, so naming it is refused rather than silently
+ * accepted. A repeated unit is one choice, not an error, because the option is
+ * repeatable and nothing about it is ambiguous.
+ */
+export function resolveUnits(requested: readonly string[]): Result<readonly DistributionUnit[] | undefined> {
+	if (requested.length === 0) {
+		return succeed(undefined);
+	}
+	const units: DistributionUnit[] = [];
+	for (const value of requested) {
+		if (value === BASELINE_UNIT) {
+			return fail(
+				"unavailable-configuration",
+				`argument --unit: "${BASELINE_UNIT}" is not selectable; it always travels. ` +
+					`Selectable units: ${SELECTABLE_UNITS.join(", ")}.`,
+			);
+		}
+		const unit = SELECTABLE_UNITS.find((candidate) => candidate === value);
+		if (unit === undefined) {
+			return fail(
+				"unavailable-configuration",
+				`argument --unit: unknown unit "${value}". Selectable units: ${SELECTABLE_UNITS.join(", ")}.`,
+			);
+		}
+		if (!units.includes(unit)) {
+			units.push(unit);
+		}
+	}
+	return succeed(units);
 }

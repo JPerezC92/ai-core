@@ -164,7 +164,7 @@ describe("write-target preflight", () => {
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [payload]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [payload]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeEnrollment(bindings, clearance, layout);
 
@@ -219,7 +219,7 @@ describe("write-target preflight", () => {
 			makeBindingsDocument({ bindings: [{ source: retired, destinations: [retired], declaredMode: MODE_RAW }] }),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [retired]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [retired]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -251,7 +251,7 @@ describe("write-target preflight", () => {
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [configuration]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [configuration]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -464,7 +464,7 @@ describe("reads over a directory and the secret setup's writes", () => {
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -669,7 +669,7 @@ describe("a managed path reached through a symlinked ancestor", () => {
 			}),
 		);
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeApplyRevision(bindings, clearance, layout);
 
@@ -696,7 +696,7 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		const bindings = mock<BindingsStore>();
 		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
 		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw" } }));
+		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
 		const layout = new LocalFilesystemLayout();
 		const useCase = makeEnrollment(bindings, clearance, layout);
 

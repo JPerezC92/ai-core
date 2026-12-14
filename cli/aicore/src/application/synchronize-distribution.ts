@@ -10,7 +10,7 @@
 
 import { isExcludedSource, protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
+import { omitMcpServersOf, withinSelectedUnits } from "#domain/synchronization/clearance.ts";
 import { renderCollisionReport } from "#domain/synchronization/collision-report.ts";
 import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
 import type { EditorProfile } from "#domain/synchronization/editor-profile.ts";
@@ -33,7 +33,12 @@ import {
 	planOpenCodeSecretWrites,
 	prepareOpenCodeSecrets,
 } from "./synchronization/open-code-secrets.ts";
-import { COLLISION_LIST_THRESHOLD, type BindingMode } from "#domain/synchronization/constants.ts";
+import {
+	COLLISION_LIST_THRESHOLD,
+	type BindingMode,
+	type DistributionUnit,
+	SELECTABLE_UNITS,
+} from "#domain/synchronization/constants.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
 import { type DistributionPlan, PlanDistribution } from "./synchronization/plan-distribution.ts";
 import { ConfirmRetirements } from "./synchronization/confirm-retirements.ts";
@@ -46,6 +51,8 @@ export type SynchronizeDistributionRequest = {
 	readonly destinationRoot: string;
 	/** The requested editor profile; absent falls back to the recorded one. */
 	readonly editor: EditorProfile | undefined;
+	/** The requested units; absent keeps the destination's recorded selection. */
+	readonly units?: readonly DistributionUnit[];
 };
 
 /** Collaborators the run needs. */
@@ -88,8 +95,12 @@ export class SynchronizeDistribution {
 		const document: BindingsDocument = loaded ?? {
 			editor: null,
 			exclude: [],
+			units: [...SELECTABLE_UNITS],
 			bindings: [],
 		};
+		// An explicit selection wins; otherwise the destination's own record decides,
+		// so an inventory written before units existed keeps receiving every unit.
+		const units = request.units ?? document.units;
 		const editor = effectiveEditor(request.editor, document.editor);
 		const mismatch = editorMismatch(document.editor, request.editor);
 		if (mismatch !== null) {
@@ -134,6 +145,9 @@ export class SynchronizeDistribution {
 		const desired: DesiredEntry[] = [];
 		for (const [source, destination] of clearance.destinations) {
 			if (isExcludedSource(source, document.exclude)) {
+				continue;
+			}
+			if (!withinSelectedUnits(source, clearance.entries, units)) {
 				continue;
 			}
 			const mode = clearance.modes.get(source);
@@ -294,6 +308,7 @@ export class SynchronizeDistribution {
 		const pinned: BindingsDocument = {
 			...document,
 			editor: editor ?? null,
+			units,
 			bindings: groupBySource(desired),
 		};
 		await bindings.save(request.bindingsPath, pinned);

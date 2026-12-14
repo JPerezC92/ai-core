@@ -40,7 +40,7 @@ function build(harness: Harness = {}) {
 	const reports: string[] = [];
 	const adoptionCalls: AdoptionRequest[] = [];
 
-	const parsed = parseClearanceDocument({ schema: 1, cleared: { "a.md": { mode: "raw" } } });
+	const parsed = parseClearanceDocument({ schema: 2, cleared: { "a.md": { mode: "raw", unit: "development" } } });
 	if (!parsed.ok) {
 		throw new Error("the fixture clearance must parse");
 	}
@@ -48,6 +48,7 @@ function build(harness: Harness = {}) {
 	const document: BindingsDocument = {
 		editor: "opencode",
 		exclude: [],
+		units: ["development", "incident"],
 		bindings: [],
 	};
 

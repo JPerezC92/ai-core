@@ -49,6 +49,7 @@ describe("per-editor destinations", () => {
 		await writeRegistry({
 			[CLEARED_PATH]: {
 				mode: "merge",
+				unit: "development",
 				editors: { opencode: { destination: CLEARED_PATH } },
 			},
 		});
@@ -64,6 +65,7 @@ describe("per-editor destinations", () => {
 		await writeRegistry({
 			[CLEARED_PATH]: {
 				mode: "merge",
+				unit: "development",
 				editors: {
 					opencode: { destination: CLEARED_PATH },
 					cursor: { omitted: true },
@@ -88,6 +90,7 @@ describe("a delivery format", () => {
 		await writeRegistry({
 			[".aicore/core/knowledge/agent-contract.md"]: {
 				mode: "raw",
+				unit: "development",
 				editors: {
 					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
 					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "mdc" },
@@ -105,6 +108,7 @@ describe("a delivery format", () => {
 		await writeRegistry({
 			[".aicore/core/knowledge/agent-contract.md"]: {
 				mode: "raw",
+				unit: "development",
 				editors: {
 					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
 					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "cursor-rule" },
@@ -126,6 +130,7 @@ describe("a delivery format", () => {
 		await writeRegistry({
 			"docs/": {
 				mode: "raw",
+				unit: "development",
 				editors: {
 					opencode: { destination: "docs/" },
 					cursor: { destination: "docs-cursor/", format: "cursor-rule" },
@@ -143,6 +148,7 @@ describe("a delivery format", () => {
 		await writeRegistry({
 			[".aicore/core/knowledge/agent-contract.md"]: {
 				mode: "raw",
+				unit: "development",
 				editors: {
 					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
 					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "cursor-rule" },

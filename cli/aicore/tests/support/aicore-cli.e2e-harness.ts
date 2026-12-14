@@ -13,6 +13,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { CLEARANCE_SCHEMA } from "#domain/synchronization/constants.ts";
+
 import { createTemporaryRoot, disposeTemporaryRoot } from "./disposable-root.ts";
 const run = promisify(execFile);
 
@@ -88,21 +90,23 @@ const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, un
 			opencode: { destination: ".opencode/opencode.jsonc" },
 			cursor: { omitted: true },
 		},
+		unit: "baseline",
 	},
-	".aicore/core/knowledge/agent-rules.md": { mode: "raw" },
-	".aicore/core/knowledge/agent-contract.md": { mode: "raw" },
-	".aicore/core/knowledge/diagnostics/": { mode: "raw" },
-	".aicore/core/odd/tasks/_template.md": { mode: "raw" },
-	".aicore/core/odd/features/_template.md": { mode: "raw" },
-	".agents/skills/op-model/": { mode: "raw" },
-	".agents/skills/git-commit/": { mode: "raw" },
-	".agents/skills/incident-workflow/": { mode: "raw" },
+	".aicore/core/knowledge/agent-rules.md": { mode: "raw", unit: "baseline" },
+	".aicore/core/knowledge/agent-contract.md": { mode: "raw", unit: "baseline" },
+	".aicore/core/knowledge/diagnostics/": { mode: "raw", unit: "incident" },
+	".aicore/core/odd/tasks/_template.md": { mode: "raw", unit: "development" },
+	".aicore/core/odd/features/_template.md": { mode: "raw", unit: "development" },
+	".agents/skills/op-model/": { mode: "raw", unit: "development" },
+	".agents/skills/git-commit/": { mode: "raw", unit: "development" },
+	".agents/skills/incident-workflow/": { mode: "raw", unit: "incident" },
 	".opencode/agents/": {
 		mode: "raw",
 		editors: {
 			opencode: { destination: ".opencode/agents/" },
 			cursor: { destination: ".cursor/agents/" },
 		},
+		unit: "development",
 	},
 };
 
@@ -113,7 +117,7 @@ export type RepresentativeFixture = Fixture & {
 
 /**
  * Copy real checkout bytes for a small set that still proves region, raw, merge,
- * root role, one agent pair, one optional skill directory, one kept skill, the
+ * root role, one agent pair, one selectable unit of each kind, one kept skill, the
  * protected baselines, and the managed ODD template. Isolation is the same
  * mkdtemp root the fixture already owns.
  */
@@ -127,7 +131,7 @@ export async function createRepresentativeSource(root: string): Promise<string> 
 	}
 	await writeFile(
 		join(source, "distribution-clearance.json"),
-		`${JSON.stringify({ schema: 1, cleared: REPRESENTATIVE_CLEARED }, null, 2)}\n`,
+		`${JSON.stringify({ schema: CLEARANCE_SCHEMA, cleared: REPRESENTATIVE_CLEARED }, null, 2)}\n`,
 		"utf8",
 	);
 	return source;

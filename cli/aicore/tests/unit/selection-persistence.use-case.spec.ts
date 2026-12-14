@@ -78,3 +78,33 @@ describe("selection persistence", () => {
 		expect(selections.write).not.toHaveBeenCalled();
 	});
 });
+
+describe("the unit selection of a sync run", () => {
+	test("a named unit reaches the distribution and the verification", async () => {
+		const operations = makeOperations();
+		await operation({ operations, selections: makeSelections(makeSavedSelection()) }).execute({
+			target: DESTINATION_PATH,
+			editor: "opencode",
+			units: ["development"],
+		});
+
+		expect(operations.synchronize.execute).toHaveBeenCalledWith(
+			expect.objectContaining({ units: ["development"] }),
+		);
+		expect(operations.check.execute).toHaveBeenCalledWith(expect.objectContaining({ units: ["development"] }));
+	});
+
+	test("a unit the build does not offer is refused before either operation starts", async () => {
+		const operations = makeOperations();
+		const result = await operation({ operations, selections: makeSelections(makeSavedSelection()) }).execute({
+			target: DESTINATION_PATH,
+			editor: "opencode",
+			units: ["operations"],
+		});
+
+		expect(result.ok).toBe(false);
+		expect(result.ok ? "" : result.failure.message).toMatch(/unknown unit "operations"/);
+		expect(operations.synchronize.execute).not.toHaveBeenCalled();
+		expect(operations.check.execute).not.toHaveBeenCalled();
+	});
+});
