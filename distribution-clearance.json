@@ -60,6 +60,10 @@
       "mode": "raw",
       "unit": "incident"
     },
+    ".aicore/core/knowledge/incident-handling.md": {
+      "mode": "raw",
+      "unit": "incident"
+    },
     ".aicore/core/knowledge/debt-policy.md": {
       "mode": "raw",
       "unit": "baseline"

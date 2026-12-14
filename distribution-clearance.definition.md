@@ -31,9 +31,9 @@ Every record declares exactly one `unit`, and a record without one, or with a va
 | ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `baseline`    | no         | the contract, the rules, the workflow owner, the debt policy and the shared tooling                                        |
 | `development` | yes        | the development lifecycle: ODD templates, architecture, review, Git and pull-request procedure, and the development skills |
-| `incident`    | yes        | the incident skill, the diagnostic catalogs and the escalation policy                                                      |
+| `incident`    | yes        | the incident handling rules, the incident skill, the diagnostic catalogs and the escalation policy                         |
 
-The unit is declared metadata, not compared content: the engine reads the label and never the payload. A selectable unit carries no dependency on the other, so a destination that takes only `development` receives the baseline and the development content and nothing from `incident`. `baseline` always travels because those resources are what an enrolled destination needs to run; a selection narrows the optional units and never removes the baseline.
+The unit is declared metadata, not compared content: the engine reads the label and never the payload. `development` carries no dependency on `incident`: no baseline document and no development document names an incident-unit resource, except that the shared documents name `incident-handling` only as a pointer that carries its condition, so a destination that takes only `development` receives the baseline and the development content and has no reference to follow. `incident` is not independent of `development`: the baseline documents and workflow route development work to development skills an incident-only selection does not carry, so choosing `incident` alone is permitted by the engine but not supported. `baseline` always travels because those resources are what an enrolled destination needs to run; a selection narrows the optional units and never removes the baseline.
 
 ## Unit selection
 
