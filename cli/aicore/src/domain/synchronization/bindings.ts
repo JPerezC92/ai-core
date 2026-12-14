@@ -9,7 +9,15 @@
  * and it is dropped when the document is written again.
  */
 
-import { BINDING_MODES, type BindingMode, MODE_RAW, PROTECTED_EXCLUSION_SOURCES, SCHEMA_VERSION } from "./constants.ts";
+import {
+	BINDING_MODES,
+	type BindingMode,
+	type DistributionUnit,
+	MODE_RAW,
+	PROTECTED_EXCLUSION_SOURCES,
+	SCHEMA_VERSION,
+	SELECTABLE_UNITS,
+} from "./constants.ts";
 import { type EditorProfile, isEditorProfile } from "./editor-profile.ts";
 import type { ClearanceEntry } from "./clearance.ts";
 import { type SynchronizationFailure, drift, invalid } from "./failures.ts";
@@ -32,6 +40,14 @@ export type BindingsDocument = {
 	 * roots ending in `/`. Empty when the destination declares none.
 	 */
 	readonly exclude: readonly string[];
+	/**
+	 * The optional units this destination receives; the baseline always travels.
+	 *
+	 * A document that records none receives every selectable unit, which is the
+	 * behaviour of an inventory written before units existed. The value is
+	 * normalized on read: a subset of `SELECTABLE_UNITS`, in contract order.
+	 */
+	readonly units: readonly DistributionUnit[];
 	readonly bindings: readonly BindingEntry[];
 };
 
@@ -39,6 +55,8 @@ export type BindingsDocument = {
 export type BindingsRecord = {
 	readonly schema: number;
 	readonly editor?: string;
+	/** Written only when the destination narrows the selectable units. */
+	readonly units?: readonly string[];
 	/** Written only when the destination declares at least one opt-out. */
 	readonly exclude?: readonly string[];
 	readonly bindings: readonly {
@@ -79,9 +97,14 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
 	if (exclude === null) {
 		return null;
 	}
+	const units = readUnits(data["units"]);
+	if (units === null) {
+		return null;
+	}
 	return {
 		editor,
 		exclude,
+		units,
 		bindings,
 	};
 }
@@ -90,12 +113,15 @@ export function parseBindingsDocument(data: unknown): BindingsDocument | null {
  * Project a validated document onto its persisted shape.
  *
  * The editor profile is written only when the document records one, so a
- * destination enrolled before editor profiles existed keeps its own shape.
+ * destination enrolled before editor profiles existed keeps its own shape. The
+ * units are written only when the selection is narrower than every selectable
+ * unit, so an ordinary full install keeps the inventory it always had.
  */
 export function bindingsRecord(document: BindingsDocument): BindingsRecord {
 	const record: BindingsRecord = {
 		schema: SCHEMA_VERSION,
 		...(document.editor === null ? {} : { editor: document.editor }),
+		...(receivesEveryUnit(document.units) ? {} : { units: [...document.units] }),
 		...(document.exclude.length === 0 ? {} : { exclude: [...document.exclude] }),
 		bindings: document.bindings.map((entry) => ({
 			source: entry.source,
@@ -103,6 +129,11 @@ export function bindingsRecord(document: BindingsDocument): BindingsRecord {
 		})),
 	};
 	return record;
+}
+
+/** Whether a selection receives every selectable unit. */
+function receivesEveryUnit(units: readonly DistributionUnit[]): boolean {
+	return SELECTABLE_UNITS.every((unit) => units.includes(unit));
 }
 
 /** Return whether one declared opt-out covers a cleared source.
@@ -340,6 +371,33 @@ function readEditor(value: unknown): EditorProfile | null | undefined {
 		return undefined;
 	}
 	return value;
+}
+
+/**
+ * Return the selected units, every selectable unit when the document declares
+ * none, or `null` when the declaration is not a selection this build accepts.
+ *
+ * Absence means both units, not none: an inventory written before units existed
+ * keeps receiving the whole distribution. A declaration the schema does not
+ * define is malformed rather than coerced, so a narrower selection is never
+ * guessed from a typo.
+ */
+function readUnits(value: unknown): readonly DistributionUnit[] | null {
+	if (value === null || value === undefined) {
+		return [...SELECTABLE_UNITS];
+	}
+	if (!Array.isArray(value)) {
+		return null;
+	}
+	const selected = new Set<DistributionUnit>();
+	for (const entry of value) {
+		const unit = SELECTABLE_UNITS.find((candidate) => candidate === entry);
+		if (unit === undefined || selected.has(unit)) {
+			return null;
+		}
+		selected.add(unit);
+	}
+	return SELECTABLE_UNITS.filter((unit) => selected.has(unit));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

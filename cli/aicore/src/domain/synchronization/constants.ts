@@ -19,7 +19,26 @@ export const MODE_MERGE: BindingMode = "merge";
 export const BINDING_MODES: readonly BindingMode[] = [MODE_RAW, MODE_MERGE];
 
 /** The clearance document's only accepted schema label. */
-export const CLEARANCE_SCHEMA = 1;
+export const CLEARANCE_SCHEMA = 2;
+
+/**
+ * The distribution units a cleared source can declare.
+ *
+ * A unit is declared metadata, not compared content: it states which part of
+ * the distribution a source belongs to, so a destination can receive one part
+ * without the other. `baseline` is the part every destination needs to run, and
+ * it always travels; the other two are the parts an operator chooses between.
+ */
+export type DistributionUnit = "baseline" | "development" | "incident";
+
+/** The unit every destination receives, whatever it selects. */
+export const BASELINE_UNIT: DistributionUnit = "baseline";
+
+/** The units an operator chooses between, in contract order. */
+export const SELECTABLE_UNITS: readonly DistributionUnit[] = ["development", "incident"];
+
+/** Every accepted unit, in contract order. */
+export const DISTRIBUTION_UNITS: readonly DistributionUnit[] = [BASELINE_UNIT, ...SELECTABLE_UNITS];
 
 /** The bindings document's schema version. */
 export const SCHEMA_VERSION = 1;

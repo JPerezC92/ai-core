@@ -15,6 +15,7 @@ import { SynchronizeDistribution } from "#application/synchronize-distribution.t
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { EDITOR_PROFILES, isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 import { failed, invalid, type OperationOutcome } from "#domain/synchronization/failures.ts";
+import { resolveUnits } from "#domain/rules/invocation.ts";
 
 /** The operations one advanced command can dispatch to. */
 export type AdvancedCommandDependencies = {
@@ -29,6 +30,8 @@ export type AdvancedRequest = {
 	readonly request: SynchronizationRequest;
 	/** The editor the operator named, before the profile contract is applied. */
 	readonly requestedEditor: string | undefined;
+	/** The units the operator named, before they are validated. */
+	readonly requestedUnits: readonly string[];
 };
 
 export class RunAdvancedCommand {
@@ -39,33 +42,42 @@ export class RunAdvancedCommand {
 	}
 
 	async execute(request: AdvancedRequest): Promise<OperationOutcome> {
-		const rejected = validate(request);
+		const units = resolveUnits(request.requestedUnits);
+		if (!units.ok) {
+			return failed(invalid(units.failure.message));
+		}
+		const rejected = validateEditor(request);
 		if (rejected !== null) {
 			return rejected;
 		}
 
+		const typed: SynchronizationRequest =
+			units.value === undefined ? request.request : { ...request.request, units: units.value };
+
 		switch (request.command) {
 			case "check":
-				return this.#operations.check.execute(request.request);
+				return this.#operations.check.execute(typed);
 			case "apply":
 			case "init":
 				return this.#operations.synchronize.execute({
-					bindingsPath: request.request.bindingsPath,
-					sourceRoot: request.request.sourceRoot,
-					destinationRoot: request.request.destinationRoot,
-					editor: request.request.editor,
+					bindingsPath: typed.bindingsPath,
+					sourceRoot: typed.sourceRoot,
+					destinationRoot: typed.destinationRoot,
+					editor: typed.editor,
+					...(typed.units === undefined ? {} : { units: typed.units }),
 				});
 		}
 	}
 }
 
 /**
- * Validate the command's arguments before a command starts.
+ * Validate the editor argument before a command starts.
  *
  * An editor the profiles do not implement is an argument error: it is reported
- * as invalid input and touches nothing.
+ * as invalid input and touches nothing. The unit selection is validated by the
+ * domain rule that owns it.
  */
-function validate(request: AdvancedRequest): OperationOutcome | null {
+function validateEditor(request: AdvancedRequest): OperationOutcome | null {
 	const editor = request.requestedEditor;
 	if (editor !== undefined && !isEditorProfile(editor)) {
 		return failed(

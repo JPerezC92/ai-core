@@ -8,6 +8,8 @@
  */
 
 import { isExcludedSource, protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";
+import { withinSelectedUnits } from "#domain/synchronization/clearance.ts";
+import { BASELINE_UNIT, type DistributionUnit, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import { editorMismatch, effectiveEditor } from "#domain/synchronization/editor-profile.ts";
 import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
 import type { BindingsStore, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
@@ -49,6 +51,7 @@ export class VerifyDestinations {
 		}
 
 		const document = withOptOuts(loaded);
+		const units = request.units ?? loaded.units;
 
 		const clearance = await readClearanceModes(store, layout, request.sourceRoot, editor);
 		const clearancePath = layout.join(request.sourceRoot, "distribution-clearance.json");
@@ -62,6 +65,9 @@ export class VerifyDestinations {
 		const desired = new Set<string>();
 		for (const [source, destination] of clearance.destinations) {
 			if (isExcludedSource(source, document.exclude)) {
+				continue;
+			}
+			if (!withinSelectedUnits(source, clearance.entries, units)) {
 				continue;
 			}
 			desired.add(destination);
@@ -82,6 +88,11 @@ export class VerifyDestinations {
 			}
 		}
 
-		return succeeded("current");
+		return succeeded(`current (units: ${unitsInContractOrder(units).join(", ")})`);
 	}
+}
+
+/** The units a verified selection covers, in contract order, baseline first. */
+function unitsInContractOrder(units: readonly DistributionUnit[]): readonly DistributionUnit[] {
+	return [BASELINE_UNIT, ...SELECTABLE_UNITS.filter((unit) => units.includes(unit))];
 }

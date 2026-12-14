@@ -1,17 +1,27 @@
 /**
- * The clearance registry: its version-1 schema, and directory-root expansion.
+ * The clearance registry: its schema, the unit each record declares, and
+ * directory-root expansion.
  *
- * A cleared path is a file record (`mode`, optional `editors`, optional
+ * A cleared path is a file record (`mode`, `unit`, optional `editors`, optional
  * `omit_mcp_servers`) or a directory root (a key ending in `/` with a default
- * `mode` and optional per-editor behaviour). Expansion over enumerated paths is
- * pure: the enumeration is infrastructure's, the mode decision is this module's.
+ * `mode`, a `unit` and optional per-editor behaviour). Expansion over enumerated
+ * paths is pure: the enumeration is infrastructure's, the mode decision is this
+ * module's.
  *
  * A record may also name its per-editor destination behaviour: where that editor
  * receives the source, or that the editor does not receive it at all. A record
  * without that dimension reaches every editor at its own path.
  */
 
-import { BINDING_MODES, type BindingMode, CLEARANCE_SCHEMA, MODE_MERGE } from "./constants.ts";
+import {
+	BASELINE_UNIT,
+	BINDING_MODES,
+	type BindingMode,
+	CLEARANCE_SCHEMA,
+	DISTRIBUTION_UNITS,
+	type DistributionUnit,
+	MODE_MERGE,
+} from "./constants.ts";
 import {
 	EDITOR_PROFILES,
 	type DeliveryFormat,
@@ -22,10 +32,12 @@ import {
 } from "./editor-profile.ts";
 import { isSafeRelativePath } from "./paths.ts";
 
-/** One cleared source path with its mode. */
+/** One cleared source path with its mode and unit. */
 export type ClearanceRecord = {
 	readonly kind: "file";
 	readonly mode: BindingMode;
+	/** The distribution unit this source belongs to. */
+	readonly unit: DistributionUnit;
 	/** Per-editor destination behaviour; `null` when the record names none. */
 	readonly editors: ReadonlyMap<EditorProfile, EditorDelivery> | null;
 	/**
@@ -35,10 +47,12 @@ export type ClearanceRecord = {
 	readonly omitMcpServers: readonly string[];
 };
 
-/** One cleared directory root: a mode and its per-editor behaviour. */
+/** One cleared directory root: a mode, its unit and its per-editor behaviour. */
 export type ClearanceDirectoryRoot = {
 	readonly kind: "directory-root";
 	readonly mode: BindingMode;
+	/** The distribution unit every file under the root belongs to. */
+	readonly unit: DistributionUnit;
 	/** Per-editor destination behaviour; `null` when the record names none. */
 	readonly editors: ReadonlyMap<EditorProfile, EditorDelivery> | null;
 };
@@ -61,8 +75,8 @@ export type ClearanceExpansion = {
 	readonly formats: ReadonlyMap<string, DeliveryFormat>;
 };
 
-const RECORD_FIELDS: ReadonlySet<string> = new Set(["mode", "editors", "omit_mcp_servers"]);
-const DIRECTORY_ROOT_FIELDS: ReadonlySet<string> = new Set(["mode", "editors"]);
+const RECORD_FIELDS: ReadonlySet<string> = new Set(["mode", "unit", "editors", "omit_mcp_servers"]);
+const DIRECTORY_ROOT_FIELDS: ReadonlySet<string> = new Set(["mode", "unit", "editors"]);
 const DOCUMENT_FIELDS: ReadonlySet<string> = new Set(["schema", "cleared"]);
 
 /**
@@ -219,6 +233,31 @@ export function declaredModeFor(source: string, entries: ReadonlyMap<string, Cle
 }
 
 /**
+ * The unit the registry declares for one source path, or `null` when no record
+ * covers it.
+ */
+export function unitOf(source: string, entries: ReadonlyMap<string, ClearanceEntry>): DistributionUnit | null {
+	return coveringRecord(source, entries)?.record.unit ?? null;
+}
+
+/**
+ * Whether the selected units distribute one source path.
+ *
+ * The baseline always travels: a selection narrows the optional units a
+ * destination receives, never the content it needs to run. A source no record
+ * covers is not distributed by any selection, so a selection can never widen
+ * what the registry clears.
+ */
+export function withinSelectedUnits(
+	source: string,
+	entries: ReadonlyMap<string, ClearanceEntry>,
+	units: readonly DistributionUnit[],
+): boolean {
+	const unit = unitOf(source, entries);
+	return unit !== null && (unit === BASELINE_UNIT || units.includes(unit));
+}
+
+/**
  * Whether the registry still covers a path, and whether it still delivers it to
  * this editor.
  *
@@ -253,6 +292,10 @@ function readRecord(path: string, rawRecord: unknown): ClearanceRecord | string 
 	if (mode === undefined) {
 		return `cleared record for ${path} requires mode in ${BINDING_MODES.join(", ")}`;
 	}
+	const unit = readUnit(rawRecord["unit"], path);
+	if ("reason" in unit) {
+		return unit.reason;
+	}
 	const editors = readEditors(rawRecord["editors"], path, false);
 	if (typeof editors === "string") {
 		return editors;
@@ -264,6 +307,7 @@ function readRecord(path: string, rawRecord: unknown): ClearanceRecord | string 
 	return {
 		kind: "file",
 		mode,
+		unit: unit.value,
 		editors,
 		omitMcpServers,
 	};
@@ -282,6 +326,28 @@ function readOmitMcpServers(raw: unknown, path: string, mode: BindingMode): read
 	return raw as string[];
 }
 
+/**
+ * Read a record's required distribution unit.
+ *
+ * The unit has no default: a source that enters the registry must decide which
+ * part of the distribution it belongs to, because an unstated unit would make a
+ * narrowed selection ship or omit it by accident. The result is a record rather
+ * than a bare value because every unit name is itself a string, so a caller
+ * could not tell a valid answer from a diagnostic.
+ */
+type UnitRead = { readonly value: DistributionUnit } | { readonly reason: string };
+
+function readUnit(raw: unknown, path: string): UnitRead {
+	const unit = DISTRIBUTION_UNITS.find((candidate) => candidate === raw);
+	if (unit === undefined) {
+		const shown = raw === undefined ? "no unit" : `an unknown unit: ${JSON.stringify(raw)}`;
+		return {
+			reason: `cleared record for ${path} declares ${shown}; requires unit in ${DISTRIBUTION_UNITS.join(", ")}`,
+		};
+	}
+	return { value: unit };
+}
+
 function readDirectoryRoot(path: string, rawRecord: unknown): ClearanceDirectoryRoot | string {
 	if (!path.endsWith("/") || !isSafeRelativePath(path.slice(0, -1))) {
 		return `directory-root key is not a safe relative directory path: ${path}`;
@@ -297,11 +363,15 @@ function readDirectoryRoot(path: string, rawRecord: unknown): ClearanceDirectory
 	if (mode === undefined) {
 		return `cleared record for ${path} requires mode in ${BINDING_MODES.join(", ")}`;
 	}
+	const unit = readUnit(rawRecord["unit"], path);
+	if ("reason" in unit) {
+		return unit.reason;
+	}
 	const editors = readEditors(rawRecord["editors"], path, true);
 	if (typeof editors === "string") {
 		return editors;
 	}
-	return { kind: "directory-root", mode, editors };
+	return { kind: "directory-root", mode, unit: unit.value, editors };
 }
 
 /**

@@ -7,7 +7,7 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { parseInvocation } from "#domain/rules/invocation.ts";
+import { parseInvocation, resolveUnits } from "#domain/rules/invocation.ts";
 
 describe("parseInvocation", () => {
 	beforeEach(() => {
@@ -37,6 +37,7 @@ describe("parseInvocation", () => {
 				kind: "sync",
 				target: "../project",
 				editor: "opencode",
+				units: [],
 				help: false,
 			},
 		});
@@ -66,6 +67,26 @@ describe("parseInvocation", () => {
 		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/more than once/);
 	});
 
+	test("sync collects every --unit value and keeps repeats", () => {
+		const parsed = parseInvocation([
+			"sync",
+			"--unit",
+			"development",
+			"--unit",
+			"incident",
+			"--unit",
+			"development",
+		]);
+		expect(parsed).toEqual({
+			ok: true,
+			value: {
+				kind: "sync",
+				units: ["development", "incident", "development"],
+				help: false,
+			},
+		});
+	});
+
 	test("advanced commands forward arguments untouched", () => {
 		const parsed = parseInvocation(["check", "--source", ".", "--destination", "../d"]);
 		expect(parsed).toEqual({
@@ -77,6 +98,33 @@ describe("parseInvocation", () => {
 				help: false,
 			},
 		});
+	});
+
+	test("resolveUnits answers undefined for no selection", () => {
+		expect(resolveUnits([])).toEqual({ ok: true, value: undefined });
+	});
+
+	test("resolveUnits keeps the selectable units in the order given, once each", () => {
+		expect(resolveUnits(["incident", "development", "incident"])).toEqual({
+			ok: true,
+			value: ["incident", "development"],
+		});
+	});
+
+	test("resolveUnits refuses the baseline, which always travels", () => {
+		const resolved = resolveUnits(["baseline"]);
+		expect(!resolved.ok).toBeTruthy();
+		const message = resolved.ok ? "" : resolved.failure.message;
+		expect(message).toMatch(/"baseline" is not selectable/);
+		expect(message).toMatch(/development, incident/);
+	});
+
+	test("resolveUnits refuses an unknown unit and names the valid ones", () => {
+		const resolved = resolveUnits(["operations"]);
+		expect(!resolved.ok).toBeTruthy();
+		const message = resolved.ok ? "" : resolved.failure.message;
+		expect(message).toMatch(/unknown unit "operations"/);
+		expect(message).toMatch(/development, incident/);
 	});
 
 	test("an unknown command names the known commands", () => {

@@ -19,13 +19,15 @@ import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 import type { SelectionStore } from "#domain/ports/selection-store.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
-import { resolveEditor } from "#domain/rules/invocation.ts";
+import { resolveEditor, resolveUnits } from "#domain/rules/invocation.ts";
 import { resolveDestinationEditor, resolveDestinationPath, selectionToSave } from "#domain/rules/selection.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 
 export type SynchronizeRequest = {
 	readonly target: string | undefined;
 	readonly editor: string | undefined;
+	/** The units the operator named; empty or absent keeps the recorded choice. */
+	readonly units?: readonly string[];
 };
 
 export type SynchronizeDependencies = {
@@ -53,6 +55,12 @@ export class SynchronizeDestination {
 			return requestedEditorResult;
 		}
 		const requestedEditor = requestedEditorResult.value;
+
+		const requestedUnitsResult = resolveUnits(request.units ?? []);
+		if (!requestedUnitsResult.ok) {
+			return requestedUnitsResult;
+		}
+		const requestedUnits = requestedUnitsResult.value;
 
 		const saved = await selections.read();
 
@@ -87,6 +95,7 @@ export class SynchronizeDestination {
 			destinationRoot: destination,
 			bindingsPath,
 			editor,
+			...(requestedUnits === undefined ? {} : { units: requestedUnits }),
 		};
 
 		const writeOutcome = await synchronize.execute({
@@ -94,6 +103,7 @@ export class SynchronizeDestination {
 			sourceRoot: checkoutRoot,
 			destinationRoot: destination,
 			editor,
+			...(requestedUnits === undefined ? {} : { units: requestedUnits }),
 		});
 
 		if (!writeOutcome.ok) {

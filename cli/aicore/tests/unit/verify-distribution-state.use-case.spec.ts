@@ -31,8 +31,8 @@ function verify(harness: Harness) {
 	const existing = new Set((harness.existing ?? desired).map((path) => `${DESTINATION_ROOT}/${path}`));
 
 	const parsed = parseClearanceDocument({
-		schema: 1,
-		cleared: Object.fromEntries(desired.map((path) => [path, { mode: "raw" }])),
+		schema: 2,
+		cleared: Object.fromEntries(desired.map((path) => [path, { mode: "raw", unit: "development" }])),
 	});
 	if (!parsed.ok) {
 		throw new Error("the fixture clearance must parse");
@@ -41,6 +41,7 @@ function verify(harness: Harness) {
 	const document: BindingsDocument = {
 		editor: "opencode",
 		exclude: [...(harness.exclude ?? [])],
+		units: ["development", "incident"],
 		bindings: (harness.managed ?? desired).map((path) => ({
 			source: path,
 			destinations: [path],
@@ -70,7 +71,7 @@ describe("verifying a destination", () => {
 	test("a complete distribution at the pinned revision is current", async () => {
 		const outcome = await verify({});
 
-		expect(outcome).toEqual({ ok: true, message: "current" });
+		expect(outcome).toEqual({ ok: true, message: "current (units: baseline, development, incident)" });
 	});
 
 	test("a desired path that is absent is reported by its exact path", async () => {
@@ -95,6 +96,6 @@ describe("verifying a destination", () => {
 			exclude: ["b.md"],
 		});
 
-		expect(outcome).toEqual({ ok: true, message: "current" });
+		expect(outcome).toEqual({ ok: true, message: "current (units: baseline, development, incident)" });
 	});
 });

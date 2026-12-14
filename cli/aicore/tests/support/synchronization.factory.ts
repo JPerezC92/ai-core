@@ -13,7 +13,7 @@
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
-import { CLEARANCE_SCHEMA } from "#domain/synchronization/constants.ts";
+import { CLEARANCE_SCHEMA, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import type { ClearanceLoad } from "#domain/synchronization/ports.ts";
 
 /** The source root a run reads from. */
@@ -33,6 +33,7 @@ export function makeBindingsDocument(overrides: Partial<BindingsDocument> = {}):
 	return {
 		editor: "opencode",
 		exclude: [],
+		units: [...SELECTABLE_UNITS],
 		bindings: [{ source: BOUND_SOURCE, destinations: [BOUND_SOURCE], declaredMode: "raw" }],
 		...overrides,
 	};
@@ -90,6 +91,7 @@ export function makeRelocatedClearanceLoad(): ClearanceLoad {
 	return makeClearanceLoad({
 		[BOUND_SOURCE]: {
 			mode: "raw",
+			unit: "development",
 			editors: {
 				opencode: { destination: RELOCATED_BOUND_DESTINATION },
 				cursor: { destination: `cursor/${BOUND_SOURCE}` },

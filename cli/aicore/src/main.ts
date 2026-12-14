@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { ADVANCED_COMMANDS, LOCAL_CONFIG_OVERRIDE_ENV_VAR, SUPPORTED_EDITORS } from "#domain/constants.ts";
 import { parseInvocation } from "#domain/rules/invocation.ts";
+import { SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import type { OperatorSettings } from "#domain/settings.ts";
 import type {
 	BindingsStore,
@@ -60,10 +61,10 @@ export function checkoutRoot(): string {
 export const USAGE = `aicore — synchronization CLI
 
 Usage:
-  pnpm aicore sync [--target <path>] [--editor <editor>]
-  pnpm aicore check --source <dir> --destination <dir> --bindings <file>
-  pnpm aicore apply --source <dir> --destination <dir> --bindings <file>
-  pnpm aicore init  --source <dir> --destination <dir> --bindings <file>
+  pnpm aicore sync [--target <path>] [--editor <editor>] [--unit <unit>]...
+  pnpm aicore check --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
+  pnpm aicore apply --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
+  pnpm aicore init  --source <dir> --destination <dir> --bindings <file> [--unit <unit>]...
 
 Options for sync:
   --target <path>          destination project; remembered for later runs.
@@ -73,6 +74,10 @@ Options for sync:
                            Each editor receives the shared content and its own agent
                            directory; only an editor with a merge target receives the
                            project configuration.
+  --unit <unit>            distribute one selectable unit; repeat it to select more
+                           (${SELECTABLE_UNITS.join(", ")}). The baseline always
+                           travels. The choice is recorded in the destination's
+                           inventory and reused by later runs.
   -h, --help               show this message
 
 A destination's editor is fixed by its enrollment; changing it is a
@@ -215,6 +220,7 @@ export async function main(
 		}).execute({
 			target: invocation.target,
 			editor: invocation.editor,
+			units: invocation.units,
 		});
 
 		if (!result.ok) {

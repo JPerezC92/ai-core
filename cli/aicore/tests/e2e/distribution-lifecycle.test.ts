@@ -59,12 +59,13 @@ describe("exclusive ownership distribution", () => {
 
 		const bindings = await readFile(join(created.destination, BINDINGS), "utf8");
 		expect(bindings).toContain("schema: 1");
+		expect(bindings).not.toContain("units:");
 		expect(bindings).not.toContain("core_revision");
 		expect(bindings).not.toContain("pending:");
 
 		const checked = await invoke(argumentsFor("check", created), created);
 		expect(checked.status, checked.stderr).toBe(0);
-		expect(checked.stdout.trim()).toBe("current");
+		expect(checked.stdout.trim()).toBe("current (units: baseline, development, incident)");
 	});
 
 	test("a desired path that already exists asks for adoption and writes nothing without a terminal", async () => {

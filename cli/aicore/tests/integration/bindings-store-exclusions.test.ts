@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { bindingModeConflict, parseBindingsDocument } from "#domain/synchronization/bindings.ts";
-import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
+import { type BindingMode, MODE_MERGE, MODE_RAW, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { readDocumentText } from "#infrastructure/synchronization/yaml-document.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
@@ -139,6 +139,7 @@ describe("the persisted document's schema", () => {
 		expect(await new YamlBindingsStore().load(bindingsPath)).toEqual({
 			editor: "opencode",
 			exclude: [],
+			units: [...SELECTABLE_UNITS],
 			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
 		});
 	});

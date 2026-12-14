@@ -74,8 +74,8 @@ describe("a drift check reports the destination state and writes nothing", () =>
 
 			const checked = await invoke(argumentsFor("check", fixture), fixture);
 			expect(checked.status, `check stderr: ${checked.stderr}`).toBe(0);
-			// The reported outcome is the literal fact `current`.
-			expect(checked.stdout.trim()).toBe("current");
+			// The reported outcome names the selection the destination matches.
+			expect(checked.stdout.trim()).toBe("current (units: baseline, development, incident)");
 
 			expect(await snapshotTree(fixture.destination)).toEqual(before);
 		} finally {

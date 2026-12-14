@@ -1,27 +1,48 @@
 # Distribution clearance registry
 
-The source-side registry that declares what the Core distributes. It lives at the source root as `distribution-clearance.json` and is read by every synchronization run; nothing outside its cleared set is delivered.
+The source-side registry that declares what the Core distributes and which part of the distribution each resource belongs to. It lives at the source root as `distribution-clearance.json` and is read by every synchronization run; nothing outside its cleared set is delivered.
 
 ## Shape
 
 ```json
-{ "schema": 1, "cleared": { "<repo-relative path or directory root>": { "mode": "raw" } } }
+{ "schema": 2, "cleared": { "<repo-relative path or directory root>": { "mode": "raw", "unit": "development" } } }
 ```
 
-`schema` is exactly `1`. Keys are canonical repo-relative POSIX paths; a key ending in `/` is a directory root.
+`schema` is exactly `2`. Keys are canonical repo-relative POSIX paths; a key ending in `/` is a directory root. Every record declares its `unit`.
 
 ## Record kinds
 
-| Kind                  | Key                                                                                                                                              | Record                                                                                           | Meaning                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Harness configuration | `.opencode/opencode.jsonc`                                                                                                                       | `{"mode": "merge", "omit_mcp_servers": ["system-one", "qmd"], "editors": {…}}`                   | the one documented shared-ownership exception; see **Merge exception**                                          |
-| Whole-file document   | any individually cleared file                                                                                                                    | `{"mode": "raw"}`                                                                                | delivered byte-for-byte; the source is authoritative for the entire file and the destination owns no part of it |
-| Directory root        | e.g. `.aicore/core/architecture/`, `.aicore/core/tooling/`, `.aicore/core/knowledge/diagnostics/`, `.agents/skills/<name>/`, `.opencode/agents/` | `{"mode": "raw"}`                                                                                | every enumerated file under the root is delivered whole                                                         |
-| Editor-specific row   | any row carrying `"editors": {…}`                                                                                                                | `{"mode": …, "editors": {"<editor>": {"destination": "…", "format": "…"} \| {"omitted": true}}}` | the row names what each editor receives and where; see **Editor profiles**                                      |
+| Kind                  | Key                                                                                                                                              | Record                                                                                                      | Meaning                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Harness configuration | `.opencode/opencode.jsonc`                                                                                                                       | `{"mode": "merge", "unit": "baseline", "omit_mcp_servers": ["system-one", "qmd"], "editors": {…}}`          | the one documented shared-ownership exception; see **Merge exception**                                          |
+| Whole-file document   | any individually cleared file                                                                                                                    | `{"mode": "raw", "unit": "development"}`                                                                    | delivered byte-for-byte; the source is authoritative for the entire file and the destination owns no part of it |
+| Directory root        | e.g. `.aicore/core/architecture/`, `.aicore/core/tooling/`, `.aicore/core/knowledge/diagnostics/`, `.agents/skills/<name>/`, `.opencode/agents/` | `{"mode": "raw", "unit": "incident"}`                                                                       | every enumerated file under the root is delivered whole, in the root's unit                                     |
+| Editor-specific row   | any row carrying `"editors": {…}`                                                                                                                | `{"mode": …, "unit": …, "editors": {"<editor>": {"destination": "…", "format": "…"} \| {"omitted": true}}}` | the row names what each editor receives and where; see **Editor profiles**                                      |
 
 Agent specs are covered by the `.opencode/agents/` directory root: every file under it is delivered whole, and there is no separate persona tier or project-owned part.
 
 A registry field the schema does not define is refused as malformed input rather than silently ignored.
+
+## Distribution units
+
+Every record declares exactly one `unit`, and a record without one, or with a value outside the three below, is refused as malformed input rather than distributed on a guess.
+
+| Unit          | Selectable | What it holds                                                                                                              |
+| ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `baseline`    | no         | the contract, the rules, the workflow owner, the debt policy and the shared tooling                                        |
+| `development` | yes        | the development lifecycle: ODD templates, architecture, review, Git and pull-request procedure, and the development skills |
+| `incident`    | yes        | the incident skill, the diagnostic catalogs and the escalation policy                                                      |
+
+The unit is declared metadata, not compared content: the engine reads the label and never the payload. A selectable unit carries no dependency on the other, so a destination that takes only `development` receives the baseline and the development content and nothing from `incident`. `baseline` always travels because those resources are what an enrolled destination needs to run; a selection narrows the optional units and never removes the baseline.
+
+## Unit selection
+
+`sync`, `apply` and `init` accept a repeatable `--unit <unit>` and `check` accepts it too, so a destination can be enrolled and verified for one selectable unit. Naming no unit leaves the destination's recorded selection in force.
+
+- The desired set is the union of `baseline` and the selected units, minus the destination's own `exclude` entries.
+- The selection is recorded with the installation, in the destination's own `.aicore/core.yaml` inventory, as `units: [development]`. A full selection writes no `units` key, and an inventory that records none keeps receiving every selectable unit, so an installation made before units existed keeps its behaviour.
+- `check` reports the units it verified in its success line — `current (units: baseline, development)` — and never writes.
+- A destination's selection is fixed by the run that records it; a later run that names another selection records the new one and plans the exact paths the difference retires.
 
 ## Merge exception
 
@@ -57,4 +78,4 @@ The format is framing, not interpretation: the engine prepends a fixed prefix an
 
 ## Validation
 
-A document is valid when `parseClearanceDocument` in `cli/aicore/src/domain/synchronization/clearance.ts` accepts it: schema exactly `1`; keys unique and safe relative paths; directory-root keys ending in `/`; every declared editor named exactly once; no unknown field on the document or a record; no `..`, empty, backslash or absolute path component. A present document that fails any rule is refused as malformed input rather than partially used.
+A document is valid when `parseClearanceDocument` in `cli/aicore/src/domain/synchronization/clearance.ts` accepts it: schema exactly `2`; keys unique and safe relative paths; directory-root keys ending in `/`; every record declaring `unit` as `baseline`, `development` or `incident`; every declared editor named exactly once; no unknown field on the document or a record; no `..`, empty, backslash or absolute path component. A present document that fails any rule is refused as malformed input rather than partially used.

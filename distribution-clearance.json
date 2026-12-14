@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "cleared": {
     ".opencode/opencode.jsonc": {
       "mode": "merge",
@@ -11,7 +11,8 @@
         "cursor": {
           "omitted": true
         }
-      }
+      },
+      "unit": "baseline"
     },
     ".aicore/core/knowledge/agent-contract.md": {
       "mode": "raw",
@@ -23,7 +24,8 @@
           "destination": ".cursor/rules/agent-contract.mdc",
           "format": "cursor-rule"
         }
-      }
+      },
+      "unit": "baseline"
     },
     ".aicore/core/knowledge/agent-rules.md": {
       "mode": "raw",
@@ -35,79 +37,104 @@
           "destination": ".cursor/rules/agent-rules.mdc",
           "format": "cursor-rule"
         }
-      }
+      },
+      "unit": "baseline"
     },
     ".aicore/core/knowledge/agent-workflow.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "baseline"
     },
     ".aicore/core/knowledge/release.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/knowledge/git-execution.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/knowledge/pull-request-execution.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/knowledge/escalation-policy.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "incident"
     },
     ".aicore/core/knowledge/debt-policy.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "baseline"
     },
     ".aicore/core/knowledge/diagnostics/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "incident"
     },
     ".aicore/core/odd/tasks/_template.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/odd/features/_template.md": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/architecture/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".aicore/core/tooling/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "baseline"
     },
     ".agents/skills/git-branch-name/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/code-review/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/dependency-review/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/visual-review/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/instruction-conflict-review/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/git-commit/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/git-pr/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/op-agent-creator/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/op-model/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/op-skill-creator/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/incident-workflow/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "incident"
     },
     ".agents/skills/git-pr-workflow/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".agents/skills/odd-workflow/": {
-      "mode": "raw"
+      "mode": "raw",
+      "unit": "development"
     },
     ".opencode/agents/": {
       "mode": "raw",
@@ -118,7 +145,8 @@
         "cursor": {
           "destination": ".cursor/agents/"
         }
-      }
+      },
+      "unit": "development"
     }
   }
 }

@@ -45,6 +45,7 @@ describe("command routing", () => {
 				command: "check",
 				request: makeSynchronizationRequest(),
 				requestedEditor: "opencode",
+				requestedUnits: [],
 			}),
 		).resolves.toBe(outcome);
 		expect(operations.check.execute).toHaveBeenCalledTimes(1);
@@ -56,6 +57,7 @@ describe("command routing", () => {
 					command,
 					request: makeSynchronizationRequest(),
 					requestedEditor: "opencode",
+					requestedUnits: [],
 				}),
 			).resolves.toBe(outcome);
 		}
@@ -76,6 +78,7 @@ describe("argument-validity policy", () => {
 			command: "check",
 			request: makeSynchronizationRequest(),
 			requestedEditor: "vim",
+			requestedUnits: [],
 		});
 
 		expect(outcome).toStrictEqual({
@@ -103,6 +106,7 @@ describe("operation that fails to execute", () => {
 			command: "apply",
 			request: makeSynchronizationRequest(),
 			requestedEditor: "opencode",
+			requestedUnits: [],
 		});
 
 		// The same exception instance reaches the caller: the operation neither

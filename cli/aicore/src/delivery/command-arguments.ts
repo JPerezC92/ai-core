@@ -2,11 +2,11 @@
  * Delivery: the advanced command line, mapped to the typed request it names.
  *
  * The advanced commands' public command line is part of the published contract:
- * `--source`, `--destination` and `--bindings` for every command, and `--editor`
- * for every command. This module turns that vector into the request the
- * application operation receives, in a single mapping step (contract C4), so the
- * operator's syntax keeps working unchanged while nothing below the delivery edge
- * speaks a command-line vector.
+ * `--source`, `--destination` and `--bindings` for every command, `--editor`
+ * for every command, and the repeatable `--unit` for the unit selection. This
+ * module turns that vector into the request the application operation receives,
+ * in a single mapping step (contract C4), so the operator's syntax keeps working
+ * unchanged while nothing below the delivery edge speaks a command-line vector.
  *
  * A vector the command line rejects produces the result it produced before:
  * exit `2`, the diagnostic on standard error, and nothing on standard output.
@@ -26,7 +26,7 @@ import { isEditorProfile } from "#domain/synchronization/editor-profile.ts";
 const COMMANDS: readonly CommandName[] = ["check", "apply", "init"];
 
 /** The options that carry a value. */
-const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--editor"];
+const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--editor", "--unit"];
 
 /** The outcome of mapping one command line onto the command's request. */
 export type CommandArguments =
@@ -44,7 +44,7 @@ type FlagResolution =
  *
  * The mapping is faithful to the published argument syntax: an option's value
  * may follow it or be attached with `=`, an unambiguous prefix names an option,
- * and a repeated option keeps the last value while a repeatable option keeps
+ * a repeated option keeps the last value, and `--unit` is repeatable so it keeps
  * every value.
  */
 export function toCommandArguments(command: string, arguments_: readonly string[]): CommandArguments {
@@ -58,6 +58,7 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 	}
 
 	const values = new Map<string, string>();
+	const units: string[] = [];
 	const unrecognized: string[] = [];
 
 	for (let index = 0; index < arguments_.length; index += 1) {
@@ -102,6 +103,10 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 			index += 1;
 		}
 
+		if (flag === "--unit") {
+			units.push(value);
+			continue;
+		}
 		values.set(flag, value);
 	}
 
@@ -145,6 +150,7 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 		command,
 		request,
 		requestedEditor,
+		requestedUnits: units,
 	};
 }
 
