@@ -30,6 +30,8 @@ export type DesiredEntry = {
 	readonly mode: BindingMode;
 	/** Merge mode only: server names a destination never receives. */
 	readonly omitMcpServers?: readonly string[];
+	/** Merge mode only: cleared destination paths a destination never receives. */
+	readonly omitInstructions?: readonly string[];
 	/** The framing this destination receives; absent means verbatim. */
 	readonly format?: DeliveryFormat;
 };
@@ -123,6 +125,7 @@ export class PlanDistribution {
 					destinationText,
 					projectName(request.destinationRoot),
 					new Set(desired.omitMcpServers ?? []),
+					new Set(desired.omitInstructions ?? []),
 				);
 				if (merged === null) {
 					return { kind: "failed", failure: invalid(`invalid JSONC: ${destinationPath}`) };

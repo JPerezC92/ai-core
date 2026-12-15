@@ -21,6 +21,7 @@ type Harness = {
 	readonly desired?: readonly DesiredEntry[];
 	readonly sources?: Readonly<Record<string, string>>;
 	readonly existing?: readonly string[];
+	readonly destinationTexts?: Readonly<Record<string, string>>;
 };
 
 /** Build the planner over in-memory sources and a fixed destination. */
@@ -37,7 +38,7 @@ function build(harness: Harness) {
 	} as unknown as SourceFiles;
 
 	const destinations = {
-		readText: async () => null,
+		readText: async (path: string) => harness.destinationTexts?.[path] ?? null,
 	} as unknown as DestinationFiles;
 
 	const layout = { join } as unknown as FilesystemLayout;
@@ -137,6 +138,40 @@ describe("planning a distribution", () => {
 		expect(plan.kind).toBe("planned");
 		if (plan.kind !== "planned") return;
 		expect(plan.writes[0]?.kind).toBe("bytes");
+	});
+
+	test("a merge entry removes cleared instruction paths the run does not deliver", async () => {
+		const destination = `${DESTINATION_ROOT}/.opencode/opencode.jsonc`;
+		const plan = await build({
+			managed: [".opencode/opencode.jsonc"],
+			desired: [
+				{
+					source: ".opencode/opencode.jsonc",
+					destination: ".opencode/opencode.jsonc",
+					mode: "merge",
+					omitInstructions: [".aicore/core/knowledge/incident-handling.md"],
+				},
+			],
+			sources: {
+				[`${SOURCE_ROOT}/.opencode/opencode.jsonc`]: JSON.stringify({
+					instructions: [
+						".aicore/core/knowledge/agent-contract.md",
+						".aicore/core/knowledge/incident-handling.md",
+					],
+				}),
+			},
+			destinationTexts: { [destination]: "{}" },
+			existing: [destination],
+		});
+
+		expect(plan.kind).toBe("planned");
+		if (plan.kind !== "planned") return;
+		const write = plan.writes[0];
+		expect(write?.kind).toBe("text");
+		if (write?.kind !== "text") return;
+		expect(JSON.parse(write.content)).toEqual({
+			instructions: [".aicore/core/knowledge/agent-contract.md"],
+		});
 	});
 
 	test("a desired path whose source is gone fails the plan instead of writing an empty file", async () => {
