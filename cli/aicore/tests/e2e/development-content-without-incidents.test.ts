@@ -2,12 +2,12 @@
  * End to end: a development-only installation carries zero incident content and
  * a full installation loads the incident rules in both editors.
  *
- * Intent: the captain's rule that a file split out of files loaded through
- * instructions joins the instructions list whenever it is delivered, and that a
- * development-only destination has no incident mention anywhere, including its
- * OpenCode configuration and Cursor rules. These cases install this checkout's
- * real payload into disposable destinations for both editors: development-only,
- * full, and full narrowed back to development.
+ * Intent: the distribution requirement that a file split out of files loaded
+ * through instructions joins the instructions list whenever it is delivered,
+ * and that a development-only destination has no incident mention anywhere,
+ * including its OpenCode configuration and Cursor rules. These cases install
+ * this checkout's real payload into disposable destinations for both editors:
+ * development-only, full, and full narrowed back to development.
  */
 
 import { readdir, readFile, rm, stat } from "node:fs/promises";
@@ -239,6 +239,11 @@ describe("narrowing a full installation to development", () => {
 		expect(full.status, full.stderr).toBe(0);
 		expect(await instructionsOf(created)).toEqual(FULL_INSTRUCTIONS);
 
+		const offered = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
+		expect(offered.status).toBe(1);
+		expect(offered.stderr).toContain("deletion declined");
+		expect(offered.stderr).toContain(INCIDENT_HANDLING);
+
 		await acceptIncidentRetirement(created, INCIDENT_PATHS.opencode);
 		const narrowed = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
 		expect(narrowed.status, narrowed.stderr).toBe(0);
@@ -259,6 +264,11 @@ describe("narrowing a full installation to development", () => {
 		const full = await invoke(argumentsFor("init", created, ["--editor", "cursor"]), created);
 		expect(full.status, full.stderr).toBe(0);
 		expect(await cursorRules(created)).toEqual(FULL_CURSOR_RULES);
+
+		const offered = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
+		expect(offered.status).toBe(1);
+		expect(offered.stderr).toContain("deletion declined");
+		expect(offered.stderr).toContain(".cursor/rules/incident-handling.mdc");
 
 		await acceptIncidentRetirement(created, INCIDENT_PATHS.cursor);
 		const narrowed = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
