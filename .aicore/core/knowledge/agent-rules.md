@@ -64,23 +64,23 @@ A report delivered to a user or to a delegate is written in the format its assig
 - These documents describe intended architecture, not verified implementation conformance. Guide status remains as recorded in navigation/metadata; a pointer does not approve a proposal. Follow applicable documented specifics; for uncovered concerns, including partial guide coverage, apply the agnostic contract and applicable shapes directly under `.aicore/core/architecture/README.md` → `## Purpose and selection`. Missing guide coverage alone never blocks implementation or review or requires creating a guide. A real contradiction, missing authority, or decision-critical evidence gap still halts the affected operation through the uncertainty/blocker route.
 - The agents named inside these documents are their historical attribution. Verification is performed by the implementing agent against the owner text, and an independent review may be requested; the standards themselves are unchanged by any review arrangement.
 
-## Register-first identification (HARD RULE)
+## Failure recovery (HARD RULE)
 
-Before formal incident identification or handling, load `incident-workflow` and follow its register-first identification, admission and close-out procedures. An incident verdict never authorizes a fix, register mutation or destructive close-out. Project registers and ticket-system operations remain destination-owned and gated.
+**Unexpected errors:** Inspect the actual error and relevant evidence, respect authorization and permissions, and assess whether applicable known-problem knowledge can help. Stop or escalate when the applicable boundary requires it.
 
-**Unexpected errors:** Inspect the actual error and relevant evidence, respect authorization and permissions, and assess whether applicable known-problem knowledge can help. Consult relevant available diagnostic catalogs and registers when they exist; use their evidence to propose a known solution, never as authority to mutate state. An ordinary development error does not itself start a formal incident, initialize incident artifacts, or require an incident register. Stop or escalate when the applicable boundary requires it.
+**Version-first rule:** before any workaround, check whether a newer supported version of the offending tool is available. If an upgrade is recommended, the dependency review in `dependency-review` covers it and the user approves it before execution; then re-verify.
 
-**Version-first rule (S-01/2-class errors):** before any workaround, check whether a newer supported version of the offending tool is available. If an upgrade is recommended, the dependency review in `dependency-review` covers it and the user approves it before execution; then re-verify.
+**Stop-and-ask rule:** two consecutive failures of the same operation, or a long-running/expensive operation that grinds, means STOP — reassess the approach and report bounded options. Do not keep retrying.
 
-**Stop-and-ask rule (S-07):** two consecutive failures of the same operation, or a long-running/expensive operation that grinds, means STOP — reassess the approach and report bounded options. Do not keep retrying.
+## Question routing (HARD RULE)
 
-**Question-routing rule (HARD RULE):** the user-facing question tool is used only for a genuine user-only decision, after available evidence and delegated investigation have been exhausted. A missing input, instruction or piece of evidence is not a question when it is resolvable: investigate, read the owner, or report the exact missing item with bounded options and a recommended default. A delegated worker that cannot proceed reports the gap to the coordinator rather than guessing, assuming, silently continuing on an unverified premise, or stalling, and never invokes the user-facing question tool itself. A delegated worker that is not blocked but has identified a decision reserved to the user, or an unresolved requirement or observable behavior, reports it rather than resolving it.
+**Question-routing rule:** the user-facing question tool is used only for a genuine user-only decision, after available evidence and delegated investigation have been exhausted. A missing input, instruction or piece of evidence is not a question when it is resolvable: investigate, read the owner, or report the exact missing item with bounded options and a recommended default. A delegated worker that cannot proceed reports the gap to the coordinator rather than guessing, assuming, silently continuing on an unverified premise, or stalling, and never invokes the user-facing question tool itself. A delegated worker that is not blocked but has identified a decision reserved to the user, or an unresolved requirement or observable behavior, reports it rather than resolving it.
 
 ## Bounded-query discipline (SELECT-in-WHERE)
 
 - Every query/read must be bounded: `TOP N`, `WHERE` filter, CTE filter, or documented pagination.
 - SELECT columns must include the filter columns when the result is used for screenshots.
-- Reuse a prior incident's query structure only after replacing ALL parameter values with the current ticket's values (prior-incident parameter quarantine).
+- Reuse a prior query's structure only after replacing ALL parameter values with the current case's values (parameter quarantine).
 - Never assume a collection/table/field exists in another environment without verifying.
 - **Inventory preflight:** before requesting a lifecycle Git-inventory read (e.g. status, stash, or ref listings, or ancestry checks) from Herald 📯 (Release Manager), check the exact invocation against the effective available permission rules; never execute a known-disallowed variant, and never weaken or renegotiate permissions to accommodate one. Matching follows the effective permission rules' own matching precedence; never infer precedence from rule specificity alone.
 

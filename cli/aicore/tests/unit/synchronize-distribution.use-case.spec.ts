@@ -31,6 +31,12 @@ type Harness = {
 	readonly adoptionAccepted?: boolean;
 	/** Whether the report destination refuses the write. */
 	readonly reportRefusal?: string;
+	/** Registry records this case reads; the default clears one development file. */
+	readonly cleared?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+	/** Units the inventory records. */
+	readonly units?: readonly ("development" | "incident")[];
+	/** Destination exclusions the inventory records. */
+	readonly exclude?: readonly string[];
 };
 
 /** Build the coordinator over fakes that record every effect. */
@@ -40,15 +46,18 @@ function build(harness: Harness = {}) {
 	const reports: string[] = [];
 	const adoptionCalls: AdoptionRequest[] = [];
 
-	const parsed = parseClearanceDocument({ schema: 2, cleared: { "a.md": { mode: "raw", unit: "development" } } });
+	const parsed = parseClearanceDocument({
+		schema: 2,
+		cleared: harness.cleared ?? { "a.md": { mode: "raw", unit: "development" } },
+	});
 	if (!parsed.ok) {
 		throw new Error("the fixture clearance must parse");
 	}
 
 	const document: BindingsDocument = {
 		editor: "opencode",
-		exclude: [],
-		units: ["development", "incident"],
+		exclude: [...(harness.exclude ?? [])],
+		units: [...(harness.units ?? ["development", "incident"])],
 		bindings: [],
 	};
 
@@ -89,9 +98,16 @@ function build(harness: Harness = {}) {
 		managed: ["a.md"],
 	};
 
-	const plan = (harness.plan ?? {
+	const planRequests: unknown[] = [];
+	const innerPlan = (harness.plan ?? {
 		execute: async () => planned,
 	}) as PlanDistribution;
+	const plan = {
+		execute: async (request: unknown) => {
+			planRequests.push(request);
+			return innerPlan.execute(request as Parameters<PlanDistribution["execute"]>[0]);
+		},
+	} as PlanDistribution;
 
 	const confirm = { execute: async () => ({ kind: "proceed" }) } as unknown as ConfirmRetirements;
 	const adoption = {
@@ -137,6 +153,15 @@ function build(harness: Harness = {}) {
 		reports,
 		adoptionCalls,
 		planned,
+		planRequests,
+		calls: (requestedUnits?: readonly ("development" | "incident")[]) =>
+			operation.execute({
+				bindingsPath: "/dest/.aicore/core.yaml",
+				sourceRoot: "/src",
+				destinationRoot: "/dest",
+				editor: "opencode",
+				...(requestedUnits === undefined ? {} : { units: requestedUnits }),
+			}),
 	};
 }
 
@@ -256,5 +281,34 @@ describe("the synchronization coordinator", () => {
 		expect(run.written).toEqual(["/dest/a.md"]);
 		expect(run.saved).toHaveLength(1);
 		expect(run.saved[0]?.bindings.map((entry) => entry.destinations)).toEqual([["a.md"]]);
+	});
+
+	test("a merge configuration receives every cleared path the run does not deliver as an omitted instruction", async () => {
+		const run = build({
+			cleared: {
+				".opencode/opencode.jsonc": { mode: "merge", unit: "baseline" },
+				kept: { mode: "raw", unit: "development" },
+				incident: { mode: "raw", unit: "incident" },
+				excluded: { mode: "raw", unit: "development" },
+			},
+			exclude: ["excluded"],
+			plan: {
+				execute: async () => ({
+					kind: "planned" as const,
+					writes: [],
+					deletions: [],
+					managed: [".opencode/opencode.jsonc", "kept"],
+				}),
+			},
+		});
+
+		const outcome = await run.calls(["development"]);
+
+		expect(outcome.ok).toBe(true);
+		const request = run.planRequests[0] as {
+			desired?: readonly { source: string; omitInstructions?: readonly string[] }[];
+		};
+		const merge = request.desired?.find((entry) => entry.source === ".opencode/opencode.jsonc");
+		expect([...(merge?.omitInstructions ?? [])].sort()).toEqual(["excluded", "incident"]);
 	});
 });

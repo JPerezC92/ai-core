@@ -5,7 +5,9 @@
  * verbatim, comments included, because the merge edits spans instead of
  * re-serializing the document. The `qmd` server's `--index` argument is
  * retargeted to the destination project's own name on every `mcp` write path and
- * in the comparison, so a write is never followed by drift.
+ * in the comparison, so a write is never followed by drift. The `instructions`
+ * list drops cleared paths the run does not deliver (`omitInstructions`), so a
+ * narrowed or excluded path leaves no instruction pointing at an absent file.
  */
 
 import type { JsoncMapping, JsoncMember, JsoncObject, JsoncValue } from "./jsonc.ts";
@@ -13,6 +15,7 @@ import { jsoncArrayElementSpan, parseJsoncObject } from "./jsonc.ts";
 
 const MEMBER_INDENT = "  ";
 const INDEX_FLAG = "--index";
+const INSTRUCTIONS_KEY = "instructions";
 const MCP_KEY = "mcp";
 const QMD_SERVER_KEY = "qmd";
 const SERVERS_KEY = "servers";
@@ -41,6 +44,7 @@ export function mergeTopLevel(
 	destinationText: string,
 	projectName: string,
 	omitMcpServers: ReadonlySet<string> = new Set(),
+	omitInstructions: ReadonlySet<string> = new Set(),
 ): string | null {
 	const source = parseJsoncObject(sourceText);
 	const destination = parseJsoncObject(destinationText);
@@ -57,7 +61,8 @@ export function mergeTopLevel(
 			sourceOnly.push(
 				member.key === MCP_KEY
 					? retargetMcpMemberText(sourceText, member, projectName, omitMcpServers)
-					: sourceText.slice(member.memberStart, member.valueEnd),
+					: sourceText.slice(member.memberStart, member.valueStart) +
+							effectiveValueText(sourceText, member, omitInstructions),
 			);
 			continue;
 		}
@@ -73,7 +78,7 @@ export function mergeTopLevel(
 			text:
 				member.key === MCP_KEY
 					? effectiveMcpValueText(sourceText, member, projectName, omitMcpServers)
-					: sourceText.slice(member.valueStart, member.valueEnd),
+					: effectiveValueText(sourceText, member, omitInstructions),
 		});
 	}
 
@@ -103,6 +108,7 @@ export function isMerged(
 	destinationText: string,
 	projectName: string,
 	omitMcpServers: ReadonlySet<string> = new Set(),
+	omitInstructions: ReadonlySet<string> = new Set(),
 ): boolean | null {
 	const source = parseJsoncObject(sourceText);
 	const destination = parseJsoncObject(destinationText);
@@ -133,7 +139,9 @@ export function isMerged(
 				? omitMcpServers.size === 0
 					? retargetMcpValue(value, projectName)
 					: effective?.value[MCP_KEY]
-				: value;
+				: key === INSTRUCTIONS_KEY && omitInstructions.size > 0
+					? filteredInstructionsValue(value, omitInstructions)
+					: value;
 		if (!jsoncEquals(destination.value[key], expected)) {
 			return false;
 		}
@@ -295,6 +303,23 @@ function qmdIndexName(value: JsoncValue): string | null {
 	}
 	const indexName = command[position];
 	return typeof indexName === "string" ? indexName : null;
+}
+
+/** Return one member's effective value text, filtering an `instructions` list when asked. */
+function effectiveValueText(sourceText: string, member: JsoncMember, omitInstructions: ReadonlySet<string>): string {
+	if (member.key !== INSTRUCTIONS_KEY || omitInstructions.size === 0 || !Array.isArray(member.value)) {
+		return sourceText.slice(member.valueStart, member.valueEnd);
+	}
+	const filtered = filteredInstructionsValue(member.value, omitInstructions) as readonly JsoncValue[];
+	return `[${filtered.map((item) => JSON.stringify(item)).join(", ")}]`;
+}
+
+/** Return an `instructions` value without the cleared paths this run does not deliver. */
+function filteredInstructionsValue(value: JsoncValue, omitInstructions: ReadonlySet<string>): JsoncValue {
+	if (!Array.isArray(value)) {
+		return value;
+	}
+	return value.filter((item) => !(typeof item === "string" && omitInstructions.has(item)));
 }
 
 /** Return an `mcp` member's raw text with its `qmd` index retargeted. */

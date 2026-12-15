@@ -31,9 +31,9 @@ Every record declares exactly one `unit`, and a record without one, or with a va
 | ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `baseline`    | no         | the contract, the rules, the workflow owner, the debt policy and the shared tooling                                        |
 | `development` | yes        | the development lifecycle: ODD templates, architecture, review, Git and pull-request procedure, and the development skills |
-| `incident`    | yes        | the incident skill, the diagnostic catalogs and the escalation policy                                                      |
+| `incident`    | yes        | the incident handling rules, the incident skill, the diagnostic catalogs and the escalation policy                         |
 
-The unit is declared metadata, not compared content: the engine reads the label and never the payload. A selectable unit carries no dependency on the other, so a destination that takes only `development` receives the baseline and the development content and nothing from `incident`. `baseline` always travels because those resources are what an enrolled destination needs to run; a selection narrows the optional units and never removes the baseline.
+The unit is declared metadata, not compared content: the engine reads the label and never the payload. `development` carries no dependency on `incident`: no baseline document and no development document names an incident-unit resource, so a destination that takes only `development` receives the baseline and the development content with zero incident mentions. `incident` is not independent of `development`: the baseline documents and workflow route development work to development skills an incident-only selection does not carry, so choosing `incident` alone is permitted by the engine but not supported. `baseline` always travels because those resources are what an enrolled destination needs to run; a selection narrows the optional units and never removes the baseline.
 
 ## Unit selection
 
@@ -46,7 +46,7 @@ The unit is declared metadata, not compared content: the engine reads the label 
 
 ## Merge exception
 
-`.opencode/opencode.jsonc` is the only shared-ownership row. Its source top-level keys win and destination-only keys survive; the `mcp` key merges by server name, so destination-only servers persist and a same-named server is source-wins. `omit_mcp_servers` names servers that stay in the source document and are never written to or required of a destination. The row is delivered to OpenCode only.
+`.opencode/opencode.jsonc` is the only shared-ownership row. Its source top-level keys win and destination-only keys survive; the `mcp` key merges by server name, so destination-only servers persist and a same-named server is source-wins. `omit_mcp_servers` names servers that stay in the source document and are never written to or required of a destination. The `instructions` list carries only cleared destination paths the run delivers: any cleared path left out by unit selection or a destination `exclude:` is removed from the destination's `instructions` on merge and comparison, so a narrowed or excluded instruction file leaves no entry behind. The row is delivered to OpenCode only.
 
 ## Directory-root expansion
 
@@ -54,8 +54,8 @@ A run enumerates each root and adds every file it holds, except dependency insta
 
 ## Editor profiles
 
-- `opencode` receives every shared row, its agents under `.opencode/agents/`, and the merged configuration. OpenCode loads the Core contract and rules through the `instructions` list in that configuration.
-- `cursor` receives the same shared rows and its agents under `.cursor/agents/`; the configuration row is `{"omitted": true}` for it. Cursor loads a rule's own text and never a file a rule points at, so the contract and rules are cleared a second time for that editor alone, under `format: "cursor-rule"`, and land as `.cursor/rules/*.mdc`.
+- `opencode` receives every shared row, its agents under `.opencode/agents/`, and the merged configuration. OpenCode loads the Core contract and rules through the `instructions` list in that configuration, joined by the incident handling rules when the incident unit is installed.
+- `cursor` receives the same shared rows and its agents under `.cursor/agents/`; the configuration row is `{"omitted": true}` for it. Cursor loads a rule's own text and never a file a rule points at, so the contract, rules and incident handling rules are cleared with their own destination under `format: "cursor-rule"`, and land as `.cursor/rules/*.mdc`.
 
 A row that declares `editors` names every supported editor exactly once, with either one safe destination path or `{"omitted": true}`.
 

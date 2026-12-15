@@ -37,6 +37,7 @@ import {
 	COLLISION_LIST_THRESHOLD,
 	type BindingMode,
 	type DistributionUnit,
+	MODE_MERGE,
 	SELECTABLE_UNITS,
 } from "#domain/synchronization/constants.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
@@ -142,7 +143,7 @@ export class SynchronizeDistribution {
 			return failed(readRefusal);
 		}
 
-		const desired: DesiredEntry[] = [];
+		let desired: DesiredEntry[] = [];
 		for (const [source, destination] of clearance.destinations) {
 			if (isExcludedSource(source, document.exclude)) {
 				continue;
@@ -163,6 +164,15 @@ export class SynchronizeDistribution {
 				...(format === undefined ? {} : { format }),
 			});
 		}
+
+		// A merge-mode configuration names instructions for paths this run may not
+		// deliver. Every cleared path left out by unit selection or exclusion is
+		// removed from destination instructions instead of pointing at nothing.
+		const desiredSources = new Set(desired.map((entry) => entry.source));
+		const omitInstructions = [...clearance.destinations.entries()]
+			.filter(([source]) => !desiredSources.has(source))
+			.map(([, destination]) => destination);
+		desired = desired.map((entry) => (entry.mode === MODE_MERGE ? { ...entry, omitInstructions } : entry));
 
 		const managed = document.bindings.flatMap((entry) => entry.destinations);
 		const firstPlan = await plan.execute({
