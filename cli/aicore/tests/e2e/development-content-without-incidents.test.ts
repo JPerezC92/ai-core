@@ -1,44 +1,68 @@
 /**
- * End to end: the development content no longer points at the incident content.
+ * End to end: a development-only installation carries zero incident content and
+ * a full installation loads the incident rules in both editors.
  *
- * Intent: the development part is distributable on its own, so a development-only
- * installation from this checkout must leave no dangling reference while a full
- * installation still routes formal incident work through the incident-unit document.
- * These cases install this checkout's real payload, never a representative subset,
- * because the rules that still named incident content are the shared documents
- * themselves.
+ * Intent: the captain's rule that a file split out of files loaded through
+ * instructions joins the instructions list whenever it is delivered, and that a
+ * development-only destination has no incident mention anywhere, including its
+ * OpenCode configuration and Cursor rules. These cases install this checkout's
+ * real payload into disposable destinations for both editors: development-only,
+ * full, and full narrowed back to development.
  */
 
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, test } from "vitest";
 
+import { parseJsoncObject } from "#domain/synchronization/jsonc.ts";
+import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
 import { CHECKOUT, createFixture, invoke, type Fixture } from "#support/aicore-cli.e2e-harness.ts";
 
 const BINDINGS = ".aicore/core.yaml";
+const layout = new LocalFilesystemLayout();
 
-/** Names only incident-unit content uses. */
-const INCIDENT_NAMES = ["incident-workflow", "escalation-policy", "diagnostics/"] as const;
+/** Every spelling only incident content or its moved rules use. */
+const INCIDENT_TERMS: readonly RegExp[] = [
+	/\bincidents?\b/i,
+	/\bincident-(?:workflow|handling)\b/i,
+	/\bescalation-policy\b/i,
+	/\b(?:LOCAL:)?S-\d\d\b/,
+	/\bdiagnostics\//i,
+	/\bincidents\//i,
+	/\bregister-first\b/i,
+];
 
-/** The shared documents a destination loads in every session. */
 const CONTRACT = ".aicore/core/knowledge/agent-contract.md";
 const RULES = ".aicore/core/knowledge/agent-rules.md";
 const WORKFLOW = ".aicore/core/knowledge/agent-workflow.md";
-
-/** The incident-unit document the shared documents route to. */
 const INCIDENT_HANDLING = ".aicore/core/knowledge/incident-handling.md";
-
-/** The condition that makes a pointer to the incident-unit document safe to leave in place. */
-const UNIT_INSTALLED = /incident unit is installed/i;
-
-/** Every line of one shared document that names the incident-unit document. */
-function pointerLines(body: string): string[] {
-	return body.split("\n").filter((line) => line.includes(INCIDENT_HANDLING));
-}
-
-/** The incident skill the incident-unit document routes to. */
 const INCIDENT_SKILL = ".agents/skills/incident-workflow/SKILL.md";
+const DIAGNOSTICS = ".aicore/core/knowledge/diagnostics/symptoms.md";
+const ESCALATION = ".aicore/core/knowledge/escalation-policy.md";
+const OPENCODE_CONFIG = ".opencode/opencode.jsonc";
+const CURSOR_RULES = ".cursor/rules";
+
+const BASELINE_INSTRUCTIONS = [CONTRACT, RULES];
+const FULL_INSTRUCTIONS = [...BASELINE_INSTRUCTIONS, INCIDENT_HANDLING];
+const CURSOR_RULE_FILES = ["agent-contract.mdc", "agent-rules.mdc"];
+const FULL_CURSOR_RULES = [...CURSOR_RULE_FILES, "incident-handling.mdc"];
+
+/** Incident-unit paths each editor delivers, used to simulate an accepted retirement. */
+const INCIDENT_PATHS = {
+	opencode: [
+		".aicore/core/knowledge/incident-handling.md",
+		".aicore/core/knowledge/escalation-policy.md",
+		".aicore/core/knowledge/diagnostics",
+		".agents/skills/incident-workflow",
+	],
+	cursor: [
+		".cursor/rules/incident-handling.mdc",
+		".aicore/core/knowledge/escalation-policy.md",
+		".aicore/core/knowledge/diagnostics",
+		".agents/skills/incident-workflow",
+	],
+} as const;
 
 let fixture: Fixture | undefined;
 
@@ -47,8 +71,8 @@ afterEach(async () => {
 	fixture = undefined;
 });
 
-/** The advanced command line this checkout answers for one run. */
-function argumentsFor(command: "init" | "check", created: Fixture, extra: readonly string[] = []): string[] {
+/** The advanced command line for one run, with any extra options appended. */
+function argumentsFor(command: "init" | "apply" | "check", created: Fixture, extra: readonly string[] = []): string[] {
 	return [
 		command,
 		"--source",
@@ -71,72 +95,88 @@ async function holds(created: Fixture, relative: string): Promise<boolean> {
 	}
 }
 
-/** Every delivered file that names one of the incident-unit resources. */
-async function filesNamingIncidentContent(root: string): Promise<string[]> {
-	const entries = await readdir(root, { recursive: true, withFileTypes: true });
+/** Every delivered file naming incident content, reading each file once. */
+async function incidentMentions(root: string): Promise<string[]> {
+	const files = await layout.enumerateFilesUnder(root);
 	const offenders: string[] = [];
-	for (const entry of entries) {
-		if (!entry.isFile() || entry.parentPath === undefined) {
-			continue;
-		}
-		const path = join(entry.parentPath, entry.name);
-		const body = await readFile(path, "utf8");
-		if (INCIDENT_NAMES.some((name) => body.includes(name))) {
-			offenders.push(path.slice(root.length + 1));
-		}
-	}
-	return offenders;
-}
-
-/** Every delivered file with a pointer to the incident-unit document that omits its condition. */
-async function filesWithUnconditionalIncidentPointer(root: string): Promise<string[]> {
-	const entries = await readdir(root, { recursive: true, withFileTypes: true });
-	const offenders: string[] = [];
-	for (const entry of entries) {
-		if (!entry.isFile() || entry.parentPath === undefined) {
-			continue;
-		}
-		const path = join(entry.parentPath, entry.name);
-		const body = await readFile(path, "utf8");
-		for (const line of pointerLines(body)) {
-			if (!UNIT_INSTALLED.test(line)) {
-				offenders.push(`${path.slice(root.length + 1)}: ${line.trim()}`);
-				break;
+	for (const file of files) {
+		const body = await readFile(join(root, file), "utf8");
+		for (const [index, line] of body.split("\n").entries()) {
+			if (INCIDENT_TERMS.some((term) => term.test(line))) {
+				offenders.push(`${file}:${String(index + 1)}: ${line.trim()}`);
 			}
 		}
 	}
 	return offenders;
 }
 
-describe("a development-only installation from this checkout", () => {
-	test("delivers no reference to the incident content it does not hold", async () => {
+/** The instructions list of a delivered OpenCode configuration. */
+async function instructionsOf(created: Fixture): Promise<readonly string[]> {
+	const text = await readFile(join(created.destination, OPENCODE_CONFIG), "utf8");
+	const value = parseJsoncObject(text)?.value["instructions"];
+	return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+/** The sorted file names under the destination's Cursor rules directory. */
+async function cursorRules(created: Fixture): Promise<readonly string[]> {
+	return (await readdir(join(created.destination, CURSOR_RULES))).sort();
+}
+
+/** Remove the incident-unit paths so a non-interactive narrowed run can apply. */
+async function acceptIncidentRetirement(created: Fixture, paths: readonly string[]): Promise<void> {
+	// The terminal confirmation path is covered by the distribution-units suite;
+	// here an accepted retirement is represented by the already-removed paths, so
+	// the narrowed run writes and strips the incident instruction entry.
+	for (const relative of paths) {
+		await rm(join(created.destination, relative), { recursive: true, force: true });
+	}
+}
+
+describe("a development-only installation", () => {
+	test("OpenCode receives zero incident mentions and only the two baseline instructions", async () => {
 		fixture = await createFixture();
 		const created = fixture;
 
-		const applied = await invoke(argumentsFor("init", created, ["--unit", "development"]), created);
+		const applied = await invoke(
+			argumentsFor("init", created, ["--editor", "opencode", "--unit", "development"]),
+			created,
+		);
 		expect(applied.status, applied.stderr).toBe(0);
-		expect(applied.stdout).toMatch(/applied/);
 
-		// The scan must be able to see the shared documents it is exonerating.
-		expect(await holds(created, CONTRACT)).toBe(true);
-		expect(await holds(created, RULES)).toBe(true);
-		expect(await holds(created, WORKFLOW)).toBe(true);
-		expect(await holds(created, INCIDENT_HANDLING)).toBe(false);
-		expect(await holds(created, INCIDENT_SKILL)).toBe(false);
-
-		expect(await filesNamingIncidentContent(created.destination)).toEqual([]);
-
-		// The shared documents may name the incident-unit document only as a pointer
-		// that states its condition; an unconditional read would point at absent
-		// content in exactly the destination this case installs.
-		for (const document of [CONTRACT, WORKFLOW]) {
-			const pointers = pointerLines(await readFile(join(created.destination, document), "utf8"));
-			expect(pointers.length, `${document} must keep its conditional pointer`).toBeGreaterThan(0);
+		for (const relative of [CONTRACT, RULES, WORKFLOW]) {
+			expect(await holds(created, relative), `${relative} must be delivered`).toBe(true);
 		}
-		expect(await filesWithUnconditionalIncidentPointer(created.destination)).toEqual([]);
+		for (const relative of [INCIDENT_HANDLING, INCIDENT_SKILL, DIAGNOSTICS, ESCALATION]) {
+			expect(await holds(created, relative), `${relative} must stay out`).toBe(false);
+		}
+		expect(await instructionsOf(created)).toEqual(BASELINE_INSTRUCTIONS);
+		expect(await incidentMentions(created.destination)).toEqual([]);
 
-		const rules = await readFile(join(created.destination, RULES), "utf8");
-		expect(rules).not.toMatch(/S-\d\d/);
+		const checked = await invoke(argumentsFor("check", created), created);
+		expect(checked.status, checked.stderr).toBe(0);
+		expect(checked.stdout.trim()).toBe("current (units: baseline, development)");
+	});
+
+	test("Cursor receives zero incident mentions and only the two baseline rules", async () => {
+		fixture = await createFixture({ editor: "cursor" });
+		const created = fixture;
+
+		const applied = await invoke(
+			argumentsFor("init", created, ["--editor", "cursor", "--unit", "development"]),
+			created,
+		);
+		expect(applied.status, applied.stderr).toBe(0);
+
+		expect(await cursorRules(created)).toEqual(CURSOR_RULE_FILES);
+		expect(await holds(created, ".cursor/rules/incident-handling.mdc")).toBe(false);
+		expect(await holds(created, INCIDENT_HANDLING)).toBe(false);
+		expect(await holds(created, OPENCODE_CONFIG)).toBe(false);
+		expect(await incidentMentions(created.destination)).toEqual([]);
+
+		for (const rule of CURSOR_RULE_FILES) {
+			const body = await readFile(join(created.destination, CURSOR_RULES, rule), "utf8");
+			expect(body.startsWith("---\nalwaysApply: true\n---\n\n")).toBe(true);
+		}
 
 		const checked = await invoke(argumentsFor("check", created), created);
 		expect(checked.status, checked.stderr).toBe(0);
@@ -144,36 +184,91 @@ describe("a development-only installation from this checkout", () => {
 	});
 });
 
-describe("a full installation from this checkout", () => {
-	test("routes formal incident work through the incident-unit document", async () => {
+describe("a full installation", () => {
+	test("OpenCode loads three instructions including the delivered incident handling rules", async () => {
 		fixture = await createFixture();
 		const created = fixture;
 
-		const applied = await invoke(argumentsFor("init", created), created);
+		const applied = await invoke(argumentsFor("init", created, ["--editor", "opencode"]), created);
 		expect(applied.status, applied.stderr).toBe(0);
 
-		const contract = await readFile(join(created.destination, CONTRACT), "utf8");
-		const workflow = await readFile(join(created.destination, WORKFLOW), "utf8");
-		expect(contract).toContain(INCIDENT_HANDLING);
-		expect(workflow).toContain(INCIDENT_HANDLING);
-
+		expect(await instructionsOf(created)).toEqual(FULL_INSTRUCTIONS);
 		const handling = await readFile(join(created.destination, INCIDENT_HANDLING), "utf8");
 		expect(handling).toContain("## Register-first identification (HARD RULE)");
+		expect(handling).toContain("## Diagnostic recovery");
+		expect(handling).toContain("## Prior-incident parameter quarantine");
+		expect(handling).toContain("## Ticket-system boundary");
 		expect(handling).toContain("## Task navigation");
-		expect(handling).toContain("incident-workflow");
-		expect(handling).toContain("escalation-policy.md");
 		expect(handling).toMatch(/S-01/);
 		expect(handling).toMatch(/S-07/);
 		expect(await holds(created, INCIDENT_SKILL)).toBe(true);
 
-		// The general recovery rules stay shared, without the catalog identifiers.
-		const rules = await readFile(join(created.destination, RULES), "utf8");
-		expect(rules).toContain("**Version-first rule:**");
-		expect(rules).toContain("**Stop-and-ask rule:**");
-		expect(rules).not.toMatch(/S-\d\d/);
+		const checked = await invoke(argumentsFor("check", created), created);
+		expect(checked.status, checked.stderr).toBe(0);
+		expect(checked.stdout.trim()).toBe("current (units: baseline, development, incident)");
+	});
+
+	test("Cursor loads three always-applied rules including incident-handling.mdc", async () => {
+		fixture = await createFixture({ editor: "cursor" });
+		const created = fixture;
+
+		const applied = await invoke(argumentsFor("init", created, ["--editor", "cursor"]), created);
+		expect(applied.status, applied.stderr).toBe(0);
+
+		expect(await cursorRules(created)).toEqual(FULL_CURSOR_RULES);
+		const handling = await readFile(join(created.destination, CURSOR_RULES, "incident-handling.mdc"), "utf8");
+		expect(handling.startsWith("---\nalwaysApply: true\n---\n\n")).toBe(true);
+		expect(handling).toContain("## Register-first identification (HARD RULE)");
+		for (const rule of CURSOR_RULE_FILES) {
+			const body = await readFile(join(created.destination, CURSOR_RULES, rule), "utf8");
+			expect(body.startsWith("---\nalwaysApply: true\n---\n\n")).toBe(true);
+		}
 
 		const checked = await invoke(argumentsFor("check", created), created);
 		expect(checked.status, checked.stderr).toBe(0);
 		expect(checked.stdout.trim()).toBe("current (units: baseline, development, incident)");
+	});
+});
+
+describe("narrowing a full installation to development", () => {
+	test("OpenCode drops the incident instruction it no longer delivers", async () => {
+		fixture = await createFixture();
+		const created = fixture;
+
+		const full = await invoke(argumentsFor("init", created, ["--editor", "opencode"]), created);
+		expect(full.status, full.stderr).toBe(0);
+		expect(await instructionsOf(created)).toEqual(FULL_INSTRUCTIONS);
+
+		await acceptIncidentRetirement(created, INCIDENT_PATHS.opencode);
+		const narrowed = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
+		expect(narrowed.status, narrowed.stderr).toBe(0);
+
+		expect(await instructionsOf(created)).toEqual(BASELINE_INSTRUCTIONS);
+		expect(await holds(created, INCIDENT_HANDLING)).toBe(false);
+		expect(await incidentMentions(created.destination)).toEqual([]);
+
+		const checked = await invoke(argumentsFor("check", created), created);
+		expect(checked.status, checked.stderr).toBe(0);
+		expect(checked.stdout.trim()).toBe("current (units: baseline, development)");
+	});
+
+	test("Cursor drops the incident rule it no longer delivers", async () => {
+		fixture = await createFixture({ editor: "cursor" });
+		const created = fixture;
+
+		const full = await invoke(argumentsFor("init", created, ["--editor", "cursor"]), created);
+		expect(full.status, full.stderr).toBe(0);
+		expect(await cursorRules(created)).toEqual(FULL_CURSOR_RULES);
+
+		await acceptIncidentRetirement(created, INCIDENT_PATHS.cursor);
+		const narrowed = await invoke(argumentsFor("apply", created, ["--unit", "development"]), created);
+		expect(narrowed.status, narrowed.stderr).toBe(0);
+
+		expect(await cursorRules(created)).toEqual(CURSOR_RULE_FILES);
+		expect(await incidentMentions(created.destination)).toEqual([]);
+
+		const checked = await invoke(argumentsFor("check", created), created);
+		expect(checked.status, checked.stderr).toBe(0);
+		expect(checked.stdout.trim()).toBe("current (units: baseline, development)");
 	});
 });

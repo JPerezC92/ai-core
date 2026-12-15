@@ -66,6 +66,8 @@ A report delivered to a user or to a delegate is written in the format its assig
 
 ## Failure recovery (HARD RULE)
 
+**Unexpected errors:** Inspect the actual error and relevant evidence, respect authorization and permissions, and assess whether applicable known-problem knowledge can help. Stop or escalate when the applicable boundary requires it.
+
 **Version-first rule:** before any workaround, check whether a newer supported version of the offending tool is available. If an upgrade is recommended, the dependency review in `dependency-review` covers it and the user approves it before execution; then re-verify.
 
 **Stop-and-ask rule:** two consecutive failures of the same operation, or a long-running/expensive operation that grinds, means STOP — reassess the approach and report bounded options. Do not keep retrying.
@@ -78,7 +80,7 @@ A report delivered to a user or to a delegate is written in the format its assig
 
 - Every query/read must be bounded: `TOP N`, `WHERE` filter, CTE filter, or documented pagination.
 - SELECT columns must include the filter columns when the result is used for screenshots.
-- Reuse a prior incident's query structure only after replacing ALL parameter values with the current ticket's values (prior-incident parameter quarantine).
+- Reuse a prior query's structure only after replacing ALL parameter values with the current case's values (parameter quarantine).
 - Never assume a collection/table/field exists in another environment without verifying.
 - **Inventory preflight:** before requesting a lifecycle Git-inventory read (e.g. status, stash, or ref listings, or ancestry checks) from Herald 📯 (Release Manager), check the exact invocation against the effective available permission rules; never execute a known-disallowed variant, and never weaken or renegotiate permissions to accommodate one. Matching follows the effective permission rules' own matching precedence; never infer precedence from rule specificity alone.
 

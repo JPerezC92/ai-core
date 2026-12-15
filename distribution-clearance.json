@@ -62,6 +62,15 @@
     },
     ".aicore/core/knowledge/incident-handling.md": {
       "mode": "raw",
+      "editors": {
+        "opencode": {
+          "destination": ".aicore/core/knowledge/incident-handling.md"
+        },
+        "cursor": {
+          "destination": ".cursor/rules/incident-handling.mdc",
+          "format": "cursor-rule"
+        }
+      },
       "unit": "incident"
     },
     ".aicore/core/knowledge/debt-policy.md": {
