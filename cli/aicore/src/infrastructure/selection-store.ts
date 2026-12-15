@@ -63,10 +63,6 @@ export class LocalJsonSelectionStore implements SelectionStore {
 		this.#path = overridePath ?? join(checkoutRoot, LOCAL_CONFIG_RELATIVE_PATH);
 	}
 
-	get path(): string {
-		return this.#path;
-	}
-
 	async read(): Promise<SavedSelection | undefined> {
 		let text: string;
 		try {

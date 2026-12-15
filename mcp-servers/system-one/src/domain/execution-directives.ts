@@ -113,7 +113,6 @@ export function projectExecutionDirectives(answers: ValidatedEvidenceAnswers): E
 	const items: ExecutionDirective[] = [];
 	for (const questionId of answerIds) {
 		const answer = answers[questionId];
-		if (answer === undefined) continue;
 		const directive = directiveFor(questionId, answer);
 		if (directive !== null) items.push(directive);
 	}

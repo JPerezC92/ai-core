@@ -14,9 +14,9 @@ import { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { EvaluateOddEvidence } from "#application/evaluate-odd-evidence.ts";
+import type { EvaluateOddEvidence } from "#application/evaluate-odd-evidence.ts";
 import type { OddEvidenceEvaluation } from "#application/evaluate-odd-evidence.ts";
-import type { OddEvidenceGateway, OddEvidenceImage, QuestionProfileSource } from "#domain/odd-evidence.ts";
+import type { OddEvidenceImage } from "#domain/odd-evidence.ts";
 
 export const ODD_EVIDENCE_TOOL_NAME = "evaluate_odd_evidence";
 
@@ -101,12 +101,9 @@ export type OddEvidenceServerOptions = {
 	readonly expectedModel: string;
 };
 
-export type OddEvidenceServerCollaborators =
-	| { readonly evaluateOddEvidence: OddEvidenceEvaluator }
-	| {
-			readonly decisionGateway: OddEvidenceGateway;
-			readonly questionProfileSource: QuestionProfileSource;
-	  };
+export type OddEvidenceServerCollaborators = {
+	readonly evaluateOddEvidence: OddEvidenceEvaluator;
+};
 
 // One mapping step from the transport payload to the operation's domain parameters.
 // No rule is applied here.
@@ -174,22 +171,11 @@ function toWireEvaluation(result: OddEvidenceEvaluation): OddEvidenceEvaluation 
 			};
 }
 
-// Composition at the edge: an already evaluated-operation collaborator is used as
-// supplied, otherwise the concrete adapters are wired into the operation here.
-function resolveEvaluator(collaborators: OddEvidenceServerCollaborators): OddEvidenceEvaluator {
-	return "evaluateOddEvidence" in collaborators
-		? collaborators.evaluateOddEvidence
-		: new EvaluateOddEvidence({
-				decisionGateway: collaborators.decisionGateway,
-				questionProfileSource: collaborators.questionProfileSource,
-			});
-}
-
 export function createOddEvidenceServer(
 	collaborators: OddEvidenceServerCollaborators,
 	options: OddEvidenceServerOptions,
 ): McpServer {
-	const evaluateOddEvidence = resolveEvaluator(collaborators);
+	const evaluateOddEvidence = collaborators.evaluateOddEvidence;
 	// Handshake identity of the portable surface, reported once when a client connects.
 	const server = new McpServer({ name: "system-one", version: "0.1.0" });
 

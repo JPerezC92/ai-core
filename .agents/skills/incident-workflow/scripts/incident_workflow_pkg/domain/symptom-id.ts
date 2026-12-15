@@ -11,20 +11,12 @@
 /** Baseline class identifier managed by the shared core. */
 export const BASELINE_SYMPTOM_ID = /^S-\d{2,}$/;
 
-/** Destination-owned class identifier, scoped to the destination's own register. */
-export const LOCAL_SYMPTOM_ID = /^LOCAL:S-\d{2,}$/;
-
 /** Either namespace, as one complete token. */
 export const SYMPTOM_ID = /^(?:LOCAL:)?S-\d{2,}$/;
 
 /** Return whether `token` is one complete symptom identifier. */
 export function isSymptomId(token: string): boolean {
 	return SYMPTOM_ID.test(token);
-}
-
-/** Return whether `token` names a destination-owned class. */
-export function isLocalSymptomId(token: string): boolean {
-	return LOCAL_SYMPTOM_ID.test(token);
 }
 
 /** A parsed symptom-reference cell. */

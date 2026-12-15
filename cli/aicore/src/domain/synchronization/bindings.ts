@@ -19,8 +19,7 @@ import {
 	SELECTABLE_UNITS,
 } from "./constants.ts";
 import { type EditorProfile, isEditorProfile } from "./editor-profile.ts";
-import type { ClearanceEntry } from "./clearance.ts";
-import { type SynchronizationFailure, drift, invalid } from "./failures.ts";
+import { type SynchronizationFailure, invalid } from "./failures.ts";
 import { isSafeRelativePath } from "./paths.ts";
 
 /** One source file and the destination files that mirror it. */
@@ -217,82 +216,6 @@ export function protectedExclusionFailure(document: BindingsDocument): Synchroni
 	return invalid(
 		`protected exclusion: ${named.join(", ")} cannot be excluded; ` + "it is a mandatory baseline resource",
 	);
-}
-
-/**
- * What the source tree and the clearance registry establish about the bound
- * sources, gathered as facts so the lifecycle decision stays in this domain.
- */
-export type SourceFacts = {
-	/** Sources the source tree still holds. */
-	readonly present: ReadonlySet<string>;
-	/** Sources the registry distributes to this destination's editor. */
-	readonly cleared: ReadonlySet<string>;
-	/** Sources the registry still covers but no longer delivers to that editor. */
-	readonly withdrawn: ReadonlySet<string>;
-};
-
-/**
- * Return the destinations more than one live binding claims.
- *
- * A destination belongs to one source. A document naming it twice cannot say
- * which source owns it, and the persisted document would be rejected by
- * {@link parseBindingsDocument} on the next read, so the run is refused before
- * any filesystem mutation rather than persisting it.
- */
-export function duplicatedDestinations(document: BindingsDocument): readonly string[] {
-	const seen = new Set<string>();
-	const duplicated: string[] = [];
-	for (const entry of document.bindings) {
-		for (const destination of entry.destinations) {
-			if (!seen.has(destination)) {
-				seen.add(destination);
-				continue;
-			}
-			if (!duplicated.includes(destination)) {
-				duplicated.push(destination);
-			}
-		}
-	}
-	return duplicated;
-}
-
-/**
- * Return the drift a bound source earns when clearance declares another
- * destination than the bindings record.
- *
- * The registry's per-editor destination is the registry's own decision, so a
- * changed one is a destination-owned migration: rewriting the bindings here
- * would move a destination's files without the operator asking, and calling the
- * destination current would hide the divergence. Only a record that declares
- * that dimension is compared — where it declares none, the destination comes
- * from the destination's own `root:` detection or an explicit declaration, and
- * the registry makes no claim to contradict.
- */
-export function destinationDrift(
-	document: BindingsDocument,
-	entries: ReadonlyMap<string, ClearanceEntry>,
-	declared: ReadonlyMap<string, string>,
-): SynchronizationFailure | null {
-	for (const entry of document.bindings) {
-		const record = entries.get(entry.source);
-		if (record === undefined || record.editors === null) {
-			continue;
-		}
-		const destination = declared.get(entry.source);
-		if (destination === undefined) {
-			continue;
-		}
-		if (entry.destinations.length === 1 && entry.destinations[0] === destination) {
-			continue;
-		}
-		return drift(
-			`destination drift: ${entry.source} is bound to '${entry.destinations.join(", ")}' but the ` +
-				`clearance registry now declares '${destination}'; a changed destination is the ` +
-				"destination owner's migration, and nothing was written",
-		);
-	}
-	return null;
 }
 
 function readBindingEntry(rawEntry: unknown, seenDestinations: Set<string>): BindingEntry | null {

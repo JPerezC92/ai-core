@@ -16,13 +16,11 @@ import type { BigIntStats } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 
-import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { type SynchronizationFailure, invalid } from "#domain/synchronization/failures.ts";
 import type { PlannedRead, WriteTargetGuard, WriteTargetRequest } from "#domain/synchronization/ports.ts";
 import {
 	type FileIdentity,
 	pathIdentity,
-	type PayloadDestinationObservation,
 	refuseReadTargets,
 	refuseWriteTargets,
 	type WriteTargetFacts,
@@ -74,12 +72,10 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 		}
 
 		const facts: WriteTargetFacts = {
-			command: request.command,
 			sourceRoot,
 			destinationRoot,
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
-			payloadDestinations: await this.#payloadDestinations(request),
 		};
 		return refuseWriteTargets(facts);
 	}
@@ -125,35 +121,11 @@ export class LocalWriteTargetGuard implements WriteTargetGuard {
 			});
 		}
 		return refuseWriteTargets({
-			command: request.command,
 			sourceRoot,
 			destinationRoot,
 			sourceFileIdentities: await sourceFileIdentities(request.sourceRoot),
 			targets,
-			payloadDestinations: await this.#payloadDestinations(request),
 		});
-	}
-
-	async #payloadDestinations(request: WriteTargetRequest): Promise<readonly PayloadDestinationObservation[]> {
-		const observations: PayloadDestinationObservation[] = [];
-		for (const entry of request.document.bindings) {
-			const mode: BindingMode | undefined = request.modes.get(entry.source);
-			if (mode !== MODE_RAW && mode !== MODE_MERGE) {
-				continue;
-			}
-			for (const destination of entry.destinations) {
-				const path = join(request.destinationRoot, destination);
-				const observed = await observe("destination payload", path);
-				observations.push({
-					path,
-					resolvedPath: observed.resolvedPath,
-					exists: observed.exists,
-					regularFile: observed.regularFile,
-					identity: observed.identity,
-				});
-			}
-		}
-		return observations;
 	}
 }
 

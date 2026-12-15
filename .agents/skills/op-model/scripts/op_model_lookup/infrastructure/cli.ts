@@ -23,7 +23,7 @@ function renderRecord(model: Model): string {
 	return `{${entries.map(([key, value]) => `${JSON.stringify(key)}: ${value}`).join(", ")}}`;
 }
 
-/** Render the models grouped by provider, noting name and cost only when known. */
+/** Render the models grouped by provider. */
 function renderGrouped(selection: readonly Model[]): string {
 	const byProvider = new Map<string, Model[]>();
 	for (const model of selection) {
@@ -39,12 +39,7 @@ function renderGrouped(selection: readonly Model[]): string {
 			left.config < right.config ? -1 : left.config > right.config ? 1 : 0,
 		);
 		for (const model of models) {
-			let line = `  ${model.config}`;
-			if (model.name !== model.id) line += ` | ${model.name}`;
-			if (model.costIn !== 0 || model.costOut !== 0) {
-				line += ` | in:${pythonFloat(model.costIn)} per 1M | out:${pythonFloat(model.costOut)} per 1M`;
-			}
-			lines.push(line);
+			lines.push(`  ${model.config}`);
 		}
 		lines.push("");
 	}

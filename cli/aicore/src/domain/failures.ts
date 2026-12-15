@@ -6,13 +6,7 @@
  * domain error from an unexpected exception.
  */
 
-export type FailureCode =
-	| "unavailable-configuration"
-	| "unsupported-editor"
-	| "unknown-editor"
-	| "invalid-destination"
-	| "invalid-revision"
-	| "invalid-bindings";
+export type FailureCode = "unavailable-configuration" | "unsupported-editor" | "unknown-editor" | "invalid-destination";
 
 export type Failure = {
 	readonly code: FailureCode;

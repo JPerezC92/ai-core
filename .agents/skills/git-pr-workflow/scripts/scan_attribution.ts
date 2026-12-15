@@ -6,19 +6,6 @@ import { decodePolicy, decodeSnapshot } from "#scripts/attribution_scan/infrastr
 import { compactJson, isDirectExecution, printError, printOut } from "#scripts/cli_delivery.ts";
 import { readFileSync } from "node:fs";
 
-// Explicit re-export surface: every typed record stays reachable by name.
-export type {
-	Artifact,
-	AttributionPolicy,
-	ChangedFile,
-	Exclusion,
-	Match,
-	ScanInput,
-	ScanResult,
-	Snapshot,
-} from "#scripts/attribution_scan/domain/records.ts";
-export { PolicyValidationError, SnapshotValidationError } from "#scripts/attribution_scan/domain/records.ts";
-
 /** The name this entry point reports in its own diagnostics. */
 const PROGRAM_NAME = "scan_attribution.ts";
 

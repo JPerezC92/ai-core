@@ -6,7 +6,6 @@ import { FilesystemFeatureSource } from "#scripts/feature_validation/infrastruct
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export { validateFeature as validate_feature } from "#scripts/feature_validation/domain/rules.ts";
 import type { PathComparisonPolicy } from "#scripts/feature_validation/domain/rules.ts";
 
 /** The host path-comparison policy: Windows paths compare case-insensitively. */
