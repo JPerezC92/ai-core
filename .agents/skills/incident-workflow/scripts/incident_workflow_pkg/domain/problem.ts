@@ -2,16 +2,8 @@ import { parseSymptomReferences } from "./symptom-id.ts";
 
 export interface ProblemFields {
 	readonly id: string;
-	readonly date: string;
 	readonly team: string;
 	readonly symptom: string;
-	readonly system: string;
-	readonly module: string;
-	readonly problem: string;
-	readonly discriminators: string;
-	readonly exclusions: string;
-	readonly evidence: string;
-	readonly rootCause: string;
 	readonly lifecycle: string;
 	readonly allowExact: string;
 	readonly status: string;
@@ -61,10 +53,5 @@ export class Problem {
 	}
 	get isExactMatchEligible(): boolean {
 		return this.fields.lifecycle === "active" && this.fields.allowExact === "yes";
-	}
-
-	activate(): Problem | ProblemError {
-		if (this.fields.lifecycle !== "candidate") return { code: "illegal_transition", message: this.id };
-		return new Problem({ ...this.fields, lifecycle: "active", allowExact: "yes" });
 	}
 }

@@ -116,34 +116,11 @@ export function parseProblemRegister(content: string): Problem[] {
 			.split("|")
 			.map((cell) => cell.trim());
 		if (cells.length !== 14 || !/^P-\d+$/.test(cells[0] ?? "")) continue;
-		const [
-			id,
-			date,
-			team,
-			symptom,
-			system,
-			module,
-			problem,
-			discriminators,
-			exclusions,
-			evidence,
-			rootCause,
-			lifecycle,
-			allowExact,
-			status,
-		] = cells;
+		const [id, , team, symptom, , , , , , , , lifecycle, allowExact, status] = cells;
 		const fields: ProblemFields = {
 			id: id!,
-			date: date!,
 			team: team!,
 			symptom: symptom!,
-			system: system!,
-			module: module!,
-			problem: problem!,
-			discriminators: discriminators!,
-			exclusions: exclusions!,
-			evidence: evidence!,
-			rootCause: rootCause!,
 			lifecycle: lifecycle!,
 			allowExact: allowExact!,
 			status: status!,
@@ -173,79 +150,4 @@ export function readProblemRows(content: string): ProblemRow[] {
 		rows.push({ id: cells[0] ?? "", symptom: cells[3] ?? "" });
 	}
 	return rows;
-}
-
-export function checkRegisterRows(content: string): string[] {
-	const violations: string[] = [];
-	const lines = content.split(/\r\n|\n|\r/);
-	for (const [index, line] of lines.entries()) {
-		const trimmed = line.trim();
-		if (!trimmed.startsWith("|")) continue;
-		const cells = trimmed
-			.replace(/^\|+|\|+$/g, "")
-			.split("|")
-			.map((cell) => cell.trim());
-		const id = cells[0] ?? "";
-		if (!/^P-\d+$/.test(id)) continue;
-		if (cells.length !== 14) {
-			violations.push(`REGISTER-1: ${id} (line ${index + 1}) has ${cells.length} columns, expected 14`);
-			continue;
-		}
-		const [
-			problemId,
-			date,
-			team,
-			symptom,
-			system,
-			module,
-			problem,
-			discriminators,
-			exclusions,
-			evidence,
-			rootCause,
-			lifecycle,
-			allowExact,
-			status,
-		] = cells;
-		const result = Problem.create({
-			id: problemId!,
-			date: date!,
-			team: team!,
-			symptom: symptom!,
-			system: system!,
-			module: module!,
-			problem: problem!,
-			discriminators: discriminators!,
-			exclusions: exclusions!,
-			evidence: evidence!,
-			rootCause: rootCause!,
-			lifecycle: lifecycle!,
-			allowExact: allowExact!,
-			status: status!,
-		});
-		if (result instanceof Problem) continue;
-		const quoted = `'${result.message}'`;
-		switch (result.code) {
-			case "invalid_team":
-				violations.push(`REGISTER-2: ${id} Team ${quoted} not in (dev, incident)`);
-				break;
-			case "invalid_lifecycle":
-				violations.push(
-					`REGISTER-3: ${id} Lifecycle ${quoted} not in (active, candidate, mitigated, resolved, retired)`,
-				);
-				break;
-			case "invalid_allow_exact":
-				violations.push(`REGISTER-4: ${id} Allow_exact ${quoted} not in (no, yes)`);
-				break;
-			case "invalid_status":
-				violations.push(`REGISTER-5: ${id} Status ${quoted} not in (closed, open)`);
-				break;
-			case "missing_symptom_reference":
-				violations.push(`REGISTER-6: ${id} Symptom ${quoted} references no S-xx`);
-				break;
-			default:
-				violations.push(`${result.code}: ${id} ${result.message}`);
-		}
-	}
-	return violations;
 }

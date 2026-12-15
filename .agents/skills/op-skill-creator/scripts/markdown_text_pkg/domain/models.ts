@@ -125,10 +125,3 @@ export interface CheckOutcome {
 	readonly findings: readonly Finding[];
 	readonly failures: readonly DomainError[];
 }
-
-/** The deterministic stdout sort key for a finding. */
-export function findingSortKey(finding: Finding): [string, number, number, string] {
-	const path = finding.path.replaceAll("\\", "/");
-	if (finding.kind === "editor-drift") return [path, 0, 0, EDITOR_DRIFT_ID];
-	return [path, finding.line, finding.column, finding.ruleId];
-}

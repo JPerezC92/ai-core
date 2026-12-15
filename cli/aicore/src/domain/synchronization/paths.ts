@@ -35,15 +35,3 @@ function splitWindowsPrefix(path: string): string | null {
 	const drive = /^[A-Za-z]:/u.exec(path);
 	return drive === null ? null : drive[0];
 }
-
-/**
- * Return the directory that contains one safe relative POSIX path.
- *
- * `""` means the path sits at the root itself, so a caller can tell a managed
- * directory apart from the root and never claim the whole destination. No
- * resolution happens: a persisted path is data an operator wrote down.
- */
-export function parentDirectory(path: string): string {
-	const separator = path.lastIndexOf("/");
-	return separator === -1 ? "" : path.slice(0, separator);
-}

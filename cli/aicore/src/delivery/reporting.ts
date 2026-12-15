@@ -25,12 +25,10 @@ const EXIT_BY_FAILURE = {
 	"unsupported-editor": EXIT_INVALID,
 	"unknown-editor": EXIT_INVALID,
 	"invalid-destination": EXIT_INVALID,
-	"invalid-revision": EXIT_INVALID,
-	"invalid-bindings": EXIT_INVALID,
 } as const;
 
 export function exitStatusForFailure(failure: Failure): number {
-	return EXIT_BY_FAILURE[failure.code] ?? EXIT_INVALID;
+	return EXIT_BY_FAILURE[failure.code];
 }
 
 /** Render one reported result as the lines the operator reads. */

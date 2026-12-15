@@ -317,7 +317,7 @@ export class SynchronizeDistribution {
 
 		const pinned: BindingsDocument = {
 			...document,
-			editor: editor ?? null,
+			editor,
 			units,
 			bindings: groupBySource(desired),
 		};

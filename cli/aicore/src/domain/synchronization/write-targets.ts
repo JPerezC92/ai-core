@@ -18,7 +18,6 @@
  * planner and the executor cannot disagree about a file's content.
  */
 
-import type { CommandName } from "./constants.ts";
 import { type SynchronizationFailure, invalid } from "./failures.ts";
 import type { PlannedPayload } from "./ports.ts";
 
@@ -77,23 +76,12 @@ export type WriteTargetObservation = {
 	readonly directory: boolean;
 };
 
-/** One observed destination a live binding writes. */
-export type PayloadDestinationObservation = {
-	readonly path: string;
-	readonly resolvedPath: string;
-	readonly exists: boolean;
-	readonly regularFile: boolean;
-	readonly identity: FileIdentity | null;
-};
-
 /** Everything the preflight rule needs, already observed. */
 export type WriteTargetFacts = {
-	readonly command: CommandName;
 	readonly sourceRoot: string;
 	readonly destinationRoot: string;
 	readonly sourceFileIdentities: readonly FileIdentity[];
 	readonly targets: readonly WriteTargetObservation[];
-	readonly payloadDestinations: readonly PayloadDestinationObservation[];
 };
 
 /** Everything the read rule needs, already observed. */

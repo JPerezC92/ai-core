@@ -213,26 +213,6 @@ function coveringRecord(
 }
 
 /**
- * The mode the registry declares for one source path, whether or not the source
- * tree still holds that file.
- *
- * Expansion answers only for files it enumerated, so it cannot classify a source
- * that was deleted upstream. This lookup answers for the path itself: a file row
- * answers directly, and a directory root answers with its default mode. A path
- * no record covers has no declared mode.
- */
-export function declaredModeFor(source: string, entries: ReadonlyMap<string, ClearanceEntry>): BindingMode | null {
-	const covering = coveringRecord(source, entries);
-	if (covering === null) {
-		return null;
-	}
-	if (covering.record.kind === "file") {
-		return covering.record.mode;
-	}
-	return covering.record.mode;
-}
-
-/**
  * The unit the registry declares for one source path, or `null` when no record
  * covers it.
  */
@@ -255,26 +235,6 @@ export function withinSelectedUnits(
 ): boolean {
 	const unit = unitOf(source, entries);
 	return unit !== null && (unit === BASELINE_UNIT || units.includes(unit));
-}
-
-/**
- * Whether the registry still covers a path, and whether it still delivers it to
- * this editor.
- *
- * `null` means no record covers the path at all, which is unresolved rather than
- * either answer: an absent record is not a withdrawal.
- */
-export function deliveryDeclaredFor(
-	source: string,
-	entries: ReadonlyMap<string, ClearanceEntry>,
-	editor: EditorProfile,
-): "delivered" | "omitted" | null {
-	const covering = coveringRecord(source, entries);
-	if (covering === null) {
-		return null;
-	}
-	const declared = covering.record.editors?.get(editor);
-	return declared?.kind === "omitted" ? "omitted" : "delivered";
 }
 
 function readRecord(path: string, rawRecord: unknown): ClearanceRecord | string {
