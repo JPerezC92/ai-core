@@ -222,25 +222,6 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.12.4)(vite@8.4.2(@types/node@24.12.4)(yaml@2.9.1))
 
-  .agents/skills/git-pr-workflow:
-    dependencies:
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.12.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: 'catalog:'
-        version: 8.4.2(@types/node@24.12.4)(yaml@2.9.1)
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.12.4)(vite@8.4.2(@types/node@24.12.4)(yaml@2.9.1))
-
   .agents/skills/incident-workflow:
     dependencies:
       yaml:

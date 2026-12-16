@@ -29,7 +29,7 @@ Merge boundaries keep their own in-procedure base sync: the authorized pull-requ
 
 ## Commit message
 
-Invoke the `git-commit` skill — it analyzes staged and unstaged changes, detects the commit style from `git log`, and writes `output/commit.txt`. Use that path as the commit-message source. Fall back to reading the diff directly only when `output/commit.txt` is absent or stale (pre-dates the current changeset), the skill has no unresolved blocker, and its effective-ignore preflight for that output has passed. Absence or staleness after a safety failure never permits fallback, writing a substitute draft, or committing from an old draft; report the actual blocker to Cipher 🔓 (Lead Orchestrator).
+Invoke the `git-commit` skill — it analyzes staged and unstaged changes, detects the commit style from `git log`, and generates the conventional commit message in memory with zero AI attribution and no file on disk. Pass that message directly to `git commit`. Fall back to reading the diff directly only when the skill draft is unavailable and no unresolved blocker stands; never bypass a safety blocker, include AI attribution, or write a commit-message draft file.
 
 ## Branch creation and switching
 
@@ -50,7 +50,7 @@ For an authorized redundant linked worktree, identify it and the primary checkou
    - **Stage**: everything else — including config files (`.gitignore`, `*.json`, `*.yaml`, etc.) and any file that plausibly relates to the described task, even if not explicitly mentioned by Cipher 🔓 (Lead Orchestrator).
    - If flagged files exist, report them to Cipher 🔓 (Lead Orchestrator) with a brief reason and wait for confirmation before staging them. Never silently drop them.
 2. **Stage.** Before any staging, read the actual symbolic branch with `git symbolic-ref --quiet --short HEAD` and verify it against the project's configured `$BASE_BRANCH` and the exact authorized task branch. Detached HEAD, a failed or unreadable branch or base configuration, missing task-branch context, a task branch equal to the base, or an unrelated current branch blocks staging and committing. If currently on the base, first complete the safe authorized creation or switch above; reread and require the symbolic branch to equal the authorized non-base task branch before staging. Record that verified branch, then run `git add` with explicit file paths derived from the `git status` output (the **stage** set, plus any flagged files Cipher 🔓 (Lead Orchestrator) confirms). Never use `git add -A` or `git add .`.
-3. **Commit.** Immediately before every commit, repeat the symbolic-branch and configured-base/task-identity verification; require the same authorized non-base branch recorded before staging. A changed branch, detached HEAD, failed read or missing context stops the commit while preserving staged work. Only then run `git commit -F output/commit.txt`. Never use `--no-verify`, `--force`, `--no-gpg-sign`. Never write commit or pull-request drafts at the repository root.
+3. **Commit.** Immediately before every commit, repeat the symbolic-branch and configured-base/task-identity verification; require the same authorized non-base branch recorded before staging. A changed branch, detached HEAD, failed read or missing context stops the commit while preserving staged work. Only then run `git commit -m "<subject>"` (adding `-m "<body>"` when a body is present) or `git commit -F -`. Never use `--no-verify`, `--force`, `--no-gpg-sign`. Never write commit or pull-request drafts at the repository root.
 
 ## Push and tag
 

@@ -1,33 +1,33 @@
 ---
 name: git-commit
-description: Generate a conventional commit message from git changes and write it to `output/commit.txt`. Use when the user wants to commit, write a commit message, prepare staged changes, or says "commit this", "make a commit", "what should my commit say", or "I'm ready to push".
+description: Generate a conventional commit message in memory from git changes for direct commit execution. Use when the user wants to commit, write a commit message, prepare staged changes, or says "commit this", "make a commit", "what should my commit say", or "I'm ready to push".
 license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.3.3
+  version: 2.0.0
   domain: git
 ---
 
 ## Steps
 
-1. Inspect the repository: working-tree status, staged and unstaged changes, recent commit subjects, and the current branch.
-2. Choose the scope of the message. When staged changes exist, describe only those; otherwise describe every unstaged change. With neither, report that there is nothing to commit and stop — never write an empty artifact.
+1. Inspect the repository context: working-tree status, staged and unstaged changes, recent commit subjects, and the current branch. When invoked outside Herald 📯 (Release Manager), obtain that Git evidence from Herald rather than running Git commands directly.
+2. Choose the scope of the message. When staged changes exist, describe only those; otherwise describe every unstaged change. With neither, report that there is nothing to commit and stop — never invent a message.
 3. Read the change content — the whole change set when it is small, the highest-signal files otherwise.
 4. Match the style already in the history, including title shape, body grouping, and language. A convention-compliant current branch supplies the default `type(scope)` prefix, but the changes are authoritative: when the branch type or scope contradicts them, use the derived prefix and report the mismatch.
-5. Before any draft write, obtain a read-only effective-ignore check for the exact `output/commit.txt` path through Herald 📯 (Release Manager), who is this project's sole Git executor. Confirm the actual path is ignored, including negation rules and whether it is already tracked; merely finding an ignore entry is not proof. Check a not-yet-created path prospectively. Not ignored, tracked, denied, failed, or inconclusive → stop and report the checked path and observed blocker to the coordinator/requester for separately authorized remediation by the existing ignore-configuration owner. This skill never edits `.gitignore` or other ignore configuration. While remediation is blocked, pending, or declined, create/overwrite neither draft nor directory and do not hand off a stale file as ready. Resume only after a fresh successful check; this grants no new Git-command authority.
-6. Write the message to `output/commit.txt` only after that check succeeds. Create `output/` if needed. Never write `commit.txt` at the repository root.
-7. Hand off. Report that `output/commit.txt` is ready for Herald 📯 (Release Manager) to stage and commit. Never print or run the commit command yourself.
+5. Compose the commit message in memory — writing no `commit.txt` or draft file to disk — with zero AI attribution or bot co-author trailers.
+6. Hand off. Return the commit message directly to Herald 📯 (Release Manager) to stage and execute `git commit -m "<subject>"` (adding `-m "<body>"` when a body is present) or `git commit -F -`. Never run a state-mutating Git command from this skill.
 
 ## Message format
 
 ### Title
 
-`type(scope): concise summary under 72 characters`
+`type(scope): concise summary of at most 72 characters`
 
 - **type**: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, or `test`. `style` means formatting, not CSS or UI design.
 - **scope**: one lowercase kebab-case token — the affected module, feature, layer, package, app side (`<app>-api`, `<app>-web`), or the shared concern behind a cross-cutting change (`deps`, `ci`, `repo`).
-- The description starts with a lowercase verb.
+- Optional `!` immediately after `(scope)` for breaking changes (`type(scope)!: summary`).
+- Imperative mood, lowercase after the colon, no trailing period, at most 72 characters (aligned with `git-pr`).
 - The title carries the why; the diff already shows the what.
 
 ### Body
@@ -46,5 +46,7 @@ Mark the title with `!` after the scope, and add a footer:
 
 ## Rules
 
-- The permitted writes are `output/commit.txt` and its `output/` parent directory when that directory is absent. Do not write the repository root, edit `.gitignore`, stage, unstage, commit, push, or run any state-mutating Git command.
-- Never invent a change summary or write an empty artifact.
+- Produce the commit message in memory only: write no `output/commit.txt`, no repository-root draft, and no `.gitignore` edit.
+- Never include an AI-attribution footer or bot co-author trailer.
+- Never stage, unstage, commit, push, or run any state-mutating Git command.
+- Never invent a change summary when there is nothing to commit.

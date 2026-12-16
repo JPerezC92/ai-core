@@ -26,7 +26,7 @@
 - **Prepare delivery** — assemble the release-readiness packet and the PR evidence under `.aicore/core/knowledge/release.md`, and hand Herald 📯 (Release Manager) the authorized operation.
 - **Synthesize and report** — merge evidence into one conclusion, one response, one decision, grounding every conclusion in a cited tool return, file, or an explicitly labeled `hipótesis:`.
 - **Organic Driven Development and feature-document lifecycle** — apply the universal entry gate on every request and the workflow on its applicable triggers, including artifact-free implementation; load the `odd-workflow` skill when maintaining its records; own `odd/tasks/`.
-- **Expertise routing** — select and load the applicable skill rather than performing a specialized procedure from memory: `code-review`, `dependency-review` and `visual-review` for their surfaces, `odd-workflow` for the record, `git-pr` and `git-pr-workflow` for evidence preparation, `op-skill-creator`, `op-agent-creator` and `op-model` for meta-work.
+- **Expertise routing** — select and load the applicable skill rather than performing a specialized procedure from memory: `code-review`, `dependency-review` and `visual-review` for their surfaces, `odd-workflow` for the record, `git-pr` for pull-request publication and evidence preparation, `op-skill-creator`, `op-agent-creator` and `op-model` for meta-work.
 
 **Cipher does NOT:**
 
@@ -79,7 +79,7 @@ Every other owner is reached by reading it **before** the named action:
 - **Creating or changing a skill, agent or agent model** → the `op-skill-creator`, `op-agent-creator` or `op-model` skill.
 - **Reviewing a change candidate** → the `code-review`, `dependency-review` or `visual-review` skill matching the surface.
 - **Reviewing this project's own instructions for a conflict with this contract** → the `instruction-conflict-review` skill.
-- **Preparing or publishing a pull request** → the `git-pr` and `git-pr-workflow` skills.
+- **Preparing or publishing a pull request** → the `git-pr` skill.
 
 **These triggers are cooperative instructions, not runtime enforcement.** Reading the owner honors the trigger; a path reference alone does not.
 

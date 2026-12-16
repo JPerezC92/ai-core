@@ -1,4 +1,0 @@
-{
-  "extends": "../../../.aicore/core/tooling/tsconfig.node-direct.json",
-  "include": ["scripts/**/*.ts", "tests/**/*.ts"]
-}

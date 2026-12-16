@@ -1,24 +1,24 @@
 ---
 name: git-branch-name
-description: Suggest a git branch name in type/scope/description format based on current changes or task context. Use when the user wants to create a branch, asks "what should I call this branch", says "I'm starting work on X", or is about to begin a feature, fix, or refactor — even if they don't explicitly say "branch name".
+description: Suggest a git branch name in type/scope/description format based on task context or current changes. Use when the user wants to create a branch, asks "what should I call this branch", says "I'm starting work on X", or is about to begin a feature, fix, or refactor — even if they don't explicitly say "branch name".
 license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.1.1
+  version: 1.2.0
   domain: git
 ---
 
 ## Steps
 
-1. Inspect the repository: working-tree status, staged and unstaged changes, recent commit subjects, the branch list, and the current branch.
-2. Read the change content — the whole change set when it is small, the highest-signal files otherwise — and treat it as authoritative for intent.
+1. Start from the authorized task context (user request, governing ODD task record, or objective) and inspect repository state: working-tree status, recent commit subjects, branch list, current branch, and workspace markers.
+2. When uncommitted or branch-local changes already exist, read the change content — the whole change set when small, the highest-signal files otherwise — and treat actual changes as authoritative over an older branch name or informal wording. When the working tree is clean (pre-implementation), derive the name directly from the task context without treating an empty diff as a blocker.
 3. Detect a multi-package workspace from the project's own workspace markers before choosing the scope level.
-4. Derive the type and scope from the changes. A current branch name that already follows the convention is evidence of intent, not authority: when the two disagree, the changes win.
+4. Derive the type and scope from the authoritative source (actual changes when present, otherwise task context). A current branch name that already follows the convention is evidence of intent, not authority: when the two disagree, the authoritative source wins.
 5. Compose `type/scope/description` using the conventions below.
 6. Report the suggested name followed by one line explaining the choice.
 
-If the change set is empty, derive the name from in-progress work — the current branch and recent history — or ask the requester what work is starting. If the current branch is already a conventional feature branch, say whether it still matches; if it is the default branch, say a feature branch is required before committing.
+If neither task context nor changes exist, derive the name from in-progress work — the current branch and recent history — or ask the requester what work is starting. If the current branch is already a conventional feature branch, say whether it still matches; if it is the default branch, say a feature branch is required before committing.
 
 ## Format
 
