@@ -2,19 +2,11 @@
 
 This guide provides checkout-local setup instructions for **this AICore source**, not test evidence or authorization to provision before the required review gates.
 
-**What the tracked `.opencode/opencode.jsonc` configures:** `system-one`, `chrome-devtools`, `memories`, `qmd`, `context7` (Context7 uses `{file:../.secrets/context7-api-key}`), `astgrep`, and `semgrep`. Configuration does not establish that a server is connected. Memories uses OpenCode's default Code Mode rather than direct native-tool exposure; catalog entries, discovery and server instructions still consume context. Its database and QMD's index are machine-local, not distributed repository data.
+**What the tracked `.opencode/opencode.jsonc` configures:** `chrome-devtools`, `memories`, `qmd`, `context7` (Context7 uses `{file:../.secrets/context7-api-key}`), `astgrep`, and `semgrep`; it also retains a `system-one` registration left after its server package was removed. Configuration does not establish that a server is connected. Memories uses OpenCode's default Code Mode rather than direct native-tool exposure; catalog entries, discovery and server instructions still consume context. Its database and QMD's index are machine-local, not distributed repository data.
 
-**What ships on OpenCode enrollment:** the same list except `system-one` and `qmd`, which are listed in `omit_mcp_servers` on the merge clearance row. QMD is disabled in this source checkout; its index is unchanged and its stale renamed path and model-load failure remain unresolved. Existing destination QMD entries survive and may require destination-owned reconciliation. Destinations must not receive launch commands under `mcp-servers/` or `.opencode/tooling/`. Cursor enrollment ships no MCP configuration.
+**What ships on OpenCode enrollment:** `chrome-devtools`, `memories`, `context7`, `astgrep`, and `semgrep`. `qmd` and the leftover `system-one` entry are listed in `omit_mcp_servers` on the merge clearance row. QMD is disabled in this source checkout; its index is unchanged and its stale renamed path and model-load failure remain unresolved. Existing destination QMD entries survive and may require destination-owned reconciliation. Destinations must not receive launch commands under `.opencode/tooling/`. Cursor enrollment ships no MCP configuration.
 
 **Portable analysis launchers.** `astgrep` is `uvx --from git+https://github.com/ast-grep/ast-grep-mcp@149e20d47bb7125fb0c1451feea2f48a98742034 ast-grep-server`. That MCP is still the official experimental Python server; destinations need `uv` and the Rust `ast-grep` CLI on `PATH` (`sg` is not an accepted substitute). `semgrep` is `uvx --from semgrep==1.182.1 semgrep mcp` with `SEMGREP_SEND_METRICS=off` and `OTEL_SDK_DISABLED=true`. That is the official Semgrep CLI MCP, not a Node rewrite of the engine. First `uvx` run needs network.
-
-**system-one** is this checkout's TypeScript MCP at `mcp-servers/system-one/src/mcp/stdio.ts`. It stays in the source configuration so AICore sessions load it, and merge omits it from destinations. It is launched exactly as registered — `node mcp-servers/system-one/src/mcp/stdio.ts`, run from the checkout root — and it serves one tool, `evaluate_odd_evidence`, over stdio.
-
-**Provisioning.** `mcp-servers/system-one` is a workspace package, so the single root `pnpm install` installs it: there is no separate install root and no second lockfile. It runs `stdio.ts` as TypeScript through Node's type stripping rather than a build step, so it needs the runtime this repository declares once in the root `package.json`.
-
-**Configuration.** The server reads `SYSTEM_ONE_ENDPOINT` (default `http://127.0.0.1:1234`), `SYSTEM_ONE_MODEL` (default `d1-2b@q8_0`), `SYSTEM_ONE_TIMEOUT_MS` (default `15000`), `SYSTEM_ONE_PROFILE` (default the package's `profiles/odd-evidence-v4.json`), `SYSTEM_ONE_TRACE_PATH` and `SYSTEM_ONE_IMAGE_DIR`. The tracked configuration sets the first three; a blank or unusable value falls back to the documented default instead of preventing the server from starting. It expects a local LM Studio-compatible endpoint at that address.
-
-**Operational trace.** The server records one JSON line per evaluation to `output/system1/events.jsonl` and writes that exchange's image bytes content-addressed under `output/system1/images/`; both default under the gitignored `output/` and both move with `SYSTEM_ONE_TRACE_PATH` and `SYSTEM_ONE_IMAGE_DIR`. The trace is operational metadata: an unwritable trace path loses the record, never the evaluation, so a defective or read-only trace location degrades observability without failing the directive. Nothing is written to stdout, which carries protocol frames; diagnostics go to stderr. There is no plugin component: AICore agents reach these directives only by calling the MCP tool, because the MCP protocol does not inject them.
 
 The `npx` servers need Node.js >= 22 and no separate provisioning step. There is no `.opencode/tooling/` Python project.
 
@@ -40,9 +32,9 @@ Keep the existing privacy controls unchanged: the `memories` server sets `MEMORI
 
 ## Lint and format
 
-One formatter and one linter cover the whole checkout, installed once at the workspace root. Every package, `mcp-servers/system-one` included, is a workspace member, so the single install reaches all of them and both tools read every file by path and resolve each file's own `tsconfig.json`.
+One formatter and one linter cover the whole checkout, installed once at the workspace root. Every package is a workspace member, so the single install reaches all of them and both tools read every file by path and resolve each file's own `tsconfig.json`.
 
-**One install covers every package.** The root `pnpm install` installs every workspace member, `mcp-servers/system-one` included, so type-aware linting and `typecheck` need no second provisioning step.
+**One install covers every package.** The root `pnpm install` installs every workspace member, so type-aware linting and `typecheck` need no second provisioning step.
 
 | Concern                | Tool              | Pinned version |
 | ---------------------- | ----------------- | -------------- |
@@ -55,7 +47,7 @@ Every pin is old enough to clear pnpm's default 24-hour release-age gate, so `pn
 ```text
 pnpm format          # rewrite the tree with Biome
 pnpm format:check    # read-only: report files that are not formatted
-pnpm lint            # oxlint, type-aware, all three source trees
+pnpm lint            # oxlint, type-aware, both source trees
 pnpm lint:fix        # oxlint with mechanical fixes
 pnpm typecheck       # tsc in every workspace package
 pnpm verify          # format:check + lint + typecheck; never writes
@@ -74,9 +66,9 @@ pnpm verify:full     # verify, then every package's test suite and the CLI end-t
 
 **Change records are validated structurally instead.** Because the formatter no longer touches `odd/tasks/`, the ODD validator is the structural gate on those documents: it rejects an unbalanced code fence, and every rule that reads a record — its title and header metadata, its Specs, Tasks and Log entries, its Log-identifier ordering, its Close entry, its user-cancellation authorization, its superseded-record obsolescence explanation, its placeholders and its retirement eligibility — reads only text outside fenced blocks. A record whose fence never closes fails validation rather than rendering its Log as code. See `.agents/skills/odd-workflow/SKILL.md` for the validator's contract.
 
-**These files are distributed.** `.editorconfig`, `biome.json`, `.oxlintrc.json` and the eight project `tsconfig.json` files are this repository's own consumption of the shared tooling standard in `.aicore/core/tooling/`, which is cleared for distribution with its adoption contract. Each of those project files extends a canonical file and keeps only what it owns: the formatter's scope, the linter's non-inheritable settings, and each project's inclusion paths. A destination receives the canonical files and decides for itself, under the adoption contract, whether and when to consume them; receiving them installs nothing and changes no project configuration.
+**These files are distributed.** `.editorconfig`, `biome.json`, `.oxlintrc.json` and the seven project `tsconfig.json` files are this repository's own consumption of the shared tooling standard in `.aicore/core/tooling/`, which is cleared for distribution with its adoption contract. Each of those project files extends a canonical file and keeps only what it owns: the formatter's scope, the linter's non-inheritable settings, and each project's inclusion paths. A destination receives the canonical files and decides for itself, under the adoption contract, whether and when to consume them; receiving them installs nothing and changes no project configuration.
 
-**Scope of the lint rules.** `import/no-relative-parent-imports` is enforced across all three source trees (`cli/**`, `.agents/skills/**`, `mcp-servers/system-one/**`), and it is the only mechanical check of this convention: it enforces the parent-traversal prohibition and nothing else. Outside it, each tree resolves a cross-directory import through the package's own `#`-prefixed Node subpath import map declared in its `package.json` — the mechanism Node ESM, `tsc` and Vitest all honour without extra configuration or dependencies — or through a relative specifier into a child directory of the importing module's own directory. `typescript/unbound-method` is disabled for test files, where `expect(port.method)` is a legitimate reference to an unbound method.
+**Scope of the lint rules.** `import/no-relative-parent-imports` is enforced across both source trees (`cli/**`, `.agents/skills/**`), and it is the only mechanical check of this convention: it enforces the parent-traversal prohibition and nothing else. Outside it, each tree resolves a cross-directory import through the package's own `#`-prefixed Node subpath import map declared in its `package.json` — the mechanism Node ESM, `tsc` and Vitest all honour without extra configuration or dependencies — or through a relative specifier into a child directory of the importing module's own directory. `typescript/unbound-method` is disabled for test files, where `expect(port.method)` is a legitimate reference to an unbound method.
 
 `pnpm lint` reports no errors and no warnings. Nine warnings that the adoption first surfaced — six `no-misused-spread` in the validators that iterate string code points, and three `no-base-to-string` where a value is stringified into a message — were corrected rather than suppressed or written around; the fixes changed validation behavior or message content, so they were delivered as a separate, behavior-bearing change outside the mechanical formatting slice.
 
@@ -84,7 +76,7 @@ pnpm verify:full     # verify, then every package's test suite and the CLI end-t
 
 This section is AICore's own binding for the mechanism the distributed guides leave to the project. The rules themselves live in `.aicore/core/architecture/implementation/stacks/typescript/scripts.md` → `## Imports and language conventions` and the common contract it cites; this document does not restate them.
 
-Three source trees are covered: `cli/aicore`, `.agents/skills/*` and `mcp-servers/system-one`.
+Two source trees are covered: `cli/aicore` and `.agents/skills/*`.
 
 - Each tree executes TypeScript directly: `module` and `moduleResolution` are `NodeNext`, with `noEmit` and `allowImportingTsExtensions`.
 - Each package declares its aliases in its own `package.json#imports` using the extensionless-key form, for example `"#domain/*": "./src/domain/*"`.
