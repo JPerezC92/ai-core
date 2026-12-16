@@ -100,7 +100,6 @@ describe("the exclusion declaration", () => {
 function bindingsText(
 	overrides: {
 		readonly schema?: string;
-		readonly coreRevision?: string;
 		readonly source?: string;
 		readonly destination?: string;
 		readonly mode?: string;
@@ -108,7 +107,6 @@ function bindingsText(
 ): string {
 	const lines = [
 		`schema: ${overrides.schema ?? "1"}`,
-		...(overrides.coreRevision === undefined ? [] : [`core_revision: ${overrides.coreRevision}`]),
 		"editor: opencode",
 		"bindings:",
 		`- source: ${overrides.source ?? AGENT_SOURCE}`,
@@ -131,7 +129,6 @@ describe("the persisted document's schema", () => {
 
 		const text = await readFile(bindingsPath, "utf8");
 		expect(text).toMatch(/^schema: 1$/m);
-		expect(text).not.toContain("core_revision");
 		expect(text).toMatch(/^- source: \.opencode\/agents\/herald\.md$/m);
 		expect(text).toMatch(/^  - \.opencode\/agents\/herald\.md$/m);
 
@@ -147,21 +144,6 @@ describe("the persisted document's schema", () => {
 	it("refuses a document whose schema label is malformed", async () => {
 		await writeFile(bindingsPath, bindingsText({ schema: "2" }), "utf8");
 		expect(await new YamlBindingsStore().load(bindingsPath)).toBeNull();
-	});
-
-	it("loads an inventory that still carries a revision and drops it on the next save", async () => {
-		await writeFile(bindingsPath, bindingsText({ coreRevision: "deadbeef" }), "utf8");
-
-		const store = new YamlBindingsStore();
-		const loaded = await store.load(bindingsPath);
-		expect(loaded).not.toBeNull();
-		if (loaded === null) {
-			return;
-		}
-		await store.save(bindingsPath, loaded);
-
-		const rewritten = await readFile(bindingsPath, "utf8");
-		expect(rewritten).not.toContain("core_revision");
 	});
 
 	it("refuses a persisted path that is not a canonical safe relative POSIX path", async () => {

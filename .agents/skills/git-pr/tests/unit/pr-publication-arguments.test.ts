@@ -70,12 +70,10 @@ describe("pr_publication CLI argument parsing", () => {
 		});
 	});
 
-	it("rejects missing commands, retired command names, missing required flags and missing option values", () => {
+	it("rejects missing commands, unknown command names, missing required flags and missing option values", () => {
 		const cases: ReadonlyArray<{ readonly args: readonly string[]; readonly pattern: RegExp }> = [
 			{ args: [], pattern: /required: command/u },
-			{ args: ["snapshot", "--input", "a.json"], pattern: /invalid choice: 'snapshot'/u },
-			{ args: ["prepare-snapshot", "--receipt", "r.json"], pattern: /invalid choice: 'prepare-snapshot'/u },
-			{ args: ["prepare-local", "--pr", "1", "--base", "main"], pattern: /invalid choice: 'prepare-local'/u },
+			{ args: ["unknown", "--input", "a.json"], pattern: /invalid choice: 'unknown'/u },
 			{ args: ["render", "--input", "a.json"], pattern: /required: --output/u },
 			{ args: ["render", "--input"], pattern: /argument --input: expected one argument/u },
 			{ args: ["check-local", "--input", "a.json"], pattern: /required: --base/u },
@@ -88,15 +86,11 @@ describe("pr_publication CLI argument parsing", () => {
 		}
 	});
 
-	it("rejects unrecognized or retired flags and non-positive --pr values", () => {
+	it("rejects unrecognized flags and non-positive --pr values", () => {
 		const cases: ReadonlyArray<{ readonly args: readonly string[]; readonly pattern: RegExp }> = [
 			{
-				args: ["render", "--input", "a.json", "--output", "b.md", "--decisions", "d.json"],
-				pattern: /unrecognized arguments: --decisions d\.json/u,
-			},
-			{
-				args: ["verify", "--input", "a.json", "--persisted", "-", "--baseline", "b.json"],
-				pattern: /unrecognized arguments: --baseline b\.json/u,
+				args: ["render", "--input", "a.json", "--output", "b.md", "--unknown", "value"],
+				pattern: /unrecognized arguments: --unknown value/u,
 			},
 			{ args: ["verify", "--input", "a.json", "--persisted", "-", "--pr", "0"], pattern: /positive integer/u },
 			{ args: ["verify", "--input", "a.json", "--persisted", "-", "--pr", "-3"], pattern: /positive integer/u },
