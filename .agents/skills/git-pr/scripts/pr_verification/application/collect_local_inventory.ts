@@ -1,10 +1,9 @@
-/** Collect the local Git inventory and the exact paths the commit range changed. */
+/** Collect the local Git inventory for one commit range. */
 
 import type { Artifact, ChangedFile } from "#scripts/attribution_scan/domain/records.ts";
-import { validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
 import type { GitInventoryPort } from "#scripts/pr_verification/domain/ports.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
-import type { CollectedInventory, LocalInventory } from "#scripts/pr_verification/domain/records.ts";
+import type { LocalInventory } from "#scripts/pr_verification/domain/records.ts";
 
 const HEAD_REVISION = "HEAD";
 
@@ -16,7 +15,7 @@ export class CollectLocalInventory {
 	}
 
 	/** Collect the immutable local inventory without writing any file to disk. */
-	execute(prNumber: number | null, base: string): CollectedInventory | VerificationError {
+	execute(prNumber: number | null, base: string): LocalInventory | VerificationError {
 		const head = this.#reader.resolveCommit(HEAD_REVISION);
 		if (head === null) {
 			return new VerificationError("GIT_REVISION_UNRESOLVED", "HEAD must resolve to a commit");
@@ -54,7 +53,7 @@ export class CollectLocalInventory {
 			source: commit,
 			content: this.#reader.readMessage(commit),
 		}));
-		const inventory: LocalInventory = {
+		return {
 			schema: 1,
 			pr_number: prNumber,
 			head_sha: head,
@@ -62,21 +61,5 @@ export class CollectLocalInventory {
 			commit_messages: commitMessages,
 			changed_files: changedFiles,
 		};
-		const invalid = validateSnapshot({
-			schema: inventory.schema,
-			pr_number: inventory.pr_number,
-			head_sha: inventory.head_sha,
-			base: inventory.base,
-			artifacts: [
-				{ surface: "pr-title", source: "local title validation boundary", content: "" },
-				{ surface: "pr-body", source: "local body validation boundary", content: "" },
-				...inventory.commit_messages,
-			],
-			changed_files: inventory.changed_files,
-		});
-		if (invalid !== undefined) {
-			return new VerificationError("SNAPSHOT_INVALID", invalid.message);
-		}
-		return { inventory, paths: [...paths] };
 	}
 }

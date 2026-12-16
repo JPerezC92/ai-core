@@ -126,24 +126,21 @@ describe("CollectLocalInventory.execute", () => {
 		const result = new CollectLocalInventory(reader).execute(null, BASE_REF);
 
 		expect(result).toEqual({
-			inventory: {
-				schema: 1,
-				pr_number: null,
-				head_sha: FIXTURE_HEAD_SHA,
-				base: BASE_REF,
-				commit_messages: [
-					{
-						surface: "commit-message",
-						source: FIXTURE_HEAD_SHA,
-						content: "feat(review): prepare publication",
-					},
-				],
-				changed_files: [
-					{ path: "src/current.py", content: "value = 1\n" },
-					{ path: "src/deleted.py", content: "" },
-				],
-			},
-			paths: ["src/current.py", "src/deleted.py"],
+			schema: 1,
+			pr_number: null,
+			head_sha: FIXTURE_HEAD_SHA,
+			base: BASE_REF,
+			commit_messages: [
+				{
+					surface: "commit-message",
+					source: FIXTURE_HEAD_SHA,
+					content: "feat(review): prepare publication",
+				},
+			],
+			changed_files: [
+				{ path: "src/current.py", content: "value = 1\n" },
+				{ path: "src/deleted.py", content: "" },
+			],
 		});
 		expect(reader.mergeBaseArguments).toEqual([[RESOLVED_BASE_COMMIT, FIXTURE_HEAD_SHA]]);
 		expect(reader.commitRanges).toEqual([[ANCESTOR_COMMIT, FIXTURE_HEAD_SHA]]);
@@ -197,14 +194,11 @@ describe("CollectLocalInventory.execute", () => {
 		const result = new CollectLocalInventory(reader).execute(80, BASE_REF);
 
 		expect(result).toMatchObject({
-			inventory: {
-				pr_number: 80,
-				changed_files: [
-					{ path: "src/current.py", content: "value = 1\n" },
-					{ path: binaryPath, content: "" },
-				],
-			},
-			paths: ["src/current.py", binaryPath],
+			pr_number: 80,
+			changed_files: [
+				{ path: "src/current.py", content: "value = 1\n" },
+				{ path: binaryPath, content: "" },
+			],
 		});
 		expect(reader.readPaths).toEqual(["src/current.py"]);
 	});

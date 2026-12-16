@@ -60,13 +60,10 @@ export class CheckLocalPublication {
 		}
 
 		const prNumber = publication.review?.prNumber ?? null;
-		const collected = new CollectLocalInventory(this.#gitReader).execute(prNumber, input.base);
-		if (collected instanceof VerificationError) return collected;
+		const inventory = new CollectLocalInventory(this.#gitReader).execute(prNumber, input.base);
+		if (inventory instanceof VerificationError) return inventory;
 
-		if (
-			publication.review !== undefined &&
-			!matchesHeadSha(collected.inventory.head_sha, publication.review.headSha)
-		) {
+		if (publication.review !== undefined && !matchesHeadSha(inventory.head_sha, publication.review.headSha)) {
 			return new VerificationError(
 				"HEAD_MISMATCH",
 				"local HEAD does not match review.headSha in the publication input",
@@ -76,16 +73,16 @@ export class CheckLocalPublication {
 		const titleSource = prNumber === null ? "PR title" : `PR #${prNumber} title`;
 		const bodySource = prNumber === null ? "PR body" : `PR #${prNumber} body`;
 		const snapshot: Snapshot = {
-			schema: collected.inventory.schema,
-			pr_number: collected.inventory.pr_number,
-			head_sha: collected.inventory.head_sha,
-			base: collected.inventory.base,
+			schema: inventory.schema,
+			pr_number: inventory.pr_number,
+			head_sha: inventory.head_sha,
+			base: inventory.base,
 			artifacts: [
 				{ surface: "pr-title", source: titleSource, content: publication.title },
 				{ surface: "pr-body", source: bodySource, content: renderedBody },
-				...collected.inventory.commit_messages,
+				...inventory.commit_messages,
 			],
-			changed_files: collected.inventory.changed_files,
+			changed_files: inventory.changed_files,
 		};
 
 		const policy = this.#readPolicy(input.policyPath);

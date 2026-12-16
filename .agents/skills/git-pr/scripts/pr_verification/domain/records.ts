@@ -12,12 +12,6 @@ export interface LocalInventory {
 	readonly changed_files: readonly ChangedFile[];
 }
 
-/** The collected local Git inventory and the exact paths the commit range changed. */
-export interface CollectedInventory {
-	readonly inventory: LocalInventory;
-	readonly paths: readonly string[];
-}
-
 /** The seven required fields of a live persisted pull-request capture from GitHub. */
 export interface PersistedCapture {
 	readonly number: number;
