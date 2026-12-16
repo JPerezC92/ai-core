@@ -55,7 +55,7 @@ export type VerdictKind = "PASS" | "ADVISORY" | "BLOCK";
 
 /** The review record of one pull request at one immutable head. */
 export interface ReviewRecord {
-	readonly prNumber: number;
+	readonly prNumber?: number;
 	readonly headSha: string;
 	readonly baseRef: string;
 	readonly findings: readonly PublicationFinding[];
@@ -79,10 +79,13 @@ export interface PublicationError {
 	readonly message: string;
 }
 
-/** The receipt of one prepared publication artifact. */
-export interface PreparationReceipt {
+/** The metadata returned after rendering one publication body to disk. */
+export interface RenderedPublication {
 	readonly status: "prepared";
+	readonly command: "render";
 	readonly title: string;
+	readonly headSha?: string;
+	readonly prNumber?: number;
 }
 
 export function publicationError(code: string, message: string): PublicationError {

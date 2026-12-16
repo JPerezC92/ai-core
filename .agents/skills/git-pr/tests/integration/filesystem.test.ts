@@ -5,11 +5,17 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { Publication, PublicationError } from "#scripts/pr_content/domain/records.ts";
 import {
-	createArtifact,
+	InputOutputFailure,
 	readPublicationInput,
-	reserveArtifact,
+	readText,
+	writeArtifactAtomically,
 } from "#scripts/pr_content/infrastructure/filesystem.ts";
-import { makeCreationDocument, makeReviewDocument, makeReviewInput } from "#tests/support/publication-fixtures.ts";
+import {
+	makeCreationDocument,
+	makeReviewDocument,
+	makeReviewInput,
+	makeSingleStageDocument,
+} from "#tests/support/publication-fixtures.ts";
 
 const roots: string[] = [];
 
@@ -19,19 +25,18 @@ function root(): string {
 	return path;
 }
 
-/** Write one supplied document to a temporary file and read it back through the adapter. */
 function readDocument(value: unknown): Publication | PublicationError {
-	const source = join(root(), "publication.json");
+	const source = join(root(), "pr-publication.json");
 	writeFileSync(source, typeof value === "string" ? value : JSON.stringify(value));
 	return readPublicationInput(source);
 }
 
-/** Return the error raised by the adapter, failing when it returns instead of throwing. */
-function thrownBy(action: () => void): NodeJS.ErrnoException {
+function thrownBy(action: () => void): InputOutputFailure {
 	try {
 		action();
 	} catch (error) {
-		return error as NodeJS.ErrnoException;
+		expect(error).toBeInstanceOf(InputOutputFailure);
+		return error as InputOutputFailure;
 	}
 	throw new Error("expected the adapter to throw");
 }
@@ -41,8 +46,8 @@ afterEach(() => {
 });
 
 describe("reading the supplied publication input", () => {
-	it("maps the supplied JSON file into typed records", () => {
-		const source = join(root(), "publication.json");
+	it("maps a review document with prNumber into typed records", () => {
+		const source = join(root(), "pr-publication.json");
 		writeFileSync(source, makeReviewInput());
 
 		const result = readPublicationInput(source);
@@ -54,6 +59,16 @@ describe("reading the supplied publication input", () => {
 		expect(result.review?.verdict?.kind).toBe("PASS");
 		expect(result.testPlan[0]?.evidence?.executor).toBe("Cipher");
 		expect(result.testPlan[1]?.decision?.actor).toBe("author");
+	});
+
+	it("maps a single-stage document without review.prNumber into typed records", () => {
+		const mapped = readDocument(makeSingleStageDocument());
+
+		expect("code" in mapped).toBe(false);
+		if ("code" in mapped) return;
+		expect(mapped.review).toBeDefined();
+		expect(mapped.review?.prNumber).toBeUndefined();
+		expect(mapped.testPlan[0]?.status).toBe("PASSED");
 	});
 
 	it("maps a creation-stage document into typed records", () => {
@@ -68,7 +83,7 @@ describe("reading the supplied publication input", () => {
 	});
 
 	it("refuses an input that is not decodable JSON", () => {
-		const source = join(root(), "publication.json");
+		const source = join(root(), "pr-publication.json");
 		writeFileSync(source, "not json");
 
 		expect(readPublicationInput(source)).toMatchObject({ code: "INPUT_INVALID" });
@@ -184,38 +199,41 @@ describe("reading the supplied publication input", () => {
 		for (const document of documents) expect(readDocument(document)).toMatchObject({ code: "INPUT_INVALID" });
 	});
 
-	it("throws for a missing input path instead of returning a value", () => {
+	it("throws an InputOutputFailure for a missing input path instead of returning a value", () => {
 		const error = thrownBy(() => readPublicationInput(join(root(), "absent.json")));
 
 		expect(error.code).toBe("ENOENT");
 	});
 });
 
-describe("exclusive artifact creation", () => {
-	it("writes the supplied content as the artifact's exact bytes", () => {
-		const path = join(root(), "body.md");
+describe("atomic body writing", () => {
+	it("writes the supplied content as exact UTF-8 bytes without leaving temporary files", () => {
+		const directory = root();
+		const path = join(directory, "pr-body.md");
 		const content = "## Summary\n\n- one bullet\n";
 
-		createArtifact(path, content);
+		writeArtifactAtomically(path, content);
 
 		expect(readFileSync(path)).toEqual(Buffer.from(content, "utf8"));
+		expect(readdirSync(directory)).toEqual(["pr-body.md"]);
 	});
 
-	it("refuses an existing artifact and leaves its bytes unchanged", () => {
-		const path = join(root(), "body.md");
-		createArtifact(path, "existing body\n");
+	it("overwrites an existing body atomically without leaving sibling temp or receipt files", () => {
+		const directory = root();
+		const path = join(directory, "pr-body.md");
+		writeArtifactAtomically(path, "initial body\n");
 
-		const error = thrownBy(() => createArtifact(path, "replacement body\n"));
+		writeArtifactAtomically(path, "updated body\n");
 
-		expect(error.code).toBe("EEXIST");
-		expect(readFileSync(path, "utf8")).toBe("existing body\n");
+		expect(readFileSync(path, "utf8")).toBe("updated body\n");
+		expect(readdirSync(directory)).toEqual(["pr-body.md"]);
 	});
 
 	it("throws and creates nothing when the parent directory is missing", () => {
 		const directory = root();
-		const path = join(directory, "absent", "body.md");
+		const path = join(directory, "absent", "pr-body.md");
 
-		const error = thrownBy(() => createArtifact(path, "content\n"));
+		const error = thrownBy(() => writeArtifactAtomically(path, "content\n"));
 
 		expect(error.code).toBe("ENOENT");
 		expect(existsSync(path)).toBe(false);
@@ -223,34 +241,20 @@ describe("exclusive artifact creation", () => {
 	});
 });
 
-describe("reserving an artifact path", () => {
-	it("reserves the path exclusively and commits its content", () => {
-		const path = join(root(), "body.md.receipt.json");
+describe("strict UTF-8 text reading", () => {
+	it("preserves exact line endings without translating CRLF", () => {
+		const path = join(root(), "capture.json");
+		writeFileSync(path, Buffer.from("line1\r\nline2\n", "utf8"));
 
-		const reservation = reserveArtifact(path);
-		reservation.commit('{"status":"prepared"}\n');
-
-		expect(readFileSync(path, "utf8")).toBe('{"status":"prepared"}\n');
+		expect(readText(path)).toBe("line1\r\nline2\n");
 	});
 
-	it("refuses a path that is already occupied", () => {
-		const path = join(root(), "body.md.receipt.json");
-		writeFileSync(path, "previous receipt\n");
+	it("rejects invalid UTF-8 bytes such as UTF-16LE captures", () => {
+		const path = join(root(), "utf16.json");
+		writeFileSync(path, Buffer.from([0xff, 0xfe, 0x7b, 0x00, 0x7d, 0x00]));
 
-		const error = thrownBy(() => reserveArtifact(path));
+		const error = thrownBy(() => readText(path));
 
-		expect(error.code).toBe("EEXIST");
-		expect(readFileSync(path, "utf8")).toBe("previous receipt\n");
-	});
-
-	it("releases the reservation without leaving an artifact behind", () => {
-		const directory = root();
-		const path = join(directory, "body.md.receipt.json");
-
-		const reservation = reserveArtifact(path);
-		reservation.release();
-
-		expect(existsSync(path)).toBe(false);
-		expect(readdirSync(directory)).toEqual([]);
+		expect(error.message).toBe("the encoded data was not valid for encoding utf-8");
 	});
 });

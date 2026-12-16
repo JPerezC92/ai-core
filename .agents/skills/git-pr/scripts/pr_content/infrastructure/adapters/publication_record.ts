@@ -72,7 +72,7 @@ const verdictSchema = z.strictObject({
 });
 
 const reviewSchema = z.strictObject({
-	prNumber: z.number(),
+	prNumber: z.number().optional(),
 	headSha: z.string(),
 	baseRef: z.string(),
 	findings: z.array(findingSchema),
@@ -151,7 +151,7 @@ function toDebt(value: DebtInput): PublicationDebt {
 /** Map parsed shape data into one typed review record. */
 function toReview(value: ReviewInput): ReviewRecord {
 	return {
-		prNumber: value.prNumber,
+		...(value.prNumber === undefined ? {} : { prNumber: value.prNumber }),
 		headSha: value.headSha,
 		baseRef: value.baseRef,
 		findings: value.findings.map(toFinding),

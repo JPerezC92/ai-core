@@ -141,10 +141,6 @@
       "mode": "raw",
       "unit": "incident"
     },
-    ".agents/skills/git-pr-workflow/": {
-      "mode": "raw",
-      "unit": "development"
-    },
     ".agents/skills/odd-workflow/": {
       "mode": "raw",
       "unit": "development"

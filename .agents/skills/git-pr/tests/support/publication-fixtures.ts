@@ -1,7 +1,6 @@
 /** Shared fixtures for pull-request publication preparation. */
 
-import { PreparePublication } from "#scripts/pr_content/application/prepare_publication.ts";
-import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
+import { RenderPublication } from "#scripts/pr_content/application/render_publication.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
@@ -10,7 +9,7 @@ import type {
 	PublicationFinding,
 	TestEvidence,
 } from "#scripts/pr_content/domain/records.ts";
-import { encodePreparationReceipt } from "#scripts/pr_content/infrastructure/adapters/prepared_receipt.ts";
+import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 
 export const HEAD_SHA = "abc1234def5678abc1234def5678abc1234def56";
 export const BASE_REF = "main";
@@ -60,7 +59,7 @@ export function makeDebt(overrides: Partial<PublicationDebt> = {}): PublicationD
 	};
 }
 
-/** A creation-stage publication document. */
+/** A creation-stage publication document without review evidence. */
 export interface CreationDocument {
 	readonly schemaVersion: number;
 	readonly title: string;
@@ -68,23 +67,22 @@ export interface CreationDocument {
 	readonly testPlan: readonly { readonly text: string; readonly status: string }[];
 }
 
-/** A review-stage publication document. */
+/** A review-stage publication document with optional `prNumber`. */
 export interface ReviewDocument {
 	readonly schemaVersion: number;
 	readonly title: string;
 	readonly summary: string[];
 	readonly testPlan: readonly Record<string, unknown>[];
 	readonly review: {
-		readonly prNumber: number;
+		readonly prNumber?: number;
 		readonly headSha: string;
 		readonly baseRef: string;
 		readonly findings: readonly Record<string, unknown>[];
 		readonly debt: readonly Record<string, unknown>[];
-		readonly verdict: { readonly kind: string; readonly basis: string };
+		readonly verdict?: { readonly kind: string; readonly basis: string };
 	};
 }
 
-/** A creation-stage publication document. */
 export function makeCreationDocument(): CreationDocument {
 	return {
 		schemaVersion: 1,
@@ -97,13 +95,35 @@ export function makeCreationDocument(): CreationDocument {
 	};
 }
 
-/** A creation-stage publication document as its JSON input. */
 export function makeCreationInput(): string {
 	return JSON.stringify(makeCreationDocument());
 }
 
-/** A review-stage publication document. */
-export function makeReviewDocument(): ReviewDocument {
+/** A one-stage publication document with verified evidence and no `prNumber` yet. */
+export function makeSingleStageDocument(
+	overrides: { headSha?: string; baseRef?: string; title?: string } = {},
+): ReviewDocument {
+	return {
+		schemaVersion: 1,
+		title: overrides.title ?? TITLE,
+		summary: [SUMMARY],
+		testPlan: [
+			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
+			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
+		],
+		review: {
+			headSha: overrides.headSha ?? HEAD_SHA,
+			baseRef: overrides.baseRef ?? BASE_REF,
+			findings: [],
+			debt: [],
+		},
+	};
+}
+
+/** A review publication document carrying an assigned `prNumber` and passing verdict. */
+export function makeReviewDocument(
+	overrides: { prNumber?: number; headSha?: string; baseRef?: string } = {},
+): ReviewDocument {
 	return {
 		schemaVersion: 1,
 		title: TITLE,
@@ -113,9 +133,9 @@ export function makeReviewDocument(): ReviewDocument {
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
 		],
 		review: {
-			prNumber: 12,
-			headSha: HEAD_SHA,
-			baseRef: BASE_REF,
+			prNumber: overrides.prNumber ?? 12,
+			headSha: overrides.headSha ?? HEAD_SHA,
+			baseRef: overrides.baseRef ?? BASE_REF,
 			findings: [],
 			debt: [],
 			verdict: { kind: "PASS", basis: "Zero open findings; every required check is verified." },
@@ -123,12 +143,10 @@ export function makeReviewDocument(): ReviewDocument {
 	};
 }
 
-/** A review-stage publication document as its JSON input. */
 export function makeReviewInput(): string {
 	return JSON.stringify(makeReviewDocument());
 }
 
-/** A typed creation-stage publication record. */
 export function makeCreationPublication(): Publication {
 	return {
 		schemaVersion: 1,
@@ -141,8 +159,29 @@ export function makeCreationPublication(): Publication {
 	};
 }
 
-/** A typed review-stage publication record. */
-export function makeReviewPublication(): Publication {
+export function makeSingleStagePublication(
+	overrides: { headSha?: string; baseRef?: string; title?: string } = {},
+): Publication {
+	return {
+		schemaVersion: 1,
+		title: overrides.title ?? TITLE,
+		summary: [SUMMARY],
+		testPlan: [
+			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
+			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
+		],
+		review: {
+			headSha: overrides.headSha ?? HEAD_SHA,
+			baseRef: overrides.baseRef ?? BASE_REF,
+			findings: [],
+			debt: [],
+		},
+	};
+}
+
+export function makeReviewPublication(
+	overrides: { prNumber?: number; headSha?: string; baseRef?: string } = {},
+): Publication {
 	return {
 		schemaVersion: 1,
 		title: TITLE,
@@ -152,9 +191,9 @@ export function makeReviewPublication(): Publication {
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
 		],
 		review: {
-			prNumber: 12,
-			headSha: HEAD_SHA,
-			baseRef: BASE_REF,
+			prNumber: overrides.prNumber ?? 12,
+			headSha: overrides.headSha ?? HEAD_SHA,
+			baseRef: overrides.baseRef ?? BASE_REF,
 			findings: [],
 			debt: [],
 			verdict: { kind: "PASS", basis: "Zero open findings; every required check is verified." },
@@ -162,19 +201,12 @@ export function makeReviewPublication(): Publication {
 	};
 }
 
-/**
- * Prepare one supplied publication record with every collaborator doubled.
- *
- * The case observes only the operation's acceptance or refusal, so the doubles record nothing and
- * the caller supplies the record it wants judged.
- */
+/** Render one supplied publication record with doubled IO ports and return any refusal code. */
 export function refusePublication(publication: Publication): string {
-	const result = new PreparePublication(
+	const result = new RenderPublication(
 		() => publication,
 		() => undefined,
-		() => ({ commit: () => undefined, release: () => undefined }),
 		renderPublication,
-		encodePreparationReceipt,
-	).execute({ inputPath: "publication.json", bodyPath: "body.md", receiptPath: "body.md.receipt.json" });
+	).execute({ inputPath: "publication.json", bodyPath: "body.md" });
 	return isPublicationError(result) ? result.code : "";
 }

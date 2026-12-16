@@ -12,7 +12,7 @@ The governing ODD record's closure is a precondition of the packet, not an item 
 
 ### Delivery evidence
 
-The PR body carries the delivery evidence: `## Summary`, a `## Test plan` of `- [ ]` items, `## Findings / blockers`, `## Test evidence`, and `## Open debt`. The canonical presentation is `.agents/skills/git-pr/references/_pr-evidence-format.md`; assembly and publication are `.agents/skills/git-pr-workflow/SKILL.md`.
+The PR body carries the delivery evidence: `## Summary`, a `## Test plan` of `- [ ]` items, `## Findings / blockers`, `## Test evidence`, and `## Open debt`. The canonical presentation is `.agents/skills/git-pr/references/_pr-evidence-format.md`; assembly, validation, local checking and publication verification are `.agents/skills/git-pr/SKILL.md`.
 
 - Every required test-plan item is checked with the observed result that verifies it. An unchecked required item means the delivery is **not ready**.
 - Every finding carries its ID, severity, status and evidence. An open `BLOCK` finding means **not ready**.
@@ -32,7 +32,7 @@ After merge, verify and report the outcome; do not automatically edit tracked fi
 ### Execution owners
 
 - Git and GitHub operations of every kind — repository inspection, branch, worktree, staging, commit, push, PR creation, PR-body publication, delete — are executed by Herald 📯 (Release Manager) alone. Every other agent obtains Git- and GitHub-derived evidence from Herald 📯 (Release Manager) and never runs the command.
-- PR publication procedure: `.agents/skills/git-pr-workflow/SKILL.md` (content preparation stays in `.agents/skills/git-pr/SKILL.md`)
+- PR publication procedure: `.agents/skills/git-pr/SKILL.md` (single owner for content preparation, local attribution checking and persisted-body verification)
 - PR body format: `.agents/skills/git-pr/SKILL.md` and `.agents/skills/git-pr/references/_pr-evidence-format.md`; the presentation standard is `git-pr`'s reference
 - Cleanup proof: the native merge-proof procedure in `.aicore/core/knowledge/pull-request-execution.md` → `## Post-merge branch cleanup` — the PR's recorded merge commit reachable from the verified base, together with the verified PR identity and the pinned local and remote branch tips. It is evidence only, never authorization, and no separate validator runs.
 - A pull-request merge is never an agent operation. Merging is the user's alone under every instruction.

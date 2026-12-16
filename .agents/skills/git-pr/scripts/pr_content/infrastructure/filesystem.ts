@@ -1,42 +1,87 @@
-/** Read supplied publication inputs and exclusively create publication artifacts. */
+/** Read supplied inputs and atomically write rendered pull-request bodies. */
 
-import { closeSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 import { publicationError } from "#scripts/pr_content/domain/records.ts";
 import type { Publication, PublicationError } from "#scripts/pr_content/domain/records.ts";
-import type { ReservedArtifact } from "#scripts/pr_content/domain/ports.ts";
 import { mapPublication } from "#scripts/pr_content/infrastructure/adapters/publication_record.ts";
 
-/** Create a new artifact exclusively, leaving existing files untouched. */
-export function createArtifact(path: string, content: string): void {
-	writeFileSync(path, content, { encoding: "utf8", flag: "wx" });
+/** Report a filesystem or strict-UTF-8 decoding error as an input/output boundary failure. */
+export class InputOutputFailure extends Error {
+	readonly code: string | undefined;
+
+	constructor(message: string, code?: string) {
+		super(message);
+		this.name = "InputOutputFailure";
+		this.code = code;
+	}
 }
 
-/** Reserve an artifact path exclusively before its content is known. */
-export function reserveArtifact(path: string): ReservedArtifact {
-	const descriptor = openSync(path, "wx");
-	let finished = false;
-	return {
-		commit(content: string): void {
-			if (finished) return;
-			finished = true;
-			try {
-				writeFileSync(descriptor, content, "utf8");
-			} finally {
-				closeSync(descriptor);
-			}
-		},
-		release(): void {
-			if (finished) return;
-			finished = true;
-			closeSync(descriptor);
-			try {
-				unlinkSync(path);
-			} catch {
-				// The reserved artifact is already gone; there is nothing left to release.
-			}
-		},
-	};
+/** Decode bytes strictly as UTF-8 without stripping a byte-order mark. */
+function decodeUtf8Strict(raw: Buffer): string {
+	return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+}
+
+/** Read UTF-8 bytes from a file path without newline or BOM translation. */
+export function readText(path: string): string {
+	let raw: Buffer;
+	try {
+		raw = readFileSync(path);
+	} catch (error) {
+		const errno = error as NodeJS.ErrnoException;
+		throw new InputOutputFailure(errno.message, errno.code);
+	}
+	try {
+		return decodeUtf8Strict(raw);
+	} catch {
+		throw new InputOutputFailure("the encoded data was not valid for encoding utf-8");
+	}
+}
+
+/** Read UTF-8 bytes from standard input without newline or BOM translation. */
+export function readStdinText(): string {
+	let raw: Buffer;
+	try {
+		raw = readFileSync(0);
+	} catch (error) {
+		const errno = error as NodeJS.ErrnoException;
+		throw new InputOutputFailure(errno.message, errno.code);
+	}
+	try {
+		return decodeUtf8Strict(raw);
+	} catch {
+		throw new InputOutputFailure("the encoded data was not valid for encoding utf-8");
+	}
+}
+
+/**
+ * Write UTF-8 text atomically to a sibling temporary file and replace the target path.
+ *
+ * The parent directory must already exist so the writer never creates an unverified path outside
+ * the caller's delivery directory.
+ */
+export function writeArtifactAtomically(path: string, content: string): void {
+	const parent = dirname(path);
+	const tempPath = join(parent, `.${basename(path)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+	try {
+		writeFileSync(tempPath, content, { encoding: "utf8", flag: "wx" });
+	} catch (error) {
+		const errno = error as NodeJS.ErrnoException;
+		throw new InputOutputFailure(errno.message, errno.code);
+	}
+	try {
+		renameSync(tempPath, path);
+	} catch (error) {
+		try {
+			unlinkSync(tempPath);
+		} catch {
+			// Best-effort cleanup of the staging temp file before propagating the rename error.
+		}
+		const errno = error as NodeJS.ErrnoException;
+		throw new InputOutputFailure(errno.message, errno.code);
+	}
 }
 
 /**
@@ -46,10 +91,16 @@ export function reserveArtifact(path: string): ReservedArtifact {
  * refusal and is returned as a value.
  */
 export function readPublicationInput(path: string): Publication | PublicationError {
-	const bytes = readFileSync(path);
+	let bytes: Buffer;
+	try {
+		bytes = readFileSync(path);
+	} catch (error) {
+		const errno = error as NodeJS.ErrnoException;
+		throw new InputOutputFailure(errno.message, errno.code);
+	}
 	let value: unknown;
 	try {
-		value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+		value = JSON.parse(decodeUtf8Strict(bytes));
 	} catch {
 		return publicationError("INPUT_INVALID", "valid JSON publication required");
 	}
