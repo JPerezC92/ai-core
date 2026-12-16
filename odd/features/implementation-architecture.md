@@ -1,0 +1,28 @@
+# Implementation architecture
+
+The single language-agnostic implementation architecture contract governing how domain, application, infrastructure and external interface responsibilities are modelled, organized and exposed across complexity levels and application shapes, and how language and framework guides specialize it without contradicting it.
+
+**Status:** achieved
+
+## Requirements
+
+- [x] R1 — An L3 application operation is a class exposing one `execute()` operation, with its required collaborators provided by constructor injection, in every supported language; at L1 and L2 no operation form is imposed.
+- [x] R2 — The class requirement does not introduce an abstract base class, an interface for every class, an inheritance hierarchy without a polymorphic need, a forwarding service layer, or a pass-through wrapper.
+- [x] R3 — User-interface components, hooks and general-purpose utilities are not application use cases and are not turned into classes by the use-case requirement.
+- [x] R4 — A domain entity owns its applicable business invariants and legal transitions, a value object encapsulates its domain semantics, and a data-only record is used only where the type genuinely carries no identity-based behaviour or legal transition.
+- [x] R5 — A transformation governed by a business rule belongs to the domain, a transformation between an external representation and domain data belongs to the infrastructure boundary owning that representation, and an infrastructure adapter contains no business rule.
+- [x] R6 — Infrastructure adapter and outside-data mapping modules occupy `infrastructure/adapters/` and repository adapters occupy `infrastructure/repositories/`, each directory created only where its responsibility exists.
+- [x] R7 — The canonical directory organization is shared across languages within each application shape, so equivalent responsibilities are organised the same way in every language, while the backend, frontend and scripts shapes keep their own legitimate differences and each language keeps its own filename conventions.
+- [x] R8 — No presentation directory is a mandatory part of the canonical organization.
+- [x] R9 — The language-agnostic architectural rules are the authoritative statement of the architecture, and the application-shape guides and the language and framework guides specialize them without contradicting or redefining them.
+- [x] R10 — A project selects one complexity level from evidenced architectural boundaries rather than from line counts, file counts, external-effect counts or project type, and the level governs the project's principal boundaries without being applied recursively to every component.
+- [x] R11 — At L1 and L2 no domain, application or infrastructure directory is mandatory; at L3 the canonical layer layout applies in full.
+- [x] R12 — An Interface responsibility exists wherever an external entry edge exists, owns channel parsing, one mapping step, delegation and outcome binding, holds no business rule, and may delegate to one or several operations rather than exactly one.
+- [x] R13 — At L3 an interface module obtains data only through an application operation and never imports a persistence adapter, repository implementation, external client or infrastructure IO helper, whether or not they share a directory; at L1 and L2 a handler may orchestrate external effects directly provided the decision it applies stays separate from the effect, and no additional file, class or wrapper is required; transport frameworks, SDKs, clients and drivers remain permitted at every level.
+- [x] R14 — An independent Interface directory is named `interfaces/` when explicitly authorized, is optional and is never required, and an approved differently-named interface directory is retained rather than renamed.
+- [x] R15 — At L3 interface modules and infrastructure adapters remain independent outer boundaries before and after extraction; extraction changes no application operation, domain type or port, is permitted only on evidenced maintenance or dependency-boundary problems, and is separately authorized.
+- [x] R16 — Architecture classification requires no documentation for a trivial implementation; a project-level architecture record is required only for a genuine project-level architectural decision or for a change to an approved architecture.
+- [x] R17 — The architecture documentation distinguishes reported compliance from independently verified compliance and asserts no implementation conformance without supporting evidence.
+- [x] R18 — A new project-owned REST JSON API publishes the JSend envelope with the appropriate HTTP status: `success` with the payload in `data`, `fail` with a documented stable `data.code`, and `error` with a safe client-facing message; a bodyless, binary, streaming or other-protocol response keeps its own format, and an approved alternative error envelope stays valid inside its declared scope.
+- [x] R19 — Each external interface publishes the contract its own channel owns: a CLI uses exit codes, `stdout` and `stderr` with documented machine-readable JSON where it offers one; an MCP tool returns its negotiated native result with a declared output schema; a frontend consumes the published API contract at one mapping boundary; and an internal game, UI or engine channel uses typed contracts appropriate to its consumers.
+- [x] R20 — A published output contract stays compatible: the producer and the consumer agree on the payload schema, its required and optional values and its error identifiers, and no published response format, CLI stream, exit code or MCP tool-result schema changes incompatibly without explicit authorization and a migration plan.
