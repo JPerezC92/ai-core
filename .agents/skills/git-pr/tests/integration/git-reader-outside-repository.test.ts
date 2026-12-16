@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { GitBoundaryError, GitReader } from "#scripts/pr_verification/infrastructure/git_reader.ts";
-import { limitRepositorySearch } from "#tests/support/verification-fixtures.ts";
+import { limitRepositorySearch } from "#tests/support/git-repository-fixtures.ts";
 
 const temporaryDirectories: string[] = [];
 

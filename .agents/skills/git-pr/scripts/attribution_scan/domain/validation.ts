@@ -45,7 +45,7 @@ function validateEntries(
 /** Validate a typed policy without performing filesystem access. */
 export function validatePolicy(policy: AttributionPolicy): PolicyValidationError | undefined {
 	if (policy.schema !== 1) return new PolicyValidationError("policy schema must be 1");
-	if (policy.self_excluded_file === "") {
+	if (policy.self_excluded_file.trim() === "") {
 		return new PolicyValidationError("policy self_excluded_file must be a non-empty string");
 	}
 	return validateEntries("markers", policy.markers) ?? validateEntries("identities", policy.identities);

@@ -1,22 +1,39 @@
-/** End-to-end tests for the unified `pr_publication.ts` CLI (render, check-local, verify). */
+/**
+ * End-to-end tests for the assembled `pr_publication.ts` CLI (render, check-local, verify).
+ *
+ * R11 justification: spawning real Node subprocesses against isolated Git repositories is
+ * required here to prove full CLI entry-point wiring, default bundled policy resolution,
+ * atomic file writes with zero sidecar files, stdin/file capture decoding, real Git
+ * binary/malformed-UTF-8 boundaries, and process exit-code/stream contracts across commands.
+ */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { makeReviewDocument, makeSingleStageDocument, TITLE } from "#tests/support/publication-fixtures.ts";
+import {
+	makeReviewDocument,
+	makeReviewPublication,
+	makeSingleStageDocument,
+	makeSingleStagePublication,
+	TITLE,
+} from "#tests/support/publication-fixtures.ts";
 import {
 	commitFixtureTree,
 	createBinaryOnlyRepository,
 	createCommittedRepository,
 	createFixtureEnvironment,
 	createMalformedTextRepository,
-	loadApprovedPolicy,
-	makeAttributionLine,
 	runFixtureGit,
+} from "#tests/support/git-repository-fixtures.ts";
+import {
+	makeAttributionLine,
+	makeAttributionPolicy,
+	makePersistedCapture,
+	makeSingleStageCapture,
 } from "#tests/support/verification-fixtures.ts";
 
 const entryPoint = resolve(dirname(fileURLToPath(import.meta.url)), "../../scripts/pr_publication.ts");
@@ -49,8 +66,8 @@ afterEach(() => {
 	}
 });
 
-describe("unified pr_publication CLI", () => {
-	it("completes the full single-stage render, check-local and verify lifecycle with one JSON and one body file", () => {
+describe("single-stage render, check-local and verify lifecycle", () => {
+	it("completes single-stage publication via stdin and rework update via file with zero sidecars", () => {
 		const root = makeDirectory();
 		const repo = createCommittedRepository(join(root, "repo"));
 		const delivery = join(root, "delivery");
@@ -58,6 +75,7 @@ describe("unified pr_publication CLI", () => {
 		const inputPath = join(delivery, "pr-publication.json");
 		const bodyPath = join(delivery, "pr-body.md");
 		const singleStageDoc = makeSingleStageDocument({ headSha: repo.head, baseRef: "main" });
+		const singleStagePublication = makeSingleStagePublication({ headSha: repo.head, baseRef: "main" });
 		writeFileSync(inputPath, JSON.stringify(singleStageDoc, null, 2), "utf8");
 
 		const rendered = runCli(["render", "--input", inputPath, "--output", bodyPath]);
@@ -87,20 +105,14 @@ describe("unified pr_publication CLI", () => {
 			pr_number: null,
 			status: "clean",
 		});
-		// Zero snapshot or receipt files written to delivery directory.
 		expect(readdirSync(delivery).sort()).toEqual(["pr-body.md", "pr-publication.json"]);
 
-		const persistedCapture = JSON.stringify({
-			number: 266,
-			headRefOid: repo.head,
-			baseRefName: "main",
+		const persistedCapture = makeSingleStageCapture(singleStagePublication, 266, {
 			headRefName: "refactor/git-pr/simplify-pr-publication",
-			state: "OPEN",
-			title: TITLE,
 			body: bodyText,
 		});
 		const verifiedStdin = runCli(["verify", "--input", inputPath, "--persisted", "-", "--pr", "266"], {
-			input: persistedCapture,
+			input: JSON.stringify(persistedCapture),
 		});
 		expect(verifiedStdin.status, verifiedStdin.stderr).toBe(0);
 		expect(JSON.parse(verifiedStdin.stdout)).toEqual({
@@ -113,8 +125,8 @@ describe("unified pr_publication CLI", () => {
 			title: TITLE,
 		});
 
-		// Rework update: edit the same JSON in place with prNumber + verdict and atomically overwrite pr-body.md.
 		const updatedDoc = makeReviewDocument({ prNumber: 266, headSha: repo.head, baseRef: "main" });
+		const updatedPublication = makeReviewPublication({ prNumber: 266, headSha: repo.head, baseRef: "main" });
 		writeFileSync(inputPath, JSON.stringify(updatedDoc, null, 2), "utf8");
 		const reRendered = runCli(["render", "--input", inputPath, "--output", bodyPath]);
 		expect(reRendered.status, reRendered.stderr).toBe(0);
@@ -132,22 +144,21 @@ describe("unified pr_publication CLI", () => {
 		const capturePath = join(root, "persisted.json");
 		writeFileSync(
 			capturePath,
-			JSON.stringify({
-				number: 266,
-				headRefOid: repo.head,
-				baseRefName: "main",
-				headRefName: "refactor/git-pr/simplify-pr-publication",
-				state: "OPEN",
-				title: TITLE,
-				body: updatedBody,
-			}),
+			JSON.stringify(
+				makePersistedCapture(updatedPublication, {
+					headRefName: "refactor/git-pr/simplify-pr-publication",
+					body: updatedBody,
+				}),
+			),
 			"utf8",
 		);
 		const verifiedFile = runCli(["verify", "--input", inputPath, "--persisted", capturePath]);
 		expect(verifiedFile.status, verifiedFile.stderr).toBe(0);
 		expect(JSON.parse(verifiedFile.stdout)).toMatchObject({ status: "verified", prNumber: 266, matches: [] });
 	});
+});
 
+describe("pre-publication local Git and attribution checks", () => {
 	it("handles binary-only repositories cleanly and fails closed on malformed UTF-8 text files", () => {
 		const root = makeDirectory();
 		const binaryRepo = createBinaryOnlyRepository(join(root, "binary-repo"));
@@ -180,11 +191,14 @@ describe("unified pr_publication CLI", () => {
 		expect(malformedCheck.stderr).toBe("git read failure: git output was not valid UTF-8\n");
 	});
 
-	it("blocks publication when check-local detects an attribution line in a committed file", () => {
+	it("blocks publication with exit 1 when check-local detects attribution using the bundled default policy", () => {
 		const root = makeDirectory();
 		const repo = createCommittedRepository(join(root, "repo"));
-		const policy = loadApprovedPolicy();
-		writeFileSync(join(repo.directory, "src", "current.py"), `${makeAttributionLine(policy)}\n`, "utf8");
+		writeFileSync(
+			join(repo.directory, "src", "current.py"),
+			`${makeAttributionLine(makeAttributionPolicy())}\n`,
+			"utf8",
+		);
 		runFixtureGit(repo.directory, "add", "src/current.py");
 		const headWithAttribution = commitFixtureTree(repo.directory, "fix(review): add file");
 
@@ -205,96 +219,31 @@ describe("unified pr_publication CLI", () => {
 			matches: [{ surface: "changed-file", path: "src/current.py", line: 1 }],
 		});
 	});
+});
 
-	it("refuses diverged persisted title, diverged persisted body, and invalid UTF-16LE captures", () => {
+describe("persisted capture encoding and CLI entry-point exit contracts", () => {
+	it("fails closed with exit 2 on stderr when a persisted capture file is UTF-16LE encoded", () => {
 		const root = makeDirectory();
 		const inputPath = join(root, "pr-publication.json");
-		const bodyPath = join(root, "pr-body.md");
-		const doc = makeSingleStageDocument();
-		writeFileSync(inputPath, JSON.stringify(doc), "utf8");
-		expect(runCli(["render", "--input", inputPath, "--output", bodyPath]).status).toBe(0);
-		const bodyText = readFileSync(bodyPath, "utf8");
-
-		const wrongTitle = runCli(["verify", "--input", inputPath, "--persisted", "-"], {
-			input: JSON.stringify({
-				number: 10,
-				headRefOid: doc.review.headSha,
-				baseRefName: "main",
-				headRefName: "feat/x/y",
-				state: "OPEN",
-				title: "fix(review): wrong remote title",
-				body: bodyText,
-			}),
-		});
-		expect(wrongTitle.status).toBe(1);
-		expect(JSON.parse(wrongTitle.stdout)).toMatchObject({
-			code: "READBACK_DIVERGED",
-			message: "persisted title differs from the publication input",
-		});
-
-		const wrongBody = runCli(["verify", "--input", inputPath, "--persisted", "-"], {
-			input: JSON.stringify({
-				number: 10,
-				headRefOid: doc.review.headSha,
-				baseRefName: "main",
-				headRefName: "feat/x/y",
-				state: "OPEN",
-				title: doc.title,
-				body: "drifted remotely\n",
-			}),
-		});
-		expect(wrongBody.status).toBe(1);
-		expect(JSON.parse(wrongBody.stdout)).toMatchObject({
-			code: "READBACK_DIVERGED",
-			message: "persisted body differs from the intended publication",
-		});
-
+		writeFileSync(inputPath, JSON.stringify(makeSingleStageDocument()), "utf8");
 		const utf16Path = join(root, "utf16.json");
 		writeFileSync(utf16Path, Buffer.from([0xff, 0xfe, 0x7b, 0x00, 0x7d, 0x00]));
+
 		const badEncoding = runCli(["verify", "--input", inputPath, "--persisted", utf16Path]);
+
 		expect(badEncoding.status).toBe(2);
+		expect(badEncoding.stdout).toBe("");
 		expect(badEncoding.stderr).toContain("input/output failure:");
 	});
 
-	it("leaves an existing body unchanged when render rejects an invalid publication JSON", () => {
-		const root = makeDirectory();
-		const inputPath = join(root, "pr-publication.json");
-		const bodyPath = join(root, "pr-body.md");
-		writeFileSync(inputPath, "not json", "utf8");
-		writeFileSync(bodyPath, "previous body\n", "utf8");
-
-		const result = runCli(["render", "--input", inputPath, "--output", bodyPath]);
-
-		expect(result.status).toBe(1);
-		expect(JSON.parse(result.stdout)).toEqual({
-			code: "INPUT_INVALID",
-			message: "valid JSON publication required",
-		});
-		expect(readFileSync(bodyPath, "utf8")).toBe("previous body\n");
-		expect(existsSync(`${bodyPath}.receipt.json`)).toBe(false);
-	});
-
-	it("supports --help and rejects retired commands and invalid arguments with exit 2", () => {
+	it("prints usage on --help with exit 0 and routes UsageError to stderr with exit 2", () => {
 		const help = runCli(["--help"]);
 		expect(help.status).toBe(0);
 		expect(help.stdout).toContain("pr_publication.ts <render|check-local|verify>");
 
-		const invalidInvocations = [
-			[],
-			["snapshot", "--input", "a.json", "--paths", "p.json", "--output", "o.json"],
-			["prepare-snapshot", "--receipt", "r.json"],
-			["prepare-local", "--pr", "1", "--base", "main"],
-			["render", "--input", "a.json"],
-			["render", "--input", "a.json", "--output", "b.md", "--decisions", "d.json"],
-			["verify", "--input", "a.json", "--persisted", "-", "--pr", "0"],
-			["verify", "--input", "a.json", "--persisted", "-", "--baseline", "b.json"],
-		];
-
-		for (const args of invalidInvocations) {
-			const run = runCli(args);
-			expect(run.status, args.join(" ")).toBe(2);
-			expect(run.stdout, args.join(" ")).toBe("");
-			expect(run.stderr, args.join(" ")).toContain("error:");
-		}
+		const invalid = runCli(["unknown-command"]);
+		expect(invalid.status).toBe(2);
+		expect(invalid.stdout).toBe("");
+		expect(invalid.stderr).toContain("error:");
 	});
 });

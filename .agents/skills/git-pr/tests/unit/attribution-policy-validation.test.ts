@@ -1,24 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { ScanAttribution } from "#scripts/attribution_scan/application/scan_attribution.ts";
 import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
-import { decodePolicy } from "#scripts/attribution_scan/infrastructure/adapters/policy_document.ts";
+import { validatePolicy } from "#scripts/attribution_scan/domain/validation.ts";
 import {
-	loadApprovedPolicy,
 	makeAttributionLine,
+	makeAttributionPolicy,
 	makeChangedFile,
 	makeChangedFiles,
-	makeCompleteSnapshot,
-	makeMalformedPolicy,
 	makeSnapshotWithArtifactContent,
-	scanAttribution,
+	scanValidated,
 } from "#tests/support/verification-fixtures.ts";
 
 describe("attribution policy validation and self-exclusion", () => {
-	it("points self_excluded_file at git-pr references/_attribution-patterns.json and excludes only that exact path", () => {
-		const policy = loadApprovedPolicy();
-		expect(policy.self_excluded_file).toBe(".agents/skills/git-pr/references/_attribution-patterns.json");
-
+	it("excludes only the exact policy self_excluded_file path without matching a dot-prefixed copy", () => {
+		const policy = makeAttributionPolicy();
 		const matchingLine = makeAttributionLine(policy);
 		const snapshot = makeSnapshotWithArtifactContent(
 			"pr-title",
@@ -29,14 +24,14 @@ describe("attribution policy validation and self-exclusion", () => {
 			),
 		);
 
-		const result = scanAttribution(snapshot, policy);
+		const result = scanValidated(snapshot, policy);
 
 		expect(result.exclusions).toEqual([{ path: policy.self_excluded_file, reason: "policy self-exclusion" }]);
 		expect(result.matches.map((match) => match.path)).toEqual([`./${policy.self_excluded_file}`]);
 	});
 
 	it("normalizes the slash direction of the excluded path", () => {
-		const policy = loadApprovedPolicy();
+		const policy = makeAttributionPolicy();
 		const windowsPath = policy.self_excluded_file.replace(/\//gu, "\\");
 		const snapshot = makeSnapshotWithArtifactContent(
 			"pr-title",
@@ -44,22 +39,33 @@ describe("attribution policy validation and self-exclusion", () => {
 			makeChangedFiles(makeChangedFile(windowsPath, makeAttributionLine(policy))),
 		);
 
-		const result = scanAttribution(snapshot, policy);
+		const result = scanValidated(snapshot, policy);
 
 		expect(result.exclusions).toEqual([{ path: windowsPath, reason: "policy self-exclusion" }]);
 		expect(result.matches).toEqual([]);
 	});
 
-	it("rejects a malformed policy with empty markers or identities", () => {
-		const policy = loadApprovedPolicy();
-		const decoded = decodePolicy(makeMalformedPolicy(policy, "identities"));
-		expect(decoded instanceof PolicyValidationError).toBe(false);
-		if (decoded instanceof PolicyValidationError) return;
+	it("rejects policies with invalid schema, blank exclusion path, or empty marker or identity lists", () => {
+		const base = makeAttributionPolicy();
 
-		const result = new ScanAttribution().execute({ snapshot: makeCompleteSnapshot(null), policy: decoded });
+		const invalidSchema = validatePolicy({ ...base, schema: 2 });
+		expect(invalidSchema).toBeInstanceOf(PolicyValidationError);
+		expect(invalidSchema).toMatchObject({ code: "POLICY_INVALID", message: "policy schema must be 1" });
 
-		expect(result).toBeInstanceOf(PolicyValidationError);
-		expect(result).toMatchObject({
+		const emptyPath = validatePolicy({ ...base, self_excluded_file: "   " });
+		expect(emptyPath).toMatchObject({
+			code: "POLICY_INVALID",
+			message: "policy self_excluded_file must be a non-empty string",
+		});
+
+		const emptyMarkers = validatePolicy({ ...base, markers: [] });
+		expect(emptyMarkers).toMatchObject({
+			code: "POLICY_INVALID",
+			message: "policy markers must be a non-empty string list",
+		});
+
+		const emptyIdentities = validatePolicy({ ...base, identities: [] });
+		expect(emptyIdentities).toMatchObject({
 			code: "POLICY_INVALID",
 			message: "policy identities must be a non-empty string list",
 		});

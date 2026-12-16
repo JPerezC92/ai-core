@@ -56,12 +56,6 @@ export interface ScanResult {
 	readonly exclusions: readonly Exclusion[];
 }
 
-/** Carry already-decoded typed inputs into the scan operation. */
-export interface ScanInput {
-	readonly snapshot: Snapshot;
-	readonly policy: AttributionPolicy;
-}
-
 /** Describe a rejected policy as a returned business-error value. */
 export class PolicyValidationError {
 	readonly code = "POLICY_INVALID" as const;

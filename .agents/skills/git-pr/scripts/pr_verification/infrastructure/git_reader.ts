@@ -14,10 +14,10 @@ const GIT_EXECUTABLE = "git";
  * exceed the legacy path limit resolves its committed files without a manual,
  * non-portable setup step.
  */
-export const GIT_READ_CONFIG_OVERRIDES: readonly string[] = ["-c", "core.longpaths=true"];
+const GIT_READ_CONFIG_OVERRIDES: readonly string[] = ["-c", "core.longpaths=true"];
 
 /** Compose one read's argv: the fixed configuration overrides, then the subcommand arguments. */
-export function buildGitArguments(arguments_: readonly string[]): string[] {
+function buildGitArguments(arguments_: readonly string[]): string[] {
 	return [...GIT_READ_CONFIG_OVERRIDES, ...arguments_];
 }
 

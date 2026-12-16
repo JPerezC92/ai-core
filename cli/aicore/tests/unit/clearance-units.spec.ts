@@ -78,3 +78,65 @@ describe("a selection distributes the baseline and the chosen units", () => {
 		expect(withinSelectedUnits("notes.md", entries, ["development", "incident"])).toBe(false);
 	});
 });
+
+describe("omit_mcp_servers in cleared records", () => {
+	test("a merge record parses omit_mcp_servers and defaults it to empty when absent", () => {
+		const parsed = parseClearanceDocument({
+			schema: 2,
+			cleared: {
+				".opencode/opencode.jsonc": {
+					mode: "merge",
+					unit: "baseline",
+					omit_mcp_servers: ["local-only"],
+				},
+				"other.jsonc": {
+					mode: "merge",
+					unit: "baseline",
+				},
+			},
+		});
+
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.entries.get(".opencode/opencode.jsonc")).toMatchObject({
+			mode: "merge",
+			omitMcpServers: ["local-only"],
+		});
+		expect(parsed.entries.get("other.jsonc")).toMatchObject({
+			mode: "merge",
+			omitMcpServers: [],
+		});
+	});
+
+	test("a raw record naming omit_mcp_servers is refused", () => {
+		const parsed = parseClearanceDocument({
+			schema: 2,
+			cleared: {
+				"notes.md": { mode: "raw", unit: "baseline", omit_mcp_servers: ["local-only"] },
+			},
+		});
+
+		expect(parsed.ok).toBe(false);
+		expect(parsed.ok ? "" : parsed.reason).toMatch(/may name omit_mcp_servers only in merge mode/);
+	});
+
+	test("a merge record with a non-array or empty-string omit_mcp_servers value is refused", () => {
+		const nonArray = parseClearanceDocument({
+			schema: 2,
+			cleared: {
+				".opencode/opencode.jsonc": { mode: "merge", unit: "baseline", omit_mcp_servers: "local-only" },
+			},
+		});
+		expect(nonArray.ok).toBe(false);
+		expect(nonArray.ok ? "" : nonArray.reason).toMatch(/has an invalid omit_mcp_servers list/);
+
+		const emptyEntry = parseClearanceDocument({
+			schema: 2,
+			cleared: {
+				".opencode/opencode.jsonc": { mode: "merge", unit: "baseline", omit_mcp_servers: ["local-only", ""] },
+			},
+		});
+		expect(emptyEntry.ok).toBe(false);
+		expect(emptyEntry.ok ? "" : emptyEntry.reason).toMatch(/has an invalid omit_mcp_servers list/);
+	});
+});

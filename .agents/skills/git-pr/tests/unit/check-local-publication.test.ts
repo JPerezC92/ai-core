@@ -1,34 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import type { Publication } from "#scripts/pr_content/domain/records.ts";
+import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
-import type { GitInventoryPort } from "#scripts/pr_verification/domain/ports.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
+import type { LocalInventory } from "#scripts/pr_verification/domain/records.ts";
 import { makeReviewPublication, makeSingleStagePublication } from "#tests/support/publication-fixtures.ts";
-import { FIXTURE_HEAD_SHA, makeAttributionLine, makeSyntheticPolicy } from "#tests/support/verification-fixtures.ts";
+import {
+	FIXTURE_HEAD_SHA,
+	makeAttributionLine,
+	makeLocalInventory,
+	makeSyntheticPolicy,
+} from "#tests/support/verification-fixtures.ts";
 
-const ANCESTOR = "b".repeat(40);
-const BASE_COMMIT = "c".repeat(40);
-
-function makeGitReader(
-	overrides: { head?: string; commitMessage?: string; fileContent?: string; filePath?: string } = {},
-): GitInventoryPort {
-	const head = overrides.head ?? FIXTURE_HEAD_SHA;
-	const filePath = overrides.filePath ?? "src/feature.ts";
+function makeInventoryCollector(result?: LocalInventory | VerificationError) {
 	return {
-		resolveCommit(revision: string) {
-			if (revision === "HEAD") return head;
-			if (revision === "origin/main") return BASE_COMMIT;
-			return null;
+		execute(prNumber: number | null, base: string): LocalInventory | VerificationError {
+			if (result !== undefined) return result;
+			return makeLocalInventory({ prNumber, base });
 		},
-		mergeBase: () => ANCESTOR,
-		listCommits: () => [head],
-		readMessage: () => overrides.commitMessage ?? "feat(review): prepare publication",
-		listChangedPaths: () => [filePath],
-		listDeletedPaths: () => [],
-		listBinaryPaths: () => [],
-		readFile: () => overrides.fileContent ?? "export const ok = true;\n",
 	};
 }
 
@@ -40,7 +30,7 @@ describe("CheckLocalPublication.execute", () => {
 			() => publication,
 			renderPublication,
 			() => makeSyntheticPolicy(),
-			makeGitReader(),
+			makeInventoryCollector(),
 			() => renderedBody,
 		);
 
@@ -68,7 +58,7 @@ describe("CheckLocalPublication.execute", () => {
 			() => publication,
 			renderPublication,
 			() => makeSyntheticPolicy(),
-			makeGitReader(),
+			makeInventoryCollector(),
 			() => {
 				throw new Error("should not read body file when bodyPath is omitted");
 			},
@@ -89,7 +79,7 @@ describe("CheckLocalPublication.execute", () => {
 			() => publication,
 			renderPublication,
 			() => makeSyntheticPolicy(),
-			makeGitReader(),
+			makeInventoryCollector(),
 			() => "## Summary\n\n- stale body\n",
 		);
 
@@ -110,7 +100,7 @@ describe("CheckLocalPublication.execute", () => {
 			() => publication,
 			renderPublication,
 			() => makeSyntheticPolicy(),
-			makeGitReader({ head: "d".repeat(40) }),
+			makeInventoryCollector(makeLocalInventory({ headSha: "d".repeat(40) })),
 			() => renderPublication(publication),
 		);
 
@@ -132,7 +122,7 @@ describe("CheckLocalPublication.execute", () => {
 			() => publication,
 			renderPublication,
 			() => policy,
-			makeGitReader({ commitMessage: `feat(review): test\n\n${attribution}` }),
+			makeInventoryCollector(makeLocalInventory({ commitMessage: `feat(review): test\n\n${attribution}` })),
 			() => renderPublication(publication),
 		);
 
@@ -160,5 +150,28 @@ describe("CheckLocalPublication.execute", () => {
 				],
 			},
 		});
+	});
+
+	it("propagates a rejection returned by the local inventory collector", () => {
+		const publication = makeSingleStagePublication();
+		const failure = new VerificationError(
+			"GIT_COMMIT_RANGE_EMPTY",
+			"the commit range between base and HEAD is empty",
+		);
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(failure),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toBe(failure);
 	});
 });

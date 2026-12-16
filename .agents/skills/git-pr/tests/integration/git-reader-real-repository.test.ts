@@ -20,8 +20,8 @@ import {
 	GIT_SIDE_EFFECT_NAME,
 	GIT_SOURCE_PATH,
 	limitRepositorySearch,
-} from "#tests/support/verification-fixtures.ts";
-import type { GitRangeFixture, GitRepositoryFixture } from "#tests/support/verification-fixtures.ts";
+} from "#tests/support/git-repository-fixtures.ts";
+import type { GitRangeFixture, GitRepositoryFixture } from "#tests/support/git-repository-fixtures.ts";
 
 const temporaryDirectories: string[] = [];
 

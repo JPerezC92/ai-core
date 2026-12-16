@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import type { Publication } from "#scripts/pr_content/domain/records.ts";
+import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import { VerifyPersistedPublication } from "#scripts/pr_verification/application/verify_persisted_publication.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { PersistedCapture } from "#scripts/pr_verification/domain/records.ts";
-import { decodePersistedCapture } from "#scripts/pr_verification/infrastructure/adapters/pr_capture.ts";
 import {
 	makeCreationPublication,
 	makeReviewPublication,
@@ -22,17 +21,17 @@ import {
 
 function runVerify(options: {
 	publication?: Publication;
-	capture?: unknown;
+	capture?: PersistedCapture | VerificationError;
 	expectedPrNumber?: number;
 	expectedHead?: string;
 	policy?: ReturnType<typeof makeSyntheticPolicy>;
 }) {
 	const publication = options.publication ?? makeSingleStagePublication();
-	const rawCapture = options.capture ?? makeSingleStageCapture(publication, 42);
+	const capture = options.capture ?? makeSingleStageCapture(publication, 42);
 	const operation = new VerifyPersistedPublication(
 		() => publication,
 		renderPublication,
-		() => decodePersistedCapture(rawCapture),
+		() => capture,
 		() => options.policy ?? makeSyntheticPolicy(),
 	);
 	return operation.execute({
@@ -44,13 +43,9 @@ function runVerify(options: {
 }
 
 describe("VerifyPersistedPublication.execute", () => {
-	it("verifies a single-stage persisted capture with pinned --pr and extra GitHub metadata fields", () => {
+	it("verifies a single-stage persisted capture with pinned --pr", () => {
 		const publication = makeSingleStagePublication();
-		const capture = {
-			...makeSingleStageCapture(publication, 42),
-			url: "https://example.invalid/org/repo/pull/42",
-			files: [{ path: "README.md" }],
-		};
+		const capture = makeSingleStageCapture(publication, 42);
 
 		const result = runVerify({ publication, capture, expectedPrNumber: 42 });
 
@@ -166,9 +161,11 @@ describe("VerifyPersistedPublication.execute", () => {
 		expect(withHead).toMatchObject({ status: "verified", prNumber: 7, headSha: FIXTURE_HEAD_SHA });
 	});
 
-	it("rejects a capture that is missing required fields or is not an object", () => {
-		expect(runVerify({ capture: "not an object" })).toMatchObject({ code: "READBACK_DIVERGED" });
-		const missingTitle = { ...makeSingleStageCapture(), title: undefined };
-		expect(runVerify({ capture: missingTitle })).toMatchObject({ code: "READBACK_DIVERGED" });
+	it("propagates a rejection returned by the persisted capture reader port", () => {
+		const rejection = new VerificationError("READBACK_DIVERGED", "capture payload was incomplete");
+
+		const result = runVerify({ capture: rejection });
+
+		expect(result).toBe(rejection);
 	});
 });

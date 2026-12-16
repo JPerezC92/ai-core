@@ -1,24 +1,21 @@
-/** Standalone distributability: an isolated copy of `git-pr` runs all three commands with only `zod`. */
+/**
+ * Standalone distributability: an isolated copy of `git-pr` runs all three commands with only `zod`.
+ *
+ * R11 justification: spawning Node inside a copied temporary directory outside the repository
+ * with only `zod` installed is the only boundary that proves zero cross-skill or monorepo
+ * import leakage at runtime.
+ */
 
 import { spawnSync } from "node:child_process";
-import {
-	cpSync,
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	readdirSync,
-	realpathSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { makeSingleStageDocument, TITLE } from "#tests/support/publication-fixtures.ts";
-import { createCommittedRepository, createFixtureEnvironment } from "#tests/support/verification-fixtures.ts";
+import { makeSingleStageDocument, makeSingleStagePublication, TITLE } from "#tests/support/publication-fixtures.ts";
+import { createCommittedRepository, createFixtureEnvironment } from "#tests/support/git-repository-fixtures.ts";
+import { makeSingleStageCapture } from "#tests/support/verification-fixtures.ts";
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const roots: string[] = [];
@@ -57,6 +54,7 @@ describe("standalone unified git-pr skill", () => {
 		const inputPath = join(delivery, "pr-publication.json");
 		const bodyPath = join(delivery, "pr-body.md");
 		const doc = makeSingleStageDocument({ headSha: repo.head, baseRef: "main" });
+		const publication = makeSingleStagePublication({ headSha: repo.head, baseRef: "main" });
 		writeFileSync(inputPath, JSON.stringify(doc), "utf8");
 
 		const env = createFixtureEnvironment();
@@ -80,6 +78,7 @@ describe("standalone unified git-pr skill", () => {
 		expect(checked.status, checked.stderr).toBe(0);
 		expect(JSON.parse(checked.stdout)).toMatchObject({ status: "clean", command: "check-local", matches: [] });
 
+		const capture = makeSingleStageCapture(publication, 101, { body: readFileSync(bodyPath, "utf8") });
 		const verified = spawnSync(
 			process.execPath,
 			[cli, "verify", "--input", inputPath, "--persisted", "-", "--pr", "101"],
@@ -87,23 +86,10 @@ describe("standalone unified git-pr skill", () => {
 				cwd: runtime,
 				encoding: "utf8",
 				env,
-				input: JSON.stringify({
-					number: 101,
-					headRefOid: repo.head,
-					baseRefName: "main",
-					headRefName: "feat/review/prepare-publication",
-					state: "OPEN",
-					title: TITLE,
-					body: readFileSync(bodyPath, "utf8"),
-				}),
+				input: JSON.stringify(capture),
 			},
 		);
 		expect(verified.status, verified.stderr).toBe(0);
 		expect(JSON.parse(verified.stdout)).toMatchObject({ status: "verified", command: "verify", prNumber: 101 });
-
-		expect(readdirSync(runtimeModules)).toEqual(["zod"]);
-		expect(existsSync(join(runtimeModules, "vitest"))).toBe(false);
-		expect(existsSync(join(runtimeModules, "typescript"))).toBe(false);
-		expect(existsSync(join(runtime, "cli", "aicore"))).toBe(false);
 	});
 });

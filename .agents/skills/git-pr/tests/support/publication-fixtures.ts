@@ -179,7 +179,9 @@ export function makeSingleStagePublication(
 	};
 }
 
-export function makeReviewPublication(): Publication {
+export function makeReviewPublication(
+	overrides: { prNumber?: number; headSha?: string; baseRef?: string } = {},
+): Publication {
 	return {
 		schemaVersion: 1,
 		title: TITLE,
@@ -189,9 +191,9 @@ export function makeReviewPublication(): Publication {
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
 		],
 		review: {
-			prNumber: 12,
-			headSha: HEAD_SHA,
-			baseRef: BASE_REF,
+			prNumber: overrides.prNumber ?? 12,
+			headSha: overrides.headSha ?? HEAD_SHA,
+			baseRef: overrides.baseRef ?? BASE_REF,
 			findings: [],
 			debt: [],
 			verdict: { kind: "PASS", basis: "Zero open findings; every required check is verified." },

@@ -16,6 +16,7 @@ import {
 	writeArtifactAtomically,
 } from "#scripts/pr_content/infrastructure/filesystem.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
+import { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
 import { VerifyPersistedPublication } from "#scripts/pr_verification/application/verify_persisted_publication.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import { decodePersistedCapture } from "#scripts/pr_verification/infrastructure/adapters/pr_capture.ts";
@@ -55,7 +56,7 @@ const DEFAULT_POLICY_PATH = resolve(
 	"../references/_attribution-patterns.json",
 );
 
-class UsageError extends Error {
+export class UsageError extends Error {
 	readonly command: CommandName | undefined;
 
 	constructor(message: string, command?: CommandName) {
@@ -76,11 +77,11 @@ function positiveInteger(value: string): number | null {
 	return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
 }
 
-type ParsedCli =
+export type ParsedCli =
 	| { readonly help: true; readonly command?: CommandName }
 	| { readonly help: false; readonly command: CommandName; readonly options: ReadonlyMap<string, string> };
 
-function parseArguments(argv: readonly string[]): ParsedCli {
+export function parseArguments(argv: readonly string[]): ParsedCli {
 	const first = argv[0];
 	if (first === undefined) {
 		throw new UsageError("the following arguments are required: command");
@@ -206,7 +207,7 @@ export function main(argv: readonly string[]): number {
 				readPublicationInput,
 				renderPublication,
 				readAttributionPolicy,
-				new GitReader(),
+				new CollectLocalInventory(new GitReader()),
 				readText,
 			).execute({
 				inputPath: options.get("--input")!,

@@ -1,14 +1,15 @@
 /** Run pre-publication local Git inventory collection and attribution scanning in memory. */
 
-import { ScanAttribution } from "#scripts/attribution_scan/application/scan_attribution.ts";
-import { PolicyValidationError, SnapshotValidationError } from "#scripts/attribution_scan/domain/records.ts";
+import { scanValidatedSnapshot } from "#scripts/attribution_scan/domain/matching.ts";
+import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
 import type { Snapshot } from "#scripts/attribution_scan/domain/records.ts";
+import { validatePolicy, validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
 import { validateGeneratedBody } from "#scripts/pr_content/domain/body_format.ts";
 import type { PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import { matchesHeadSha, validatePublication } from "#scripts/pr_content/domain/validation.ts";
-import { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
-import type { AttributionPolicyReader, GitInventoryPort, TextReader } from "#scripts/pr_verification/domain/ports.ts";
+import type { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
+import type { AttributionPolicyReader, TextReader } from "#scripts/pr_verification/domain/ports.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { LocalCheckResult } from "#scripts/pr_verification/domain/records.ts";
 
@@ -20,20 +21,20 @@ export class CheckLocalPublication {
 	readonly #readPublication: PublicationReader;
 	readonly #render: PublicationRenderer;
 	readonly #readPolicy: AttributionPolicyReader;
-	readonly #gitReader: GitInventoryPort;
+	readonly #collectInventory: Pick<CollectLocalInventory, "execute">;
 	readonly #readBody: TextReader;
 
 	constructor(
 		readPublication: PublicationReader,
 		render: PublicationRenderer,
 		readPolicy: AttributionPolicyReader,
-		gitReader: GitInventoryPort,
+		collectInventory: Pick<CollectLocalInventory, "execute">,
 		readBody: TextReader,
 	) {
 		this.#readPublication = readPublication;
 		this.#render = render;
 		this.#readPolicy = readPolicy;
-		this.#gitReader = gitReader;
+		this.#collectInventory = collectInventory;
 		this.#readBody = readBody;
 	}
 
@@ -60,7 +61,7 @@ export class CheckLocalPublication {
 		}
 
 		const prNumber = publication.review?.prNumber ?? null;
-		const inventory = new CollectLocalInventory(this.#gitReader).execute(prNumber, input.base);
+		const inventory = this.#collectInventory.execute(prNumber, input.base);
 		if (inventory instanceof VerificationError) return inventory;
 
 		if (publication.review !== undefined && !matchesHeadSha(inventory.head_sha, publication.review.headSha)) {
@@ -85,13 +86,15 @@ export class CheckLocalPublication {
 			changed_files: inventory.changed_files,
 		};
 
+		const snapshotFailure = validateSnapshot(snapshot);
+		if (snapshotFailure !== undefined) return new VerificationError(snapshotFailure.code, snapshotFailure.message);
+
 		const policy = this.#readPolicy(input.policyPath);
 		if (policy instanceof PolicyValidationError) return new VerificationError(policy.code, policy.message);
+		const policyFailure = validatePolicy(policy);
+		if (policyFailure !== undefined) return new VerificationError(policyFailure.code, policyFailure.message);
 
-		const scan = new ScanAttribution().execute({ snapshot, policy });
-		if (scan instanceof PolicyValidationError || scan instanceof SnapshotValidationError) {
-			return new VerificationError(scan.code, scan.message);
-		}
+		const scan = scanValidatedSnapshot(snapshot, policy);
 		if (scan.matches.length > 0) {
 			return new VerificationError("ATTRIBUTION_DETECTED", "attribution match detected", {
 				pr_number: scan.pr_number,
