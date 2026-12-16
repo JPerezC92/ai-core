@@ -100,11 +100,14 @@ function evidenceContent(publication: Publication): string[] {
 	const passed = publication.testPlan.filter((item) => item.status === "PASSED");
 	if (passed.length === 0) return [];
 	const base = review.baseRef.startsWith("origin/") ? review.baseRef : `origin/${review.baseRef}`;
-	return [
-		`- PR: \`#${review.prNumber}\``,
+	const header = [
+		...(review.prNumber === undefined ? [] : [`- PR: \`#${review.prNumber}\``]),
 		`- Immutable head SHA: \`${review.headSha}\``,
 		`- Base: \`${base}\``,
 		`- Scope command: \`git diff "${base}"...${review.headSha}\``,
+	];
+	return [
+		...header,
 		"",
 		EVIDENCE_HEADER,
 		"|---|---|---|---|",

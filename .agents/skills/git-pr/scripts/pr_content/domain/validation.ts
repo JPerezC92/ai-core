@@ -10,12 +10,25 @@ import type {
 	TestPlanItem,
 } from "#scripts/pr_content/domain/records.ts";
 
+/** Conventional title aligned with git-commit: at most 72 chars and optional `!` breaking mark. */
 const TITLE =
-	/^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9]+(?:-[a-z0-9]+)*\): [a-z].*[^.]$/u;
-const HEAD_SHA = /^[0-9a-fA-F]{7,64}$/u;
+	/^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9]+(?:-[a-z0-9]+)*\)!?: [a-z].*[^.]$/u;
+export const MAX_TITLE_LENGTH = 72;
+export const HEAD_SHA_PATTERN = /^[0-9a-fA-F]{7,64}$/u;
 const BASE_REF = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/u;
 const FINDING_ID = /^F[1-9][0-9]*$/u;
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** Report whether a resolved full commit SHA matches a full or abbreviated expected SHA. */
+export function matchesHeadSha(actual: string, expected: string): boolean {
+	if (!HEAD_SHA_PATTERN.test(actual) || !HEAD_SHA_PATTERN.test(expected)) return false;
+	return actual.toLowerCase().startsWith(expected.toLowerCase());
+}
+
+/** Normalize a base ref to the bare branch name GitHub reports in `baseRefName`. */
+export function normalizeBaseBranch(baseRef: string): string {
+	return baseRef.startsWith("origin/") ? baseRef.slice("origin/".length) : baseRef;
+}
 
 /** One line of authored prose without control characters. */
 function plainText(value: string): boolean {
@@ -99,13 +112,8 @@ function validVerdict(review: ReviewRecord, testPlan: readonly TestPlanItem[]): 
 
 /** A review record carries its identity, its findings, its debt and its verdict. */
 function validReview(review: ReviewRecord, testPlan: readonly TestPlanItem[]): boolean {
-	if (
-		!Number.isInteger(review.prNumber) ||
-		review.prNumber < 1 ||
-		!HEAD_SHA.test(review.headSha) ||
-		!BASE_REF.test(review.baseRef) ||
-		review.baseRef.includes("..")
-	)
+	if (review.prNumber !== undefined && (!Number.isInteger(review.prNumber) || review.prNumber < 1)) return false;
+	if (!HEAD_SHA_PATTERN.test(review.headSha) || !BASE_REF.test(review.baseRef) || review.baseRef.includes(".."))
 		return false;
 	if (review.findings.some((finding, index) => !validFinding(finding, index))) return false;
 	const findingIds = new Set(review.findings.map((finding) => finding.id));
@@ -129,10 +137,10 @@ export function validatePublication(publication: Publication): Publication | Pub
 	if (
 		publication.schemaVersion !== 1 ||
 		!plainText(publication.title) ||
-		publication.title.length >= 70 ||
+		publication.title.length > MAX_TITLE_LENGTH ||
 		!TITLE.test(publication.title)
 	)
-		return publicationError("INPUT_INVALID", "conventional title under 70 characters required");
+		return publicationError("INPUT_INVALID", "conventional title of at most 72 characters required");
 	if (publication.summary.length < 1 || publication.summary.length > 3 || !publication.summary.every(plainText))
 		return publicationError("INPUT_INVALID", "one to three summary bullets required");
 	if (
@@ -152,7 +160,7 @@ export function validatePublication(publication: Publication): Publication | Pub
 	}
 	if (publication.review === undefined) {
 		if (publication.testPlan.some((item) => item.status !== "PENDING"))
-			return publicationError("INPUT_INVALID", "a creation input carries only pending test items");
+			return publicationError("INPUT_INVALID", "non-pending test items require a review record");
 		return publication;
 	}
 	if (!validReview(publication.review, publication.testPlan)) {
