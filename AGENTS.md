@@ -33,7 +33,7 @@ Running a synchronization is the _entire_ operator action for a destination: run
 ### Environment constraints
 
 - The repository root carries no Python project and no test workspace of its own. Every first-party test suite runs under Vitest from the package that owns it; the synchronization CLI's suite is `pnpm --dir cli/aicore test`.
-- Python remains only where an upstream engine requires it: `astgrep` and `semgrep` MCP servers launch through `uvx` from `.opencode/opencode.jsonc` (pinned git revision / `semgrep==1.182.1`). There is no repository-root Python project. `system-one` is this checkout's TypeScript MCP under `mcp-servers/system-one/` and is omitted from destination merges. Provisioning is documented in `docs/tooling.md`.
+- Python remains only where an upstream engine requires it: `astgrep` and `semgrep` MCP servers launch through `uvx` from `.opencode/opencode.jsonc` (pinned git revision / `semgrep==1.182.1`). There is no repository-root Python project. Provisioning is documented in `docs/tooling.md`.
 - OpenCode permission rules are evaluated with the agent's own block last and last-match-wins. They match command text cooperatively: a wrapper, alias or alternate executable is outside the matched resource. This is a configuration control, not a sandbox, and no stronger guarantee is claimed.
 - **Secret reads are guarded, not isolated.** The `read` tool is hard-denied by `policies` for `.env` files and `.secrets/*`; shell, `grep` and MCP readers are outside that statement by design, so a live credential in the worktree remains one command away. Keep live credentials out of the worktree and never treat the rule as a confidentiality boundary.
 - **A Cursor destination receives no project configuration.** Its Git and GitHub permission posture is not enforced by anything this project distributes; Herald 📯 (Release Manager)'s Git/GitHub exclusivity is a workflow contract there, not an enforced permission model.
@@ -59,18 +59,9 @@ This project's canonical checks, which are the forms the permission model treats
 
 - `pnpm --dir cli/aicore test` — the synchronization CLI's unit and integration levels through Vitest.
 - `pnpm --dir cli/aicore test:e2e` — the CLI's end-to-end level.
-- `pnpm --dir mcp-servers/system-one exec vitest run` — the System 1 MCP suite.
 - `pnpm --dir .agents/skills/<skill> exec vitest run` and `pnpm --dir .agents/skills/<skill> typecheck` — a skill package's own suite and typecheck, where the skill is listed in `pnpm-workspace.yaml`.
 - `pnpm lint` (Oxlint), `pnpm format:check` (Biome, report only), `pnpm typecheck` (every workspace package) and `pnpm check:versions` (dependency-version drift against the root catalog) — the read-only whole-tree gates. `pnpm verify` composes exactly these four, and `pnpm verify:full` adds every suite.
 - `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks` and `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features` — the ODD validators.
 - `pnpm aicore apply|check|init` — the Core Sync lifecycle.
 
 `pnpm format` and `pnpm lint:fix` are the autofix counterparts; autofix is ordinary work, not verification. Dependency installation and mutation under this agent prompt for authorization at execution time, so an authorized install always has a route. That prompt is a **build-scoped guard, not a global control**: it matches `pnpm` command text only, it does not bind `herald`, `plan`, another runtime context or a destination's own agent configuration, and an alternate package manager, an absolute-path invocation or a script that shells out is outside it. The instructional rule — installation requires explicit user authorization — is what governs every route the configuration does not match, and it is an instruction, not enforcement.
-
-### System 1 execution contract
-
-System One is an optional MCP execution-directive provider; ODD execution, verification, resumption and closure never depend on it. Call `evaluate_odd_evidence` under the tool's contract.
-
-When this turn's assembled context contains a non-empty `=== SYSTEM 1 | EXECUTION DIRECTIVES ===` block returned by that tool, apply each applicable directive to planning and execution as default workflow guidance. Stronger evidence, actual user intent and governing constraints take precedence; an `absent` finding grants no permission and never bypasses authorization or a user-only decision.
-
-A transport failure, unusable result, rejection, unavailable or empty block yields no applicable directive: continue under existing authority and infer nothing. The conditional reply footer is owned by `docs/system-one.md`; operational details are in `docs/tooling.md`.
