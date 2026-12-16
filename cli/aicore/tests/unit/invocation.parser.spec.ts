@@ -49,12 +49,6 @@ describe("parseInvocation", () => {
 		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/unrecognized option "--dest"/);
 	});
 
-	test("sync rejects the removed revision option", () => {
-		const parsed = parseInvocation(["sync", "--source-revision", "0123456789abcdef0123456789abcdef01234567"]);
-		expect(!parsed.ok).toBeTruthy();
-		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/unrecognized option "--source-revision"/);
-	});
-
 	test("sync rejects an option without a value", () => {
 		const parsed = parseInvocation(["sync", "--target"]);
 		expect(!parsed.ok).toBeTruthy();

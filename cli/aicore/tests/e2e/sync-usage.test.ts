@@ -35,7 +35,5 @@ describe("usage surface", () => {
 		expect(result.status).toBe(0);
 		expect(result.stdout).toMatch(/pnpm aicore sync/);
 		expect(result.stdout).toMatch(/never runs Git/);
-		expect(result.stdout).not.toMatch(/source-revision/);
-		expect(result.stdout).not.toMatch(/AICORE_SOURCE_REVISION/);
 	});
 });

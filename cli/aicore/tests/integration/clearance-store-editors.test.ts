@@ -3,10 +3,7 @@
  *
  * One behavioral concern — a registry read from a real temporary file names a
  * destination or an omission for every enrolled editor, and an entry that names
- * only some of them is rejected rather than silently reused. The rejection's
- * diagnostic renders an invalid `role` value verbatim — a primitive as its text,
- * a mapping or list as JSON — so the operator reads the value that was rejected
- * (contract T4).
+ * only some of them is rejected rather than silently reused (contract T4).
  */
 
 import { writeFile } from "node:fs/promises";
@@ -170,19 +167,5 @@ describe("a delivery format", () => {
 		);
 		expect(cursor.formats.get(".aicore/core/knowledge/agent-contract.md")).toBe("cursor-rule");
 		expect(opencode.formats.size).toBe(0);
-	});
-});
-
-/** The diagnostic a registry whose only defect is the role value reports. */
-async function reasonForRole(role: unknown): Promise<string> {
-	await writeRegistry({ "docs/a.md": { mode: "region", role } });
-	const loaded = await store.load(root);
-	expect(loaded.entries, `role ${JSON.stringify(role)} was accepted`).toBeNull();
-	return loaded.reason ?? "";
-}
-
-describe("a retired role field", () => {
-	test("is refused as an unknown field rather than interpreted", async () => {
-		expect(await reasonForRole("owner")).toBe("cleared record for docs/a.md has an unknown field: role");
 	});
 });

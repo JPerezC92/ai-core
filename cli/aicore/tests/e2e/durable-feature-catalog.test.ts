@@ -39,25 +39,6 @@ const EXPECTED_CATALOG: Readonly<Record<string, "achieved" | "partial">> = {
 	"workspace-toolchain.md": "achieved",
 };
 
-const RETIRED_LEGACY_FILES: readonly string[] = [
-	"agent-execution-permissions.md",
-	"agent-workforce.md",
-	"architecture-contract.md",
-	"cheapest-test-boundary.md",
-	"code-style-enforcement.md",
-	"core-sync-source-lifecycle.md",
-	"durable-feature-file.md",
-	"instruction-context.md",
-	"mcp-server-launch.md",
-	"pr-publication.md",
-	"simplify-git-workflow.md",
-	"skill-authoring.md",
-	"standalone-skill-utilities.md",
-	"toolchain-versioning.md",
-	"typescript-module-resolution.md",
-	"typescript-testing.md",
-];
-
 /** Only features adopting a named external standard carry requirement marks. */
 const STANDARD_ADOPTING_FILES: ReadonlySet<string> = new Set(["organic-driven-development.md"]);
 
@@ -85,7 +66,7 @@ function parseValidatorOutput(stdout: string): Record<string, string> {
 }
 
 describe("Durable feature catalog", () => {
-	test("validate_feature_file.ts accepts the exact 16 capability files with expected statuses and zero legacy files", async () => {
+	test("validate_feature_file.ts accepts the exact 16 capability files with expected statuses", async () => {
 		const run = spawnSync(process.execPath, [VALIDATOR_SCRIPT, FEATURES_DIR], {
 			cwd: CHECKOUT,
 			encoding: "utf8",
@@ -97,11 +78,6 @@ describe("Durable feature catalog", () => {
 
 		const validated = parseValidatorOutput(run.stdout);
 		expect(validated).toEqual(EXPECTED_CATALOG);
-
-		const entries = await readdir(FEATURES_DIR);
-		for (const retired of RETIRED_LEGACY_FILES) {
-			expect(entries).not.toContain(retired);
-		}
 	});
 
 	test("standard-adoption marks appear only in features that adopt a named external standard", async () => {

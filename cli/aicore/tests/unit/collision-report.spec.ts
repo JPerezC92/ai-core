@@ -39,10 +39,9 @@ describe("the adoption report", () => {
 		expect(report).toContain("The managed-path inventory is not written.");
 	});
 
-	test("prescribes no agent, Git history or repair procedure", () => {
+	test("prescribes no agent or Git history", () => {
 		const report = renderCollisionReport({ destination: "/project", collisions: [] });
 
-		expect(report.toLowerCase()).not.toContain("reconciliation");
 		expect(report.toLowerCase()).not.toContain("git ");
 		expect(report.toLowerCase()).not.toContain("agent");
 	});

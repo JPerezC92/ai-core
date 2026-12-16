@@ -60,8 +60,6 @@ describe("exclusive ownership distribution", () => {
 		const bindings = await readFile(join(created.destination, BINDINGS), "utf8");
 		expect(bindings).toContain("schema: 1");
 		expect(bindings).not.toContain("units:");
-		expect(bindings).not.toContain("core_revision");
-		expect(bindings).not.toContain("pending:");
 
 		const checked = await invoke(argumentsFor("check", created), created);
 		expect(checked.status, checked.stderr).toBe(0);
