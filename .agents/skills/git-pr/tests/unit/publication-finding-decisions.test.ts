@@ -4,12 +4,13 @@ import {
 	makeAdvisoryFinding,
 	makeDecision,
 	makeReviewPublication,
+	makeSingleStagePublication,
 	refusePublication,
 } from "#tests/support/publication-fixtures.ts";
 
 describe("finding identities and decisions", () => {
 	it("refuses findings whose identifiers are not sequential", () => {
-		const base = makeReviewPublication();
+		const base = makeSingleStagePublication();
 		const finding = makeAdvisoryFinding({ id: "F2" });
 		expect(
 			refusePublication({
@@ -20,7 +21,7 @@ describe("finding identities and decisions", () => {
 	});
 
 	it("refuses a deferred finding without a deferral decision", () => {
-		const base = makeReviewPublication();
+		const base = makeSingleStagePublication();
 		expect(
 			refusePublication({
 				...base,
@@ -30,7 +31,7 @@ describe("finding identities and decisions", () => {
 	});
 
 	it("refuses a deferral without a destination", () => {
-		const base = makeReviewPublication();
+		const base = makeSingleStagePublication();
 		const deferral = makeDecision({ statement: "deferred", evidence: "instruction" });
 		expect(
 			refusePublication({
@@ -41,7 +42,7 @@ describe("finding identities and decisions", () => {
 	});
 
 	it("refuses an acceptance on a blocking finding", () => {
-		const base = makeReviewPublication();
+		const base = makeSingleStagePublication();
 		expect(
 			refusePublication({
 				...base,

@@ -5,12 +5,13 @@ import {
 	makeAdvisoryFinding,
 	makeDebt,
 	makeReviewPublication,
+	makeSingleStagePublication,
 	refusePublication,
 } from "#tests/support/publication-fixtures.ts";
 
 describe("independent debt", () => {
 	it("refuses a debt target that repeats a finding identifier", () => {
-		const base = makeReviewPublication();
+		const base = makeSingleStagePublication();
 		expect(
 			refusePublication({
 				...base,
