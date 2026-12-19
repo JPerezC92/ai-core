@@ -41,13 +41,17 @@ describe("verdict readiness", () => {
 
 	it("refuses an advisory verdict whose basis does not name the accepting actor", () => {
 		const base = makeReviewPublication();
+		const acceptance = makeDecision({ actor: "reviewer" });
 		expect(
 			refusePublication({
 				...base,
 				review: {
 					...base.review!,
-					findings: [makeAdvisoryFinding({ acceptance: makeDecision({ actor: "reviewer" }) })],
-					verdict: { kind: "ADVISORY", basis: "the reviewer accepted the remaining advisory finding" },
+					findings: [makeAdvisoryFinding({ acceptance })],
+					verdict: {
+						kind: "ADVISORY",
+						basis: `accepted the remaining advisory finding on ${acceptance.date}`,
+					},
 				},
 			}),
 		).toBe("INPUT_INVALID");
@@ -55,10 +59,15 @@ describe("verdict readiness", () => {
 
 	it("refuses a blocked review", () => {
 		const base = makeReviewPublication();
+		const acceptance = makeDecision({ actor: "user" });
 		expect(
 			refusePublication({
 				...base,
-				review: { ...base.review!, verdict: { kind: "BLOCK", basis: "an open blocking finding" } },
+				review: {
+					...base.review!,
+					findings: [makeAdvisoryFinding({ acceptance })],
+					verdict: { kind: "BLOCK", basis: `${acceptance.actor} ${acceptance.date}` },
+				},
 			}),
 		).toBe("INPUT_INVALID");
 	});

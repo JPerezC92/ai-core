@@ -17,7 +17,7 @@ describe("test item states", () => {
 	});
 
 	it("refuses a pending item that carries evidence", () => {
-		const base = makeReviewPublication();
+		const base = makeCreationPublication();
 		expect(
 			refusePublication({
 				...base,
