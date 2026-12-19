@@ -1,32 +1,35 @@
 /**
  * Unit: the synchronization coordinator.
  *
- * Two boundaries the coordinator owns: a plan that reports collisions asks for
- * adoption and writes nothing when declined, and an unsafe write target is
- * refused before the first write. A confirmed adoption replaces the colliding
- * files and records them.
+ * Exercises `SynchronizeDistribution.execute()` with every collaborator doubled
+ * through `MockProxy` (T2, T16): collision adoption and report rendering,
+ * read-phase and mutation-phase write-target guard checks, planned deletions,
+ * OpenCode secret setup orchestration, and omitted-instruction filtering.
  */
 
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { mock } from "vitest-mock-extended";
 
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 import type { AdoptionConfirmer, AdoptionRequest } from "#application/synchronization/confirm-adoption.ts";
 import type { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
-import type { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
-import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
-import { drift } from "#domain/synchronization/failures.ts";
+import type { DistributionPlan, PlanDistribution } from "#application/synchronization/plan-distribution.ts";
+import type { BindingEntry, BindingsDocument } from "#domain/synchronization/bindings.ts";
+import { drift, invalid, type SynchronizationFailure } from "#domain/synchronization/failures.ts";
 import type {
 	BindingsStore,
 	ClearanceStore,
 	DestinationFiles,
 	FilesystemLayout,
+	SyncReportWriter,
 	WriteTargetGuard,
+	WriteTargetRequest,
 } from "#domain/synchronization/ports.ts";
+import { makeClearanceLoad } from "#support/synchronization.factory.ts";
 
 type Harness = {
-	readonly plan?: unknown;
-	readonly guardRefusal?: boolean;
+	readonly plan?: DistributionPlan | ((call: number) => DistributionPlan);
+	readonly guardRefusal?: boolean | ((request: WriteTargetRequest) => SynchronizationFailure | null);
 	/** Whether the adoption question is answered yes. */
 	readonly adoptionAccepted?: boolean;
 	/** Whether the report destination refuses the write. */
@@ -37,96 +40,106 @@ type Harness = {
 	readonly units?: readonly ("development" | "incident")[];
 	/** Destination exclusions the inventory records. */
 	readonly exclude?: readonly string[];
+	readonly bindings?: readonly BindingEntry[];
+	readonly existing?: readonly string[];
+	readonly destinationTexts?: Readonly<Record<string, string>>;
+	readonly failWriteBytesAt?: Readonly<Record<string, Error>>;
 };
 
-/** Build the coordinator over fakes that record every effect. */
 function build(harness: Harness = {}) {
 	const written: string[] = [];
+	const removed: string[] = [];
 	const saved: BindingsDocument[] = [];
 	const reports: string[] = [];
 	const adoptionCalls: AdoptionRequest[] = [];
+	const guardRequests: WriteTargetRequest[] = [];
+	const existing = new Set(harness.existing ?? []);
 
-	const parsed = parseClearanceDocument({
-		schema: 2,
-		cleared: harness.cleared ?? { "a.md": { mode: "raw", unit: "development" } },
-	});
-	if (!parsed.ok) {
-		throw new Error("the fixture clearance must parse");
-	}
+	const cleared = makeClearanceLoad(harness.cleared ?? { "a.md": { mode: "raw", unit: "development" } });
 
 	const document: BindingsDocument = {
 		editor: "opencode",
 		exclude: [...(harness.exclude ?? [])],
 		units: [...(harness.units ?? ["development", "incident"])],
-		bindings: [],
+		bindings: [...(harness.bindings ?? [])],
 	};
 
-	const bindings = {
-		load: async () => document,
-		save: async (_path: string, next: BindingsDocument) => {
-			saved.push(next);
-		},
-	} as unknown as BindingsStore;
+	const bindings = mock<BindingsStore>();
+	bindings.load.mockResolvedValue(document);
+	bindings.save.mockImplementation(async (_path, next) => {
+		saved.push(next);
+	});
 
-	const clearance = {
-		load: async () => ({ entries: parsed.entries, exists: true, reason: null }),
-	} as unknown as ClearanceStore;
+	const clearance = mock<ClearanceStore>();
+	clearance.load.mockResolvedValue(cleared);
 
-	const destinations = {
-		writeText: async (path: string) => {
-			written.push(path);
-		},
-		writeBytes: async (path: string) => {
-			written.push(path);
-		},
-		remove: async (path: string) => {
-			written.push(path);
-		},
-	} as unknown as DestinationFiles;
+	const destinations = mock<DestinationFiles>();
+	destinations.readText.mockImplementation(async (path) => harness.destinationTexts?.[path] ?? null);
+	destinations.writeText.mockImplementation(async (path) => {
+		written.push(path);
+	});
+	destinations.writeBytes.mockImplementation(async (path) => {
+		const failure = harness.failWriteBytesAt?.[path];
+		if (failure !== undefined) {
+			throw failure;
+		}
+		written.push(path);
+	});
+	destinations.remove.mockImplementation(async (path) => {
+		removed.push(path);
+		written.push(path);
+	});
 
-	const layout = {
-		join: (root: string, path: string) => `${root}/${path}`,
-		parent: (path: string) => path.slice(0, path.lastIndexOf("/")),
-		ensureDirectory: async () => undefined,
-		exists: async () => false,
-	} as unknown as FilesystemLayout;
+	const layout = mock<FilesystemLayout>();
+	layout.join.mockImplementation((root, path) => `${root}/${path}`);
+	layout.parent.mockImplementation((path) => path.slice(0, path.lastIndexOf("/")));
+	layout.ensureDirectory.mockResolvedValue(undefined);
+	layout.exists.mockImplementation(async (path) => existing.has(path));
 
-	const planned = {
-		kind: "planned" as const,
-		writes: [{ kind: "bytes" as const, path: "/dest/a.md", content: new Uint8Array() }],
+	const defaultPlanned: DistributionPlan = {
+		kind: "planned",
+		writes: [{ kind: "bytes", path: "/dest/a.md", content: new Uint8Array() }],
 		deletions: [],
 		managed: ["a.md"],
 	};
 
 	const planRequests: unknown[] = [];
-	const innerPlan = (harness.plan ?? {
-		execute: async () => planned,
-	}) as PlanDistribution;
-	const plan = {
-		execute: async (request: unknown) => {
-			planRequests.push(request);
-			return innerPlan.execute(request as Parameters<PlanDistribution["execute"]>[0]);
-		},
-	} as PlanDistribution;
+	let planCalls = 0;
+	const plan = mock<PlanDistribution>();
+	plan.execute.mockImplementation(async (request) => {
+		planCalls += 1;
+		planRequests.push(request);
+		if (typeof harness.plan === "function") {
+			return harness.plan(planCalls);
+		}
+		return harness.plan ?? defaultPlanned;
+	});
 
-	const confirm = { execute: async () => ({ kind: "proceed" }) } as unknown as ConfirmRetirements;
-	const adoption = {
-		confirm: async (request: AdoptionRequest) => {
-			adoptionCalls.push(request);
-			return harness.adoptionAccepted === true;
-		},
-	} as AdoptionConfirmer;
-	const report = {
-		write: async (_root: string, text: string) => {
-			reports.push(text);
-			return harness.reportRefusal === undefined
-				? { ok: true as const, path: "/dest/.aicore/sync-report.md" }
-				: { ok: false as const, reason: harness.reportRefusal };
-		},
-	};
-	const guard = {
-		refuse: async () => (harness.guardRefusal === true ? drift("invalid write target: a link") : null),
-	} as unknown as WriteTargetGuard;
+	const confirm = mock<ConfirmRetirements>();
+	confirm.execute.mockResolvedValue({ kind: "proceed" });
+
+	const adoption = mock<AdoptionConfirmer>();
+	adoption.confirm.mockImplementation(async (request) => {
+		adoptionCalls.push(request);
+		return harness.adoptionAccepted === true;
+	});
+
+	const report = mock<SyncReportWriter>();
+	report.write.mockImplementation(async (_root, text) => {
+		reports.push(text);
+		return harness.reportRefusal === undefined
+			? { ok: true as const, path: "/dest/.aicore/sync-report.md" }
+			: { ok: false as const, reason: harness.reportRefusal };
+	});
+
+	const guard = mock<WriteTargetGuard>();
+	guard.refuse.mockImplementation(async (request) => {
+		guardRequests.push(request);
+		if (typeof harness.guardRefusal === "function") {
+			return harness.guardRefusal(request);
+		}
+		return harness.guardRefusal === true ? drift("invalid write target: a link") : null;
+	});
 
 	const operation = new SynchronizeDistribution({
 		bindings,
@@ -149,10 +162,11 @@ function build(harness: Harness = {}) {
 				editor: "opencode",
 			}),
 		written,
+		removed,
 		saved,
 		reports,
 		adoptionCalls,
-		planned,
+		guardRequests,
 		planRequests,
 		calls: (requestedUnits?: readonly ("development" | "incident")[]) =>
 			operation.execute({
@@ -165,32 +179,28 @@ function build(harness: Harness = {}) {
 	};
 }
 
-/** A plan that reports collisions first and plans the adopted set second. */
 function blockedThenPlanned(collisions: readonly { path: string; reason: string }[]) {
-	let calls = 0;
-	return {
-		execute: async () => {
-			calls += 1;
-			return calls === 1
-				? { kind: "blocked" as const, collisions }
-				: {
-						kind: "planned" as const,
-						writes: [{ kind: "bytes" as const, path: "/dest/a.md", content: new Uint8Array() }],
-						deletions: [],
-						managed: ["a.md"],
-					};
-		},
-	};
+	return (call: number): DistributionPlan =>
+		call === 1
+			? { kind: "blocked", collisions }
+			: {
+					kind: "planned",
+					writes: [{ kind: "bytes", path: "/dest/a.md", content: new Uint8Array() }],
+					deletions: [],
+					managed: ["a.md"],
+				};
 }
 
 describe("the synchronization coordinator", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
 	test("a collision asks for adoption and writes nothing when declined", async () => {
 		const run = build({
 			plan: {
-				execute: async () => ({
-					kind: "blocked",
-					collisions: [{ path: "a.md", reason: "the path already exists and is not owned" }],
-				}),
+				kind: "blocked",
+				collisions: [{ path: "a.md", reason: "the path already exists and is not owned" }],
 			},
 		});
 
@@ -207,19 +217,31 @@ describe("the synchronization coordinator", () => {
 		expect(run.saved).toEqual([]);
 	});
 
-	test("a long collision list is written to the report before the question", async () => {
+	test("a long collision list writes the full adoption report before asking and prescribes no git or agent", async () => {
 		const collisions = Array.from({ length: 21 }, (_, index) => ({
 			path: `file-${String(index)}.md`,
 			reason: "the path already exists and is not owned",
 		}));
 		const run = build({
-			plan: { execute: async () => ({ kind: "blocked", collisions }) },
+			plan: { kind: "blocked", collisions },
 		});
 
 		const outcome = await run.execute();
 
 		expect(outcome.ok).toBe(false);
 		expect(run.reports).toHaveLength(1);
+		const text = run.reports[0] ?? "";
+		expect(text).toContain("# Synchronization — existing files at Core paths");
+		expect(text).toContain("Destination: /dest");
+		expect(text).toContain("**Outcome: awaiting your decision.**");
+		expect(text).toContain("- `file-0.md` — the path already exists and is not owned");
+		expect(text).toContain("- `file-20.md` — the path already exists and is not owned");
+		expect(text).toContain("Each file above is replaced by the Core's version.");
+		expect(text).toContain("No distributed file is created, updated or deleted.");
+		expect(text).toContain("The managed-path inventory is not written.");
+		expect(text.toLowerCase()).not.toContain("git ");
+		expect(text.toLowerCase()).not.toContain("agent");
+
 		expect(run.adoptionCalls[0]?.reportPath).toBe("/dest/.aicore/sync-report.md");
 		expect(outcome.ok ? "" : outcome.failure.message).toContain("Report: /dest/.aicore/sync-report.md");
 		expect(run.written).toEqual([]);
@@ -246,7 +268,7 @@ describe("the synchronization coordinator", () => {
 			reason: "the path already exists and is not owned",
 		}));
 		const run = build({
-			plan: { execute: async () => ({ kind: "blocked", collisions }) },
+			plan: { kind: "blocked", collisions },
 			reportRefusal: "EACCES: permission denied, open '/dest/.aicore/sync-report.md'",
 		});
 
@@ -261,6 +283,28 @@ describe("the synchronization coordinator", () => {
 		expect(run.saved).toEqual([]);
 	});
 
+	test("a read-phase refusal on a managed destination stops before planning, writing or saving", async () => {
+		const run = build({
+			bindings: [{ source: "docs/guide.md", destinations: ["docs/guide.md"], declaredMode: "raw" }],
+			guardRefusal: (request) =>
+				request.phase === "read"
+					? invalid("invalid write target: read path is not a regular file: /dest/docs/guide.md")
+					: null,
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(false);
+		expect(outcome.ok ? "" : outcome.failure).toEqual({
+			code: "invalid",
+			message: "invalid write target: read path is not a regular file: /dest/docs/guide.md",
+		});
+		expect(run.guardRequests[0]?.readPaths).toEqual([{ path: "/dest/docs/guide.md", owner: "payload" }]);
+		expect(run.planRequests).toEqual([]);
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
 	test("an unsafe write target is refused before the first write or inventory save", async () => {
 		const run = build({ guardRefusal: true });
 
@@ -269,6 +313,97 @@ describe("the synchronization coordinator", () => {
 		expect(outcome.ok).toBe(false);
 		expect(outcome.ok ? "" : outcome.failure.message).toContain("invalid write target");
 		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	test("a planned deletion joins the mutation preflight and is not removed when refused", async () => {
+		const run = build({
+			plan: { kind: "planned", writes: [], deletions: ["retired.txt"], managed: [] },
+			guardRefusal: (request) =>
+				request.phase === "mutations"
+					? invalid("invalid write target: destination payload write target shares a source-tree file inode")
+					: null,
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(false);
+		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
+		expect(mutationCheck?.mutations).toContainEqual({
+			path: "/dest/retired.txt",
+			kind: "file-delete",
+			owner: "payload",
+		});
+		expect(run.removed).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	test("a planned OpenCode configuration validates secret read and mutation targets before writing anything", async () => {
+		const run = build({
+			cleared: { ".opencode/opencode.jsonc": { mode: "raw", unit: "development" } },
+			plan: {
+				kind: "planned",
+				writes: [{ kind: "bytes", path: "/dest/.opencode/opencode.jsonc", content: new Uint8Array() }],
+				deletions: [],
+				managed: [".opencode/opencode.jsonc"],
+			},
+			destinationTexts: { "/dest/.gitignore": "local-rule\n" },
+			guardRefusal: (request) =>
+				request.phase === "mutations"
+					? invalid("invalid write target: secret write target shares a source-tree file inode")
+					: null,
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(false);
+		expect(run.guardRequests.map((request) => request.phase)).toEqual(["read", "read", "mutations"]);
+		expect(run.guardRequests[1]?.readPaths).toEqual([{ path: "/dest/.gitignore", owner: "secret" }]);
+		expect(run.guardRequests[2]?.mutations).toEqual([
+			{ path: "/dest/.opencode/opencode.jsonc", kind: "file-write", owner: "payload" },
+			{ path: "/dest/.gitignore", kind: "file-write", owner: "secret" },
+			{ path: "/dest/.secrets", kind: "directory-create", owner: "directory" },
+			{ path: "/dest/.secrets/context7-api-key", kind: "file-write", owner: "secret" },
+		]);
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	test("an already-complete OpenCode secret setup submits no secret mutations and leaves secret paths untouched", async () => {
+		const run = build({
+			cleared: {},
+			plan: { kind: "planned", writes: [], deletions: [], managed: [] },
+			existing: ["/dest/.opencode/opencode.jsonc", "/dest/.secrets", "/dest/.secrets/context7-api-key"],
+			destinationTexts: { "/dest/.gitignore": ".secrets/\n" },
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok).toBe(true);
+		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
+		expect(mutationCheck?.mutations).toEqual([]);
+		expect(run.written).toEqual([]);
+		expect(run.saved).toHaveLength(1);
+	});
+
+	test("a write-time error creating the OpenCode credential propagates after the ignore rule is written and saves no inventory", async () => {
+		const eexist = Object.assign(new Error("file already exists"), { code: "EEXIST" });
+		const run = build({
+			cleared: {},
+			plan: { kind: "planned", writes: [], deletions: [], managed: [] },
+			existing: ["/dest/.opencode/opencode.jsonc", "/dest/.secrets"],
+			destinationTexts: { "/dest/.gitignore": "local-rule\n" },
+			failWriteBytesAt: { "/dest/.secrets/context7-api-key": eexist },
+		});
+
+		await expect(run.execute()).rejects.toBe(eexist);
+
+		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
+		expect(mutationCheck?.mutations).toEqual([
+			{ path: "/dest/.gitignore", kind: "file-write", owner: "secret" },
+			{ path: "/dest/.secrets/context7-api-key", kind: "file-write", owner: "secret" },
+		]);
+		expect(run.written).toEqual(["/dest/.gitignore"]);
 		expect(run.saved).toEqual([]);
 	});
 
@@ -293,12 +428,10 @@ describe("the synchronization coordinator", () => {
 			},
 			exclude: ["excluded"],
 			plan: {
-				execute: async () => ({
-					kind: "planned" as const,
-					writes: [],
-					deletions: [],
-					managed: [".opencode/opencode.jsonc", "kept"],
-				}),
+				kind: "planned",
+				writes: [],
+				deletions: [],
+				managed: [".opencode/opencode.jsonc", "kept"],
 			},
 		});
 

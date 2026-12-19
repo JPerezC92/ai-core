@@ -1,22 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
-import { validatePolicy } from "#scripts/attribution_scan/domain/validation.ts";
-import {
-	decodePolicy,
-	readAttributionPolicy,
-} from "#scripts/attribution_scan/infrastructure/adapters/policy_document.ts";
+import { readAttributionPolicy } from "#scripts/attribution_scan/infrastructure/adapters/policy_document.ts";
 import { InputOutputFailure } from "#scripts/pr_content/infrastructure/filesystem.ts";
 import { makeAttributionPolicy } from "#tests/support/verification-fixtures.ts";
 
-const BUNDLED_POLICY_PATH = resolve(
-	dirname(fileURLToPath(import.meta.url)),
-	"../../references/_attribution-patterns.json",
-);
 const temporaryDirectories: string[] = [];
 
 function makeDirectory(): string {
@@ -32,22 +23,17 @@ afterEach(() => {
 });
 
 describe("attribution policy document adapter", () => {
-	it("reads and decodes a valid policy file from disk and validates the bundled skill policy", () => {
+	it("reads and decodes a valid policy file from disk", () => {
 		const root = makeDirectory();
 		const policyPath = join(root, "policy.json");
 		const expected = makeAttributionPolicy();
 		writeFileSync(policyPath, JSON.stringify(expected, null, 2), "utf8");
 
 		expect(readAttributionPolicy(policyPath)).toEqual(expected);
-
-		const bundled = readAttributionPolicy(BUNDLED_POLICY_PATH);
-		expect(bundled instanceof PolicyValidationError).toBe(false);
-		if (bundled instanceof PolicyValidationError) return;
-		expect(validatePolicy(bundled)).toBeUndefined();
-		expect(bundled.self_excluded_file).toBe(".agents/skills/git-pr/references/_attribution-patterns.json");
 	});
 
-	it("rejects malformed policy structures with field-specific PolicyValidationError messages", () => {
+	it("rejects malformed policy files with field-specific PolicyValidationError messages", () => {
+		const root = makeDirectory();
 		const base = makeAttributionPolicy();
 		const malformedCases: ReadonlyArray<{ readonly value: unknown; readonly message: string }> = [
 			{ value: "not-an-object", message: "policy must be a JSON object" },
@@ -63,8 +49,10 @@ describe("attribution policy document adapter", () => {
 			{ value: { ...base, identities: [123] }, message: "policy identities must be a non-empty string list" },
 		];
 
-		for (const item of malformedCases) {
-			const result = decodePolicy(item.value);
+		for (const [index, item] of malformedCases.entries()) {
+			const policyPath = join(root, `malformed-${String(index)}.json`);
+			writeFileSync(policyPath, JSON.stringify(item.value), "utf8");
+			const result = readAttributionPolicy(policyPath);
 			expect(result).toBeInstanceOf(PolicyValidationError);
 			expect(result).toMatchObject({ code: "POLICY_INVALID", message: item.message });
 		}

@@ -80,6 +80,18 @@ describe("readFenceStructure opaque content", () => {
 			"",
 		]);
 	});
+
+	it("keeps a legacy list-item delimiter opaque", () => {
+		const lines = ["- ```markdown", "- L2 — Close: quoted", "- ```", "- L3 — a"];
+		expect(unclosedLines(lines)).toStrictEqual([]);
+		expect(visibleEntries(lines)).toStrictEqual(["- L3 — a"]);
+	});
+
+	it("keeps a legacy indented delimiter opaque so a historical quotation stays unread", () => {
+		const lines = ["1. Add this permission:", "", "     ```json", "     <DATE>", "     ```", "- L2 — b"];
+		expect(unclosedLines(lines)).toStrictEqual([]);
+		expect(readFenceStructure(lines).unfencedLines[3]).toBe("");
+	});
 });
 
 describe("misplacedDelimiter", () => {
@@ -101,17 +113,5 @@ describe("misplacedDelimiter", () => {
 		expect(misplacedDelimiter("the fence is ``` inline")).toBe(false);
 		expect(misplacedDelimiter("- L1 — a ``` b")).toBe(false);
 		expect(misplacedDelimiter("- ```text``` is how you write it")).toBe(false);
-	});
-
-	it("keeps a legacy list-item delimiter opaque and reports it", () => {
-		const lines = ["- ```markdown", "- L2 — Close: quoted", "- ```", "- L3 — a"];
-		expect(unclosedLines(lines)).toStrictEqual([]);
-		expect(visibleEntries(lines)).toStrictEqual(["- L3 — a"]);
-	});
-
-	it("keeps a legacy indented delimiter opaque so a historical quotation stays unread", () => {
-		const lines = ["1. Add this permission:", "", "     ```json", "     <DATE>", "     ```", "- L2 — b"];
-		expect(unclosedLines(lines)).toStrictEqual([]);
-		expect(readFenceStructure(lines).unfencedLines[3]).toBe("");
 	});
 });

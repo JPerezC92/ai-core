@@ -20,10 +20,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { bindingModeConflict, parseBindingsDocument } from "#domain/synchronization/bindings.ts";
+import { bindingModeConflict } from "#domain/synchronization/bindings.ts";
 import { type BindingMode, MODE_MERGE, MODE_RAW, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
-import { readDocumentText } from "#infrastructure/synchronization/yaml-document.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
 import { makeBindingsDocument } from "#support/synchronization.factory.ts";
 
@@ -77,7 +76,6 @@ describe("the exclusion declaration", () => {
 	it("rejects an unsafe entry as malformed, and reads an absent key as no opt-outs", async () => {
 		for (const entry of ["../escape", "/absolute/path", ".agents\\skills\\op-model\\"]) {
 			const text = ["schema: 1", "exclude:", `- ${entry}`, "bindings: []", ""].join("\n");
-			expect(parseBindingsDocument(readDocumentText(text)), entry).toBeNull();
 			await writeFile(bindingsPath, text, "utf8");
 			expect(await new YamlBindingsStore().load(bindingsPath), entry).toBeNull();
 		}

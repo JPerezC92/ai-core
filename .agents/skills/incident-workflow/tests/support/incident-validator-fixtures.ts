@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { ValidateDiagnosticKnowledge } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
 import type { DiagnosticKnowledgeInput } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
 import type { CloseOutSnapshot, ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
+import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
+import type { ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { AnalysisHeader, TicketIdentification } from "#scripts/incident_workflow_pkg/domain/rules.ts";
-import { readProblemRows } from "#scripts/incident_workflow_pkg/infrastructure/records.ts";
 
 /** A fully valid, fully filled state header; override one field per case. */
 export function makeHeader(overrides: Partial<AnalysisHeader> = {}): AnalysisHeader {
@@ -230,12 +231,28 @@ export function makeRegister(...rows: Array<RegisterRow | string>): string {
 	].join("\n");
 }
 
+export function makeProblem(overrides: Partial<ProblemFields> = {}): Problem {
+	const created = Problem.create({
+		id: "P-001",
+		team: "incident",
+		symptom: "S-05",
+		lifecycle: "active",
+		allowExact: "yes",
+		status: "open",
+		...overrides,
+	});
+	if (!(created instanceof Problem)) {
+		throw new Error(`invalid problem fixture (${created.code}): ${created.message}`);
+	}
+	return created;
+}
+
 /**
  * The declared rows of a register document, as the diagnostic-knowledge check
  * receives them: every row the register declares, valid or not.
  */
-export function makeProblemRows(...rows: Array<RegisterRow | string>): ProblemRow[] {
-	return readProblemRows(makeRegister(...rows));
+export function makeProblemRows(...rows: readonly RegisterRow[]): ProblemRow[] {
+	return rows.map((row) => ({ id: row.id, symptom: row.symptom }));
 }
 
 /** The managed baseline symptom register the diagnostic-knowledge checks read. */
@@ -243,6 +260,12 @@ export const BASELINE_SYMPTOMS = ["| ID | Symptom |", "|---|---|", "| S-05 | Net
 
 /** A destination symptom register that declares no class. */
 export const EMPTY_LOCAL_SYMPTOMS = ["| ID | Symptom |", "|---|---|", ""].join("\n");
+
+export const EMPTY_LOCAL_PROBLEMS = [
+	"| ID | Date | Team | Symptom | System | Module | Problem | Discriminators | Exclusions | Evidence | Root cause | Lifecycle | Allow_exact | Status |",
+	"|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+	"",
+].join("\n");
 
 /** One class a destination symptom register declares. */
 export interface SymptomRow {

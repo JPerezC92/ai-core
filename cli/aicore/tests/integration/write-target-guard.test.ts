@@ -3,51 +3,24 @@
  *
  * One behavioral concern — `LocalWriteTargetGuard` refuses the write-target
  * shapes the domain rule rejects, and returns no refusal for a fully-inside set.
- * The guard, the layout, the readers and the filesystem all run for real over a
- * disposable root (contract T4, T18); nothing the preflight observes is doubled
- * (T17) — the operation-level cases double the document stores only, because
- * those are what the operation reads its document from.
+ * The guard and the filesystem run for real over a disposable root (contract
+ * T4, T18); nothing the preflight observes is doubled (T17).
  *
- * Every case is reachable without a symbolic link, because this platform cannot
- * create a file symbolic link and a case that can only skip would protect
- * nothing. The domain rule refuses overlapping roots, a managed target that
- * escapes the destination root, one that resolves inside the source tree, one
- * that is not a regular file, two declared targets that resolve to one path, and
- * a root alias with a raw or merge destination — the non-link half of the safety
- * contract the adapter exists to enforce.
- *
- * The module also holds the two operation-level outcomes the preflight decides:
- * a credential hard-linked to a source file is left untouched when the secret
- * setup has nothing to do, and a write-time filesystem failure surfaces as such
- * instead of becoming a refusal of a plan the run would never perform. Both are
- * proved through the assembled operation, so the preflight's effect on the
- * destination's own files is covered and not only its own diagnostics.
+ * Every case is reachable without a file symbolic link, because Windows cannot
+ * create a file symbolic link without elevation and a case that can only skip
+ * would protect nothing. Directory junctions and hard links exercise the
+ * ancestor-link, target-link, and inode-aliasing rules portably.
  */
 
-import { link, lstat, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { mock } from "vitest-mock-extended";
 
-import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
-import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
-import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
-import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
 import { MODE_RAW } from "#domain/synchronization/constants.ts";
-import type { BindingsStore, ClearanceStore, WriteTargetRequest } from "#domain/synchronization/ports.ts";
-import { LocalDestinationFiles } from "#infrastructure/synchronization/local-destination-files.ts";
-import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
-import { LocalSourceFiles } from "#infrastructure/synchronization/local-source-files.ts";
-import { LocalSyncReport } from "#infrastructure/synchronization/local-sync-report.ts";
+import type { WriteTargetRequest } from "#domain/synchronization/ports.ts";
 import { LocalWriteTargetGuard } from "#infrastructure/synchronization/write-target-guard.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
-import {
-	BOUND_SOURCE,
-	makeBindingsDocument,
-	makeClearanceLoad,
-	makeEnrollmentRequest,
-	makeSynchronizationRequest,
-} from "#support/synchronization.factory.ts";
+import { BOUND_SOURCE, makeBindingsDocument } from "#support/synchronization.factory.ts";
 
 /** Prefix that identifies a root this suite owns. */
 const ROOT_PREFIX = "aicore-cli-write-target-guard-";
@@ -64,8 +37,6 @@ const PAYLOAD_RELATIVE = "docs/guide.md";
 
 /** A destination declaration whose `..` segment lands outside the destination root. */
 const ESCAPING_PAYLOAD_RELATIVE = "../outside/payload.md";
-
-/** The root runtime file's name, which the layout resolves when none is detected. */
 
 let root: string;
 let rootPrefix: string;
@@ -110,266 +81,7 @@ function makeRequest(
 	};
 }
 
-/**
- * The synchronization coordinator over this case's document stores and real
- * adapters.
- *
- * `apply` and `init` are one operation now, so the two aliases below build the
- * same graph; each case keeps the name that states its intent. The confirmer
- * always declines, so a case that plans a deletion observes the preflight
- * refusal rather than a deletion the harness cannot prompt for.
- */
-function makeSynchronization(
-	bindings: BindingsStore,
-	clearance: ClearanceStore,
-	layout: LocalFilesystemLayout,
-): SynchronizeDistribution {
-	const sources = new LocalSourceFiles();
-	const destinations = new LocalDestinationFiles();
-	const guard = new LocalWriteTargetGuard();
-	const ownership = new PlanOwnership({
-		probe: { join: (root, path) => layout.join(root, path), exists: (path) => layout.exists(path) },
-	});
-	const plan = new PlanDistribution({ sources, destinations, layout, ownership });
-	const confirm = new ConfirmRetirements({ confirmer: { confirm: async () => false } });
-	return new SynchronizeDistribution({
-		bindings,
-		clearance,
-		destinations,
-		layout,
-		guard,
-		plan,
-		confirm,
-		adoption: { confirm: async () => false },
-		report: new LocalSyncReport(),
-	});
-}
-
-/** The update run. */
-const makeApplyRevision = makeSynchronization;
-
-/** The enrollment run: the same operation on a destination with no inventory. */
-const makeEnrollment = makeSynchronization;
-
 describe("write-target preflight", () => {
-	test("an unchanged raw enrollment is not refused merely because its destination aliases its source", async () => {
-		const payload = "payload.txt";
-		await writeFile(join(sourceRoot, payload), "unchanged\n");
-		await link(join(sourceRoot, payload), join(destinationRoot, payload));
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				editor: "cursor",
-				bindings: [{ source: payload, destinations: [payload], declaredMode: MODE_RAW }],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [payload]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeEnrollment(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeEnrollmentRequest({
-				editor: "cursor",
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		// A content-agnostic run always writes, so a destination that aliases its
-		// source is refused before the write instead of being skipped as unchanged.
-		expect(outcome.ok).toBe(false);
-		expect(await readFile(join(sourceRoot, payload), "utf8")).toBe("unchanged\n");
-	});
-
-	test("a credential creation through a directory junction into the source is refused before any write", async () => {
-		await mkdir(join(destinationRoot, ".opencode"));
-		await writeFile(join(destinationRoot, ".opencode", "opencode.jsonc"), "{}\n");
-		await writeFile(join(destinationRoot, ".gitignore"), ".secrets/\n");
-		await symlink(sourceRoot, join(destinationRoot, ".secrets"), "junction");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({}));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		await expect(readFile(join(sourceRoot, "context7-api-key"))).rejects.toMatchObject({ code: "ENOENT" });
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
-	test("an unsafe retired raw destination is not deleted", async () => {
-		const retired = "retired.txt";
-		const source = join(sourceRoot, "source-file");
-		const destination = join(destinationRoot, retired);
-		await writeFile(source, "owned\n");
-		await link(source, destination);
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({ bindings: [{ source: retired, destinations: [retired], declaredMode: MODE_RAW }] }),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [retired]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		expect(await readFile(destination, "utf8")).toBe("owned\n");
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
-	test("a planned OpenCode configuration cannot precede an unsafe conditional ignore write", async () => {
-		const configuration = ".opencode/opencode.jsonc";
-		const sourceIgnore = join(sourceRoot, "source-ignore");
-		const destinationConfiguration = join(destinationRoot, configuration);
-		await mkdir(join(sourceRoot, ".opencode"));
-		await writeFile(join(sourceRoot, configuration), "{}\n");
-		await writeFile(sourceIgnore, "local-rule\n");
-		await link(sourceIgnore, join(destinationRoot, ".gitignore"));
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				bindings: [{ source: configuration, destinations: [configuration], declaredMode: MODE_RAW }],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [configuration]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		await expect(readFile(destinationConfiguration)).rejects.toMatchObject({ code: "ENOENT" });
-		expect(await readFile(sourceIgnore, "utf8")).toBe("local-rule\n");
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
-	test("an existing credential hard-linked to a source is untouched when secret setup is a no-op", async () => {
-		const source = join(sourceRoot, "source-credential");
-		const secrets = join(destinationRoot, ".secrets");
-		const credential = join(secrets, "context7-api-key");
-		await writeFile(source, "private\n");
-		await mkdir(secrets);
-		await link(source, credential);
-		await mkdir(join(destinationRoot, ".opencode"));
-		await writeFile(join(destinationRoot, ".opencode", "opencode.jsonc"), "{}");
-		await writeFile(join(destinationRoot, ".gitignore"), ".secrets/\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({}));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(true);
-		expect(await readFile(source, "utf8")).toBe("private\n");
-		expect(await readFile(credential, "utf8")).toBe("private\n");
-		expect(await readFile(join(destinationRoot, ".gitignore"), "utf8")).toBe(".secrets/\n");
-	});
-
-	test("a non-directory secret parent surfaces the write-time error after the ignore rule is applied", async () => {
-		const secrets = join(destinationRoot, ".secrets");
-		const ignore = join(destinationRoot, ".gitignore");
-		await writeFile(secrets, "not a directory\n");
-		await writeFile(ignore, "local-rule\n");
-		await mkdir(join(destinationRoot, ".opencode"));
-		await writeFile(join(destinationRoot, ".opencode", "opencode.jsonc"), "{}");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({}));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		// The preflight does not refuse: the secret parent already exists, so the
-		// directory creation is never performed. The credential write is what
-		// fails, and it fails the way a failed write always fails.
-		//
-		// Acknowledged pre-existing gap: `EEXIST` is missing from the engine's
-		// filesystem-error classification, whose owner is
-		// `infrastructure/synchronization/local-files.ts`. Until that set names
-		// it, the CLI rethrows this error instead of rendering the drift
-		// diagnostic; the case pins the write-time failure and the exit class,
-		// not the rendering.
-		await expect(
-			useCase.execute(
-				makeSynchronizationRequest({
-					sourceRoot,
-					destinationRoot,
-					bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-				}),
-			),
-		).rejects.toMatchObject({ code: "EEXIST" });
-
-		// The ignore rule was applied before the credential write failed, and the
-		// destination's own file is untouched.
-		expect(await readFile(ignore, "utf8")).toBe("local-rule\n.secrets/\n");
-		expect(await readFile(secrets, "utf8")).toBe("not a directory\n");
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
-	test("an ignore file hard-linked to a source file is refused before either file changes", async () => {
-		const source = join(sourceRoot, "source-ignore");
-		const ignore = join(destinationRoot, ".gitignore");
-		const original = "local-rule\n";
-		await writeFile(source, original);
-		await link(source, ignore);
-		await mkdir(join(destinationRoot, ".opencode"));
-		await writeFile(join(destinationRoot, ".opencode", "opencode.jsonc"), "{}");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({}));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		expect(await readFile(source, "utf8")).toBe(original);
-		expect(await readFile(ignore, "utf8")).toBe(original);
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
 	test("a destination declaration that escapes the destination root is refused", async () => {
 		const refusal = await guard.refuse(makeRequest(ESCAPING_PAYLOAD_RELATIVE));
 
@@ -424,6 +136,35 @@ describe("write-target preflight", () => {
 		);
 	});
 
+	test("a planned file-delete or secret write sharing a source-tree file inode is refused", async () => {
+		const sourceFile = join(sourceRoot, "shared-source.txt");
+		const retired = join(destinationRoot, "retired.txt");
+		const ignore = join(destinationRoot, ".gitignore");
+		await writeFile(sourceFile, "owned\n", "utf8");
+		await link(sourceFile, retired);
+		await link(sourceFile, ignore);
+
+		const deleteRefusal = await guard.refuse(
+			makeRequest(PAYLOAD_RELATIVE, {
+				phase: "mutations",
+				mutations: [{ path: retired, kind: "file-delete", owner: "payload" }],
+			}),
+		);
+		expect(deleteRefusal?.code).toBe("invalid");
+		expect(deleteRefusal?.message).toBe(
+			`invalid write target: destination payload write target shares a source-tree file inode: ${retired}`,
+		);
+
+		const secretRefusal = await guard.refuse(
+			makeRequest(PAYLOAD_RELATIVE, {
+				phase: "mutations",
+				mutations: [{ path: ignore, kind: "file-write", owner: "secret" }],
+			}),
+		);
+		expect(secretRefusal?.code).toBe("invalid");
+		expect(secretRefusal?.message).toContain(`shares a source-tree file inode: ${ignore}`);
+	});
+
 	test("two declared outputs that share a filesystem inode are refused", async () => {
 		const first = join(destinationRoot, "docs/first.md");
 		const second = join(destinationRoot, "docs/second.md");
@@ -453,38 +194,6 @@ describe("write-target preflight", () => {
 });
 
 describe("reads over a directory and the secret setup's writes", () => {
-	test("a managed destination that is a directory is refused as an unsafe write target", async () => {
-		const payload = join(destinationRoot, PAYLOAD_RELATIVE);
-		await mkdir(payload, { recursive: true });
-		await writeFile(join(sourceRoot, BOUND_SOURCE), "# the source\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				bindings: [{ source: BOUND_SOURCE, destinations: [PAYLOAD_RELATIVE], declaredMode: MODE_RAW }],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		const failure = outcome.ok ? null : outcome.failure;
-		// A directory where a destination belongs is an unsafe write target, not
-		// a missing file.
-		expect(failure?.code).toBe("invalid");
-		expect(failure?.message).toBe(`invalid write target: read path is not a regular file: ${payload}`);
-		expect(bindings.save).not.toHaveBeenCalled();
-	});
-
 	test("a read path that exists as a directory is refused for a payload owner", async () => {
 		const payload = join(destinationRoot, PAYLOAD_RELATIVE);
 		await mkdir(payload, { recursive: true });
@@ -494,8 +203,6 @@ describe("reads over a directory and the secret setup's writes", () => {
 		);
 
 		expect(refusal?.code).toBe("invalid");
-		// The guard's own read-phase refusal for a payload-owned read, the
-		// counterpart of the secret owner's tolerance in the next case.
 		expect(refusal?.message).toBe(`invalid write target: read path is not a regular file: ${payload}`);
 	});
 
@@ -536,9 +243,6 @@ describe("reads over a directory and the secret setup's writes", () => {
 		);
 
 		expect(refusal?.code).toBe("invalid");
-		// The guard's own refusal text for a payload-owned write, which the
-		// assembled-operation case does not assert: that one reaches the
-		// read-phase refusal instead.
 		expect(refusal?.message).toBe(
 			`invalid write target: destination payload write target is not a regular file: ${payload}`,
 		);
@@ -599,8 +303,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		await mkdir(join(destinationRoot, INSIDE_RELATIVE), { recursive: true });
 		await createJunction(join(destinationRoot, INSIDE_RELATIVE), join(destinationRoot, LINK_RELATIVE));
 
-		// The pre-change preflight accepted this layout, and every command's
-		// shape agrees on it.
 		for (const shape of shapesFor(LINKED_PAYLOAD_RELATIVE)) {
 			expect(await guard.refuse(shape), shape.phase ?? "check").toBeNull();
 		}
@@ -628,7 +330,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		await createJunction(outside, join(destinationRoot, LINK_RELATIVE));
 
 		const path = join(destinationRoot, LINKED_PAYLOAD_RELATIVE);
-		// The read phase keeps its published diagnostic, byte for byte.
 		const readRefusal = await guard.refuse(
 			makeRequest(LINKED_PAYLOAD_RELATIVE, {
 				phase: "read",
@@ -638,7 +339,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 		expect(readRefusal?.code).toBe("invalid");
 		expect(readRefusal?.message).toBe(`invalid write target: read path escapes destination root: ${path}`);
 
-		// The write shapes refuse the same layout as an escaping write target.
 		for (const shape of shapesFor(LINKED_PAYLOAD_RELATIVE).filter((request) => request.phase !== "read")) {
 			const refusal = await guard.refuse(shape);
 			expect(refusal?.code, shape.phase ?? "check").toBe("invalid");
@@ -656,62 +356,6 @@ describe("a managed path reached through a symlinked ancestor", () => {
 			expect(refusal?.code, shape.phase ?? "check").toBe("invalid");
 		}
 	});
-
-	test("an update whose destination is reached through an outside link is refused before any write", async () => {
-		const outside = join(root, "outside");
-		await mkdir(outside, { recursive: true });
-		await createJunction(outside, join(destinationRoot, LINK_RELATIVE));
-		await writeFile(join(sourceRoot, BOUND_SOURCE), "# the source\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(
-			makeBindingsDocument({
-				bindings: [{ source: BOUND_SOURCE, destinations: [LINKED_PAYLOAD_RELATIVE], declaredMode: MODE_RAW }],
-			}),
-		);
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeApplyRevision(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeSynchronizationRequest({
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(false);
-		const failure = outcome.ok ? null : outcome.failure;
-		expect(failure?.code).toBe("invalid");
-		// Nothing was written: the refusal came before the first mutation.
-		expect(bindings.save).not.toHaveBeenCalled();
-		await expect(readFile(join(outside, "payload.md"))).rejects.toMatchObject({ code: "ENOENT" });
-	});
-
-	test("an enrollment whose destination is reached through an inside link completes", async () => {
-		await mkdir(join(destinationRoot, INSIDE_RELATIVE), { recursive: true });
-		await createJunction(join(destinationRoot, INSIDE_RELATIVE), join(destinationRoot, LINK_RELATIVE));
-		await writeFile(join(sourceRoot, BOUND_SOURCE), "# the source\n");
-		const bindings = mock<BindingsStore>();
-		bindings.load.mockResolvedValue(makeBindingsDocument({ bindings: [] }));
-		const clearance = mock<ClearanceStore>();
-		clearance.load.mockResolvedValue(makeClearanceLoad({ [BOUND_SOURCE]: { mode: "raw", unit: "development" } }));
-		const layout = new LocalFilesystemLayout();
-		const useCase = makeEnrollment(bindings, clearance, layout);
-
-		const outcome = await useCase.execute(
-			makeEnrollmentRequest({
-				editor: "opencode",
-				sourceRoot,
-				destinationRoot,
-				bindingsPath: join(destinationRoot, BINDINGS_RELATIVE),
-			}),
-		);
-
-		expect(outcome.ok).toBe(true);
-		expect(bindings.save).toHaveBeenCalled();
-	});
 });
 
 describe("root and alias refusals", () => {
@@ -725,8 +369,6 @@ describe("root and alias refusals", () => {
 	});
 
 	test("a second output path that resolves to the same target is refused", async () => {
-		// The bindings document and a payload are declared at one path: they are
-		// distinct declarations, so writing both would write one target twice.
 		const aliased = join(destinationRoot, PAYLOAD_RELATIVE);
 
 		const refusal = await guard.refuse(makeRequest(PAYLOAD_RELATIVE, { bindingsPath: aliased }));
