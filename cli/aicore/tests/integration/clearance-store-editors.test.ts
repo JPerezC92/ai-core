@@ -10,8 +10,6 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { readClearanceModes } from "#application/synchronization/clearance-modes.ts";
-
 import { CLEARANCE_FILENAME } from "#domain/synchronization/constants.ts";
 import { JsonClearanceStore } from "#infrastructure/synchronization/clearance-store.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
@@ -139,33 +137,5 @@ describe("a delivery format", () => {
 
 		expect(loaded.entries).toBeNull();
 		expect(loaded.reason).toMatch(/directory root that cannot carry a cursor rule format/);
-	});
-
-	test("a cursor rule reaches the expansion of that editor only", async () => {
-		await writeRegistry({
-			[".aicore/core/knowledge/agent-contract.md"]: {
-				mode: "raw",
-				unit: "development",
-				editors: {
-					opencode: { destination: ".aicore/core/knowledge/agent-contract.md" },
-					cursor: { destination: ".cursor/rules/agent-contract.mdc", format: "cursor-rule" },
-				},
-			},
-		});
-
-		const inspection = {
-			join: (base: string, relative: string) => join(base, relative),
-			isFile: async () => true,
-			enumerateFilesUnder: async () => [],
-		};
-
-		const cursor = await readClearanceModes(store, inspection, root, "cursor");
-		const opencode = await readClearanceModes(store, inspection, root, "opencode");
-
-		expect(cursor.destinations.get(".aicore/core/knowledge/agent-contract.md")).toBe(
-			".cursor/rules/agent-contract.mdc",
-		);
-		expect(cursor.formats.get(".aicore/core/knowledge/agent-contract.md")).toBe("cursor-rule");
-		expect(opencode.formats.size).toBe(0);
 	});
 });

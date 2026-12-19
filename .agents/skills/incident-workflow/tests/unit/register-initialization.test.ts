@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { InitializeLocalRegisters } from "#scripts/incident_workflow_pkg/application/initialize_local_registers.ts";
-import { ValidateDiagnosticKnowledge } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
+import type {
+	DiagnosticKnowledgeFindings,
+	DiagnosticKnowledgeInput,
+	ValidateDiagnosticKnowledge,
+} from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
 import type { ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
-import { readProblemRows } from "#scripts/incident_workflow_pkg/infrastructure/records.ts";
+import {
+	BASELINE_SYMPTOMS,
+	EMPTY_LOCAL_PROBLEMS,
+	EMPTY_LOCAL_SYMPTOMS,
+	makeLocalSymptoms,
+	makeProblemRows,
+	makeRegisterRow,
+} from "#tests/support/incident-validator-fixtures.ts";
 
 const SYMPTOMS = "incidents/diagnostics/symptoms.md";
 const PROBLEMS = "incidents/diagnostics/problems.md";
@@ -11,12 +22,7 @@ const SYMPTOMS_TEMPLATE = "skill/references/local-symptoms-template.md";
 const PROBLEMS_TEMPLATE = "skill/references/local-problems-template.md";
 const BASELINE = ".aicore/core/knowledge/diagnostics/symptoms.md";
 
-const TEMPLATE_SYMPTOMS = "| ID | Symptom |\n|---|---|\n";
-const TEMPLATE_PROBLEMS =
-	"| ID | Date | Team | Symptom | System | Module | Problem | Discriminators | Exclusions | Evidence | Root cause | Lifecycle | Allow_exact | Status |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
-
-/** A memory filesystem: the operation is pure over these ports. */
-function makePorts(initial: Record<string, string> = {}) {
+function makePorts(initial: Record<string, string> = {}, problemRows: readonly ProblemRow[] | null = []) {
 	const files = new Map(Object.entries(initial));
 	const directories: string[] = [];
 	return {
@@ -35,13 +41,20 @@ function makePorts(initial: Record<string, string> = {}) {
 			ensureDirectory: (path: string) => {
 				directories.push(path);
 			},
-			loadProblemRows: (path: string): readonly ProblemRow[] | null => {
-				const content = files.get(path);
-				if (content === undefined) return null;
-				return readProblemRows(content);
-			},
+			loadProblemRows: (path: string): readonly ProblemRow[] | null => (files.has(path) ? problemRows : null),
 		},
 	};
+}
+
+function makeKnowledgeDouble(violations: readonly string[] = []) {
+	const inputs: DiagnosticKnowledgeInput[] = [];
+	const collaborator: ValidateDiagnosticKnowledge = {
+		execute(input: DiagnosticKnowledgeInput): DiagnosticKnowledgeFindings {
+			inputs.push(input);
+			return { violations };
+		},
+	};
+	return { collaborator, inputs };
 }
 
 function request() {
@@ -56,82 +69,97 @@ function request() {
 
 function seedTemplates(): Record<string, string> {
 	return {
-		[SYMPTOMS_TEMPLATE]: TEMPLATE_SYMPTOMS,
-		[PROBLEMS_TEMPLATE]: TEMPLATE_PROBLEMS,
-		[BASELINE]: "| ID | Symptom |\n|---|---|\n| S-05 | Network |\n",
+		[SYMPTOMS_TEMPLATE]: EMPTY_LOCAL_SYMPTOMS,
+		[PROBLEMS_TEMPLATE]: EMPTY_LOCAL_PROBLEMS,
+		[BASELINE]: BASELINE_SYMPTOMS,
 	};
 }
 
 describe("authorized register initialization", () => {
-	it("creates both registers when neither exists", () => {
-		const memory = makePorts(seedTemplates());
-		const result = new InitializeLocalRegisters(memory.ports, new ValidateDiagnosticKnowledge()).execute(request());
+	it("creates both registers when neither exists and validates the resulting state", () => {
+		const rows = makeProblemRows();
+		const memory = makePorts(seedTemplates(), rows);
+		const knowledge = makeKnowledgeDouble();
 
-		expect(result.created).toEqual([SYMPTOMS, PROBLEMS]);
-		expect(result.kept).toEqual([]);
-		expect(result.violations).toEqual([]);
-		expect(memory.files.get(SYMPTOMS)).toBe(TEMPLATE_SYMPTOMS);
-		expect(memory.files.get(PROBLEMS)).toBe(TEMPLATE_PROBLEMS);
+		const result = new InitializeLocalRegisters(memory.ports, knowledge.collaborator).execute(request());
+
+		expect(result).toEqual({
+			created: [SYMPTOMS, PROBLEMS],
+			kept: [],
+			violations: [],
+		});
+		expect(memory.files.get(SYMPTOMS)).toBe(EMPTY_LOCAL_SYMPTOMS);
+		expect(memory.files.get(PROBLEMS)).toBe(EMPTY_LOCAL_PROBLEMS);
 		expect(memory.directories).toEqual(["incidents/diagnostics", "incidents/diagnostics"]);
+		expect(knowledge.inputs).toEqual([
+			{
+				baselineSymptoms: BASELINE_SYMPTOMS,
+				localSymptoms: EMPTY_LOCAL_SYMPTOMS,
+				localProblemRows: rows,
+				localSymptomsPath: SYMPTOMS,
+				localProblemsPath: PROBLEMS,
+			},
+		]);
 	});
 
-	it("never overwrites an existing register", () => {
-		const existing = "| ID | Symptom |\n|---|---|\n| LOCAL:S-01 | mine |\n";
+	it("never overwrites an existing register while creating the missing sibling", () => {
+		const existing = makeLocalSymptoms([{ id: "LOCAL:S-01", description: "mine" }]);
 		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: existing });
-		const result = new InitializeLocalRegisters(memory.ports, new ValidateDiagnosticKnowledge()).execute(request());
+		const knowledge = makeKnowledgeDouble();
+
+		const result = new InitializeLocalRegisters(memory.ports, knowledge.collaborator).execute(request());
 
 		expect(result.created).toEqual([PROBLEMS]);
 		expect(result.kept).toEqual([SYMPTOMS]);
 		expect(memory.files.get(SYMPTOMS)).toBe(existing);
+		expect(memory.files.get(PROBLEMS)).toBe(EMPTY_LOCAL_PROBLEMS);
+		expect(knowledge.inputs[0]?.localSymptoms).toBe(existing);
 	});
 
-	it("leaves both registers alone when both exist", () => {
-		const symptoms = "| ID | Symptom |\n|---|---|\n| LOCAL:S-01 | mine |\n";
-		const problems =
-			"| ID | Date | Team | Symptom | System | Module | Problem | Discriminators | Exclusions | Evidence | Root cause | Lifecycle | Allow_exact | Status |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
-		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: symptoms, [PROBLEMS]: problems });
-		const result = new InitializeLocalRegisters(memory.ports, new ValidateDiagnosticKnowledge()).execute(request());
+	it("leaves both registers untouched when both already exist", () => {
+		const symptoms = makeLocalSymptoms([{ id: "LOCAL:S-01", description: "mine" }]);
+		const rows = makeProblemRows(makeRegisterRow({ symptom: "LOCAL:S-01" }));
+		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: symptoms, [PROBLEMS]: EMPTY_LOCAL_PROBLEMS }, rows);
+		const knowledge = makeKnowledgeDouble();
 
-		expect(result.created).toEqual([]);
-		expect(result.kept).toEqual([SYMPTOMS, PROBLEMS]);
-		expect(result.violations).toEqual([]);
-	});
+		const result = new InitializeLocalRegisters(memory.ports, knowledge.collaborator).execute(request());
 
-	it("reports a malformed existing register instead of repairing it", () => {
-		const malformed = "| ID | Symptom |\n|---|---|\n| LOCAL:S-01 | duplicate |\n| LOCAL:S-01 | twice |\n";
-		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: malformed });
-		const result = new InitializeLocalRegisters(memory.ports, new ValidateDiagnosticKnowledge()).execute(request());
-
-		expect(result.violations).toEqual(["KNOWLEDGE-3: local symptom register defines an id twice: LOCAL:S-01"]);
-		expect(memory.files.get(SYMPTOMS)).toBe(malformed);
-	});
-
-	it("reports an incompatible existing register that reuses a baseline id", () => {
-		const incompatible = "| ID | Symptom |\n|---|---|\n| S-05 | shadowed |\n";
-		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: incompatible });
-		const result = new InitializeLocalRegisters(memory.ports, new ValidateDiagnosticKnowledge()).execute(request());
-
-		expect(result.violations).toContain("KNOWLEDGE-7: local register defines a non-LOCAL symptom id: S-05");
-		expect(memory.files.get(SYMPTOMS)).toBe(incompatible);
-	});
-
-	it("a read-only validation reports absent registers and creates nothing", () => {
-		const memory = makePorts(seedTemplates());
-		const before = new Map(memory.files);
-
-		const findings = new ValidateDiagnosticKnowledge().execute({
-			baselineSymptoms: memory.files.get(BASELINE) ?? null,
-			localSymptoms: null,
-			localProblemRows: null,
-			localSymptomsPath: SYMPTOMS,
-			localProblemsPath: PROBLEMS,
+		expect(result).toEqual({
+			created: [],
+			kept: [SYMPTOMS, PROBLEMS],
+			violations: [],
 		});
-
-		expect(findings.violations).toEqual([
-			`KNOWLEDGE-1: local symptom register missing: ${SYMPTOMS}`,
-			`KNOWLEDGE-2: local problem register missing: ${PROBLEMS}`,
-		]);
-		expect([...memory.files]).toEqual([...before]);
 		expect(memory.directories).toEqual([]);
+		expect(knowledge.inputs[0]?.localProblemRows).toEqual(rows);
+	});
+
+	it("reports collaborator violations for an existing register without overwriting it", () => {
+		const existing = makeLocalSymptoms([
+			{ id: "LOCAL:S-01", description: "duplicate" },
+			{ id: "LOCAL:S-01", description: "twice" },
+		]);
+		const reported = ["KNOWLEDGE-3: local symptom register defines an id twice: LOCAL:S-01"];
+		const memory = makePorts({ ...seedTemplates(), [SYMPTOMS]: existing });
+		const knowledge = makeKnowledgeDouble(reported);
+
+		const result = new InitializeLocalRegisters(memory.ports, knowledge.collaborator).execute(request());
+
+		expect(result.created).toEqual([PROBLEMS]);
+		expect(result.kept).toEqual([SYMPTOMS]);
+		expect(result.violations).toEqual(reported);
+		expect(memory.files.get(SYMPTOMS)).toBe(existing);
+		expect(knowledge.inputs[0]?.localSymptoms).toBe(existing);
+	});
+
+	it("passes null baseline symptoms to the validator when no baseline register is present", () => {
+		const memory = makePorts({
+			[SYMPTOMS_TEMPLATE]: EMPTY_LOCAL_SYMPTOMS,
+			[PROBLEMS_TEMPLATE]: EMPTY_LOCAL_PROBLEMS,
+		});
+		const knowledge = makeKnowledgeDouble();
+
+		new InitializeLocalRegisters(memory.ports, knowledge.collaborator).execute(request());
+
+		expect(knowledge.inputs[0]?.baselineSymptoms).toBeNull();
 	});
 });

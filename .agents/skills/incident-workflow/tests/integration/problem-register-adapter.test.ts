@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Filesystem } from "#scripts/incident_workflow_pkg/infrastructure/filesystem.ts";
-import { makeRegister, makeRegisterRow } from "#tests/support/incident-validator-fixtures.ts";
+import { EMPTY_LOCAL_PROBLEMS, makeRegister, makeRegisterRow } from "#tests/support/incident-validator-fixtures.ts";
 
 const roots: string[] = [];
 
@@ -36,5 +36,48 @@ describe("problem register adapter", () => {
 		const path = join(temporaryRoot(), "problems.md");
 
 		expect(new Filesystem().loadProblemRegister(path)).toEqual([]);
+	});
+
+	it("returns nothing for a register with no data rows", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(path, EMPTY_LOCAL_PROBLEMS, "utf8");
+
+		expect(new Filesystem().loadProblemRegister(path)).toEqual([]);
+	});
+
+	it("skips a row whose column count is wrong", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(path, makeRegister("| P-002 | 2026-01-01 | incident |"), "utf8");
+
+		expect(new Filesystem().loadProblemRegister(path)).toEqual([]);
+	});
+
+	it("skips a row whose lifecycle is not an allowed value", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(path, makeRegister(makeRegisterRow({ lifecycle: "bogus" })), "utf8");
+
+		expect(new Filesystem().loadProblemRegister(path)).toEqual([]);
+	});
+
+	it("skips a row whose symptom references no class", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(path, makeRegister(makeRegisterRow({ symptom: "unclassified" })), "utf8");
+
+		expect(new Filesystem().loadProblemRegister(path)).toEqual([]);
+	});
+
+	it("keeps well-formed rows and skips malformed siblings", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(
+			path,
+			makeRegister(
+				makeRegisterRow({ id: "P-001" }),
+				makeRegisterRow({ id: "P-002", team: "bogus" }),
+				makeRegisterRow({ id: "P-003" }),
+			),
+			"utf8",
+		);
+
+		expect(new Filesystem().loadProblemRegister(path).map((row) => row.id)).toEqual(["P-001", "P-003"]);
 	});
 });

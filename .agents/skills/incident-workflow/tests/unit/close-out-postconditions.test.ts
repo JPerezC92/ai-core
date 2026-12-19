@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CloseOutOutcome } from "#scripts/incident_workflow_pkg/application/validate_close_out.ts";
 import { ValidateCloseOut } from "#scripts/incident_workflow_pkg/application/validate_close_out.ts";
-import {
-	makeClosedSnapshot,
-	makeRegister,
-	makeRegisterRow,
-	makeTicketRecord,
-} from "#tests/support/incident-validator-fixtures.ts";
-import { parseProblemRegister } from "#scripts/incident_workflow_pkg/infrastructure/records.ts";
+import { makeClosedSnapshot, makeProblem, makeTicketRecord } from "#tests/support/incident-validator-fixtures.ts";
 
 /** The violations a checked close-out reports; a skipped close-out reports none. */
 function violations(outcome: CloseOutOutcome): string[] {
@@ -86,7 +80,7 @@ describe("close-out postconditions", () => {
 	});
 
 	it("checks the durable verdict against the register", () => {
-		const register = parseProblemRegister(makeRegister(makeRegisterRow()));
+		const register = [makeProblem()];
 		const outcome = new ValidateCloseOut().execute(
 			makeClosedSnapshot(),
 			{ value: makeTicketRecord({ known_problem_ids: ["P-999"], identification_verdict: "structural" }) },

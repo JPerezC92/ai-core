@@ -5,8 +5,8 @@ import {
 	NoFeatureFileDocumentsError,
 	ValidFeatureFile,
 } from "#scripts/feature_file_validation/domain/records.ts";
+import type { FeatureFileValidationResult } from "#scripts/feature_file_validation/domain/records.ts";
 import type { PathComparisonPolicy } from "#scripts/feature_file_validation/domain/rules.ts";
-import { assessFeatureFile, validateFeatureFile } from "#scripts/feature_file_validation/domain/rules.ts";
 import {
 	FeatureFileSourceFake,
 	featureFileApostropheFixture,
@@ -19,6 +19,16 @@ import {
 
 const caseSensitivePolicy: PathComparisonPolicy = { caseSensitive: true };
 const caseInsensitivePolicy: PathComparisonPolicy = { caseSensitive: false };
+const SINGLE_REFERENCE = "features/a.md";
+
+function validateOne(text: string): FeatureFileValidationResult {
+	const source = new FeatureFileSourceFake([SINGLE_REFERENCE], new Map([[SINGLE_REFERENCE, text]]));
+	const [result] = [...new ValidateFeatureFiles(source, caseSensitivePolicy).execute("features")];
+	if (result === undefined) {
+		throw new Error("expected one validation result");
+	}
+	return result;
+}
 
 describe("ValidateFeatureFiles.execute", () => {
 	it("sorts candidates, skips the template, and returns the derived status", () => {
@@ -96,7 +106,7 @@ describe("ValidateFeatureFiles.execute", () => {
 	});
 });
 
-describe("durable feature-file validation of fenced content", () => {
+describe("ValidateFeatureFiles.execute fenced content", () => {
 	/** A fully ticked feature file: its derived status is "achieved". */
 	function achieved(): string {
 		return [
@@ -118,9 +128,7 @@ describe("durable feature-file validation of fenced content", () => {
 			"- [x] R1 — the requirement remains true.",
 			["- [x] R1 — the requirement remains true.", "```text", "- [ ] R2 — a quoted example", "```"].join("\n"),
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([]);
-		// The derived status itself, not only the findings, must ignore the fenced line.
-		expect(assessFeatureFile(text).status).toBe("achieved");
+		expect(validateOne(text)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
 	});
 
 	it("reports no derived status when no genuine requirement exists", () => {
@@ -138,8 +146,9 @@ describe("durable feature-file validation of fenced content", () => {
 			"```",
 			"",
 		].join("\n");
-		expect(assessFeatureFile(text).status).toBeNull();
-		expect(validateFeatureFile(text)).toContain(
+		const result = validateOne(text);
+		expect(result).toBeInstanceOf(InvalidFeatureFileError);
+		expect(result instanceof InvalidFeatureFileError ? result.findings : []).toContain(
 			"feature-file-requirements: '## Requirements' needs at least one '- [ ] R<n> — <requirement>' line",
 		);
 	});
@@ -149,14 +158,17 @@ describe("durable feature-file validation of fenced content", () => {
 			"- [x] R1 — the requirement remains true.",
 			["- [x] R1 — the requirement remains true.", "```text", "<placeholder>", "```"].join("\n"),
 		);
-		expect(validateFeatureFile(fenced)).toStrictEqual([]);
+		expect(validateOne(fenced)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
+
 		const genuine = achieved().replace(
 			"- [x] R1 — the requirement remains true.",
 			["- [x] R1 — the requirement remains true.", "<placeholder>"].join("\n"),
 		);
-		expect(validateFeatureFile(genuine)).toStrictEqual([
-			"feature-file-unfilled-placeholder: unfilled placeholder: <placeholder>",
-		]);
+		expect(validateOne(genuine)).toEqual(
+			new InvalidFeatureFileError(SINGLE_REFERENCE, [
+				"feature-file-unfilled-placeholder: unfilled placeholder: <placeholder>",
+			]),
+		);
 	});
 
 	it("ignores a placeholder-shaped value inside a code span", () => {
@@ -164,7 +176,7 @@ describe("durable feature-file validation of fenced content", () => {
 			"- [x] R1 — the requirement remains true.",
 			"- [x] R1 — the command rejects a malformed `<id>` value.",
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([]);
+		expect(validateOne(text)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
 	});
 
 	it("does not let a fenced requirement satisfy the requirement obligation", () => {
@@ -182,7 +194,9 @@ describe("durable feature-file validation of fenced content", () => {
 			"```",
 			"",
 		].join("\n");
-		expect(validateFeatureFile(text)).toContain(
+		const result = validateOne(text);
+		expect(result).toBeInstanceOf(InvalidFeatureFileError);
+		expect(result instanceof InvalidFeatureFileError ? result.findings : []).toContain(
 			"feature-file-requirements: '## Requirements' needs at least one '- [ ] R<n> — <requirement>' line",
 		);
 	});
@@ -197,7 +211,7 @@ describe("durable feature-file validation of fenced content", () => {
 				"```",
 			].join("\n"),
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([]);
+		expect(validateOne(text)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
 	});
 
 	it("reports no duplicate requirements heading for a fenced example", () => {
@@ -205,7 +219,7 @@ describe("durable feature-file validation of fenced content", () => {
 			"## Requirements",
 			["```text", "## Requirements", "```", "", "## Requirements"].join("\n"),
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([]);
+		expect(validateOne(text)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
 	});
 
 	it("does not report the completion sheet for a fenced example", () => {
@@ -213,7 +227,7 @@ describe("durable feature-file validation of fenced content", () => {
 			"- [x] R1 — the requirement remains true.",
 			["- [x] R1 — the requirement remains true.", "```text", "## Completion", "```"].join("\n"),
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([]);
+		expect(validateOne(text)).toEqual(new ValidFeatureFile(SINGLE_REFERENCE, "achieved"));
 	});
 
 	it("rejects a feature file whose fence never closes", () => {
@@ -221,8 +235,10 @@ describe("durable feature-file validation of fenced content", () => {
 			"- [x] R1 — the requirement remains true.",
 			["- [x] R1 — the requirement remains true.", "```text", "quoted"].join("\n"),
 		);
-		expect(validateFeatureFile(text)).toStrictEqual([
-			"feature-file-unclosed-fence: unclosed code fence opened at line 10 with 3 backtick character(s); add the closing fence",
-		]);
+		expect(validateOne(text)).toEqual(
+			new InvalidFeatureFileError(SINGLE_REFERENCE, [
+				"feature-file-unclosed-fence: unclosed code fence opened at line 10 with 3 backtick character(s); add the closing fence",
+			]),
+		);
 	});
 });

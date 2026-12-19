@@ -57,7 +57,7 @@ describe("pre-close required analysis files", () => {
 	});
 
 	it("reports a Phase that is not synthesize", () => {
-		const result = new ValidatePreClose().execute(
+		const result = new ValidatePreClose(() => new Date("2026-01-01T00:00:00Z")).execute(
 			makeSnapshot(),
 			null,
 			{ value: makeHeader({ Phase: "identify" }) },

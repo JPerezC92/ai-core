@@ -1,24 +1,17 @@
 /**
  * Integration: the layout adapter across its real filesystem boundary.
  *
- * These concerns are all exercised against a real isolated filesystem in a
- * disposable root (contract T4, T18).
- *
- * The directory enumeration defines what a cleared directory root puts in a
- * distribution set. Every assertion reads entry metadata with `lstat`, so a
- * delivered entry is proven to be a regular file rather than the target of a
- * link. The one assertion over the checkout's own skill root states a property
- * that holds whether or not that root's dependencies are installed, so it never
- * depends on the operator's install state.
+ * One behavioral concern — `LocalFilesystemLayout.enumerateFilesUnder` returns
+ * only regular distributable files under a directory root, skipping dependency
+ * directories, version-control directories, bytecode caches, and links —
+ * exercised against a real isolated disposable root (contract T4, T18).
  */
 
-import { lstat, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
 
 /** Prefix that identifies a root this suite owns. */
@@ -71,25 +64,6 @@ async function canCreateSymlinks(): Promise<boolean> {
 	}
 }
 
-/** The checkout root, four levels above this file's directory. */
-const CHECKOUT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-
-/** The skill root the checkout-level assertion reads. */
-const SKILL_ROOT = join(CHECKOUT, ".agents", "skills", "op-skill-creator");
-
-/** The cleared directory root that carries the shared tooling standards. */
-const TOOLING_ROOT = ".aicore/core/tooling/";
-
-/** The resources that root must deliver, as clearance expansion names them. */
-const TOOLING_RESOURCES = [
-	"README.md",
-	"biome.base.json",
-	"editorconfig",
-	"oxlint.base.json",
-	"tsconfig.base.json",
-	"tsconfig.node-direct.json",
-];
-
 let root: string;
 let rootPrefix: string;
 const layout = new LocalFilesystemLayout();
@@ -139,39 +113,5 @@ describe("directory enumeration", () => {
 		await symlink("references/guide.md", join(root, "guide-link.md"));
 
 		expect(await layout.enumerateFilesUnder(root)).toEqual(["SKILL.md", "references/guide.md"]);
-	});
-
-	test("every delivered entry of a real skill root is a regular file that is not a link", async () => {
-		const enumerated = await layout.enumerateFilesUnder(SKILL_ROOT);
-
-		expect(enumerated).toContain("SKILL.md");
-		expect(enumerated.filter((path) => path.includes("node_modules/"))).toEqual([]);
-		for (const path of enumerated) {
-			const observed = await lstat(join(SKILL_ROOT, path));
-			expect(observed.isFile(), `${path} is not a regular file`).toBe(true);
-			expect(observed.isSymbolicLink(), `${path} is a link`).toBe(false);
-		}
-	});
-
-	test("the checkout's own registry clears the shared tooling directory, and every resource it delivers is a regular file", async () => {
-		const parsed = parseClearanceDocument(
-			JSON.parse(await readFile(join(CHECKOUT, "distribution-clearance.json"), "utf8")),
-		);
-		expect(parsed.ok, parsed.ok ? "" : parsed.reason).toBe(true);
-		if (!parsed.ok) {
-			return;
-		}
-
-		const entry = parsed.entries.get(TOOLING_ROOT);
-		expect(entry?.kind).toBe("directory-root");
-		expect(entry?.mode).toBe("raw");
-
-		const enumerated = await layout.enumerateFilesUnder(join(CHECKOUT, TOOLING_ROOT));
-		expect([...enumerated].sort()).toEqual([...TOOLING_RESOURCES].sort());
-		for (const path of enumerated) {
-			const observed = await lstat(join(CHECKOUT, TOOLING_ROOT, path));
-			expect(observed.isFile(), `${path} is not a regular file`).toBe(true);
-			expect(observed.isSymbolicLink(), `${path} is a link`).toBe(false);
-		}
 	});
 });

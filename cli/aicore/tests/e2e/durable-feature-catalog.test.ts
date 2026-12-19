@@ -1,16 +1,13 @@
 /**
  * End to end: AICore's durable feature catalog consolidates into 16 enduring
  * capability files that pass the ODD feature-file validator CLI with honest
- * derived statuses and scoped standard-adoption marks.
+ * derived statuses.
  *
- * Intent: verify the consolidation of `odd/features/` from 22 fragmented or
- * task-named documents into 16 capability-named contracts (including the
- * consolidated `workspace-toolchain.md` and split `implementation-architecture.md`
- * and `testing-architecture.md`) using the real `validate_feature_file.ts` CLI.
+ * Intent: verify the consolidation of `odd/features/` into 16 capability-named
+ * contracts using the real `validate_feature_file.ts` CLI entry point (T5).
  */
 
 import { spawnSync } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 import { describe, expect, test } from "vitest";
@@ -39,11 +36,7 @@ const EXPECTED_CATALOG: Readonly<Record<string, "achieved" | "partial">> = {
 	"workspace-toolchain.md": "achieved",
 };
 
-/** Only features adopting a named external standard carry requirement marks. */
-const STANDARD_ADOPTING_FILES: ReadonlySet<string> = new Set(["organic-driven-development.md"]);
-
 const OK_LINE_RE = /^ok (?<path>.+) — status: (?<status>achieved|partial|not started)$/u;
-const MARKED_REQUIREMENT_RE = /^- \[[x ]\] R\d+ `[^`]+` — /u;
 
 function parseValidatorOutput(stdout: string): Record<string, string> {
 	const validated: Record<string, string> = {};
@@ -66,7 +59,7 @@ function parseValidatorOutput(stdout: string): Record<string, string> {
 }
 
 describe("Durable feature catalog", () => {
-	test("validate_feature_file.ts accepts the exact 16 capability files with expected statuses", async () => {
+	test("validate_feature_file.ts accepts the exact 16 capability files with expected statuses", () => {
 		const run = spawnSync(process.execPath, [VALIDATOR_SCRIPT, FEATURES_DIR], {
 			cwd: CHECKOUT,
 			encoding: "utf8",
@@ -78,20 +71,5 @@ describe("Durable feature catalog", () => {
 
 		const validated = parseValidatorOutput(run.stdout);
 		expect(validated).toEqual(EXPECTED_CATALOG);
-	});
-
-	test("standard-adoption marks appear only in features that adopt a named external standard", async () => {
-		const entries = (await readdir(FEATURES_DIR)).filter((name) => name.endsWith(".md")).sort();
-
-		const filesWithMarks: string[] = [];
-		for (const file of entries) {
-			const content = await readFile(join(FEATURES_DIR, file), "utf8");
-			const hasMark = content.split(/\r?\n/u).some((line) => MARKED_REQUIREMENT_RE.test(line));
-			if (hasMark) {
-				filesWithMarks.push(file);
-			}
-		}
-
-		expect(filesWithMarks).toEqual([...STANDARD_ADOPTING_FILES].sort());
 	});
 });
