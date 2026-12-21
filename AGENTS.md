@@ -15,6 +15,29 @@ This repository is **AICore** — a reusable, agnostic orchestration core distri
 
 - The protected upstream base is `origin/main`: remote `origin`, branch `main`. Herald 📯 (Release Manager) reads these values from here; they are this project's binding, not a shared default.
 
+### Git naming conventions
+
+- **Language:** Branch names, commit titles and bodies, and pull request titles and bodies are written in standard English by default. A destination project may declare another default language in its own `AGENTS.md` or equivalent project instructions.
+- **Branches:** `type/scope/description` with one of the 11 conventional types, lowercase kebab-case scope and imperative lowercase kebab-case description, at most 60 characters, and no dots, calendar dates, `inf/` prefix or `deliver-pending-*` catch-all names. Shared rules: `.agents/skills/git-branch-name/SKILL.md`.
+- **Commits and pull request titles:** Conventional Commits 1.0.0 `type(scope): summary` with the same 11 types, lowercase kebab-case scope, lowercase imperative summary, optional `!` breaking mark and at most 72 characters; commit bodies carry the context and a `BREAKING CHANGE:` footer when needed. Shared rules: `.agents/skills/git-commit/SKILL.md` and `.agents/skills/git-pr/SKILL.md`.
+- **Canonical ai-core scopes:**
+
+  | Scope       | Use for                                                                                                |
+  | ----------- | ------------------------------------------------------------------------------------------------------ |
+  | `core-sync` | Synchronization CLI, distribution units, clearance and adoption lifecycle.                             |
+  | `core`      | Shared knowledge, architecture, policies, core documents and project-wide configuration.               |
+  | `git-pr`    | Pull-request publication skill, its renderer, validation and CLI.                                      |
+  | `git`       | Branch, commit and Git execution guidance.                                                             |
+  | `odd`       | ODD workflow, task and feature records and validators.                                                 |
+  | `incident`  | Incident workflow and incident distribution unit.                                                      |
+  | `mcp`       | MCP server configuration, integration and launch behavior.                                             |
+  | `skills`    | Distributed skill authoring, packaging and skill tooling.                                              |
+  | `deps`      | Dependency, runtime and toolchain version updates.                                                     |
+  | `ci`        | Continuous-integration workflows and scripts.                                                          |
+  | `repo`      | Repository-wide configuration, documentation and cross-cutting maintenance not owned by another scope. |
+
+- **Destination guidance:** A destination project declares its own canonical scope catalog in its `AGENTS.md` or equivalent project instructions, and distributed skills take scopes from that catalog verbatim. Do not reuse ai-core's scopes in a destination unless the destination adopts them. When a destination declares no catalog, use the narrowest owning module or feature scope, and use `deps`, `ci` or `repo` for cross-cutting work. Never create a synonym for a scope the project already lists.
+
 ### Incident workflow bindings
 
 - **Node.js runtime:** the incident-workflow validator runs natively on Node.js `>=24.12.0` from the skill's own TypeScript source; it needs no build step and no bundle. Install its declared runtime dependency with `pnpm install` inside the skill directory.

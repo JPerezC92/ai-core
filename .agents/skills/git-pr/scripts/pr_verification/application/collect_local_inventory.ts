@@ -58,6 +58,8 @@ export class CollectLocalInventory {
 			pr_number: prNumber,
 			head_sha: head,
 			base,
+			branch: this.#reader.currentBranch(),
+			non_merge_subjects: this.#reader.listNonMergeSubjects(ancestor, head),
 			commit_messages: commitMessages,
 			changed_files: changedFiles,
 		};

@@ -121,11 +121,27 @@ export class GitReader implements GitInventoryPort {
 		return ancestor === "" ? null : ancestor;
 	}
 
+	currentBranch(): string | null {
+		const completed = this.#run(["symbolic-ref", "--quiet", "--short", "HEAD"], true);
+		if (completed.status !== 0) return null;
+		const branch = decodeGitOutput(completed.stdout).trim();
+		return branch === "" ? null : branch;
+	}
+
 	listCommits(ancestor: string, head: string): string[] {
 		const completed = this.#run(["rev-list", revisionRange(ancestor, head)]);
 		return decodeGitOutput(completed.stdout)
 			.split("\n")
 			.filter((line) => line !== "");
+	}
+
+	listNonMergeSubjects(ancestor: string, head: string): string[] {
+		const completed = this.#run(["log", "--no-merges", "--format=%s%x00", revisionRange(ancestor, head)]);
+		if (completed.stdout.length === 0) return [];
+		const lines = decodeGitOutput(completed.stdout).split("\n");
+		// Git terminates each formatted commit with a newline and no trailing one for an empty range.
+		if (lines[lines.length - 1] === "") lines.pop();
+		return lines.map((line) => (line.endsWith("\0") ? line.slice(0, -1) : line));
 	}
 
 	readMessage(commit: string): string {

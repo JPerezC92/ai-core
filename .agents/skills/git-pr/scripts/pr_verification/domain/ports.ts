@@ -9,8 +9,12 @@ export interface GitInventoryPort {
 	resolveCommit(revision: string): string | null;
 	/** Return the common ancestor of two revisions, or absence. */
 	mergeBase(first: string, second: string): string | null;
+	/** Return the checked-out branch name, or absence when HEAD is detached. */
+	currentBranch(): string | null;
 	/** Return the commit ids contained between an ancestor and a head commit. */
 	listCommits(ancestor: string, head: string): readonly string[];
+	/** Return the subject line of every non-merge commit in the range. */
+	listNonMergeSubjects(ancestor: string, head: string): readonly string[];
 	/** Return one commit message. */
 	readMessage(commit: string): string;
 	/** Return the exact changed path inventory, including deleted paths. */

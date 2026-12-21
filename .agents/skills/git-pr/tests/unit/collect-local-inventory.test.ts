@@ -5,6 +5,8 @@ import type { GitInventoryPort } from "#scripts/pr_verification/domain/ports.ts"
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import { FIXTURE_HEAD_SHA } from "#tests/support/verification-fixtures.ts";
 
+const FIXTURE_BRANCH = "feat/review/prepare-publication";
+
 const HEAD_REVISION = "HEAD";
 const ANCESTOR_COMMIT = "b".repeat(40);
 const RESOLVED_BASE_COMMIT = "c".repeat(40);
@@ -31,6 +33,8 @@ class RecordingReader implements GitInventoryPort {
 	readonly #binaryPaths: string[];
 	readonly #messages: Map<string, string>;
 	readonly #bodies: Map<string, string>;
+	readonly #branch: string | null;
+	readonly #nonMergeSubjects: string[];
 
 	constructor(options: {
 		revisions: Map<string, string | null>;
@@ -41,6 +45,8 @@ class RecordingReader implements GitInventoryPort {
 		binaryPaths?: string[];
 		messages: Map<string, string>;
 		bodies: Map<string, string>;
+		branch?: string | null;
+		nonMergeSubjects?: string[];
 	}) {
 		this.#revisions = options.revisions;
 		this.#ancestor = options.ancestor;
@@ -50,10 +56,17 @@ class RecordingReader implements GitInventoryPort {
 		this.#binaryPaths = options.binaryPaths ?? [];
 		this.#messages = options.messages;
 		this.#bodies = options.bodies;
+		this.#branch = options.branch === undefined ? FIXTURE_BRANCH : options.branch;
+		this.#nonMergeSubjects =
+			options.nonMergeSubjects ?? [...options.messages.values()].map((message) => message.split("\n")[0] ?? "");
 	}
 
 	resolveCommit(revision: string): string | null {
 		return this.#revisions.get(revision) ?? null;
+	}
+
+	currentBranch(): string | null {
+		return this.#branch;
 	}
 
 	mergeBase(first: string, second: string): string | null {
@@ -64,6 +77,10 @@ class RecordingReader implements GitInventoryPort {
 	listCommits(ancestor: string, head: string): string[] {
 		this.commitRanges.push([ancestor, head]);
 		return [...this.#commits];
+	}
+
+	listNonMergeSubjects(): string[] {
+		return [...this.#nonMergeSubjects];
 	}
 
 	readMessage(commit: string): string {
@@ -134,6 +151,8 @@ describe("CollectLocalInventory.execute", () => {
 			pr_number: null,
 			head_sha: FIXTURE_HEAD_SHA,
 			base: BASE_REF,
+			branch: FIXTURE_BRANCH,
+			non_merge_subjects: ["feat(review): prepare publication"],
 			commit_messages: [
 				{
 					surface: "commit-message",

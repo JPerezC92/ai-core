@@ -310,6 +310,105 @@ describe("pre-publication local Git and attribution checks", () => {
 	});
 });
 
+describe("branch and commit subject naming checks", () => {
+	it("blocks invalid branches and commit subjects and accepts conforming commits with a merge commit", () => {
+		const root = makeDirectory();
+		const repo = createCommittedRepository(join(root, "repo"));
+		const inputPath = join(root, "pr-publication.json");
+		const env = createFixtureEnvironment();
+		const writeInput = (headSha: string) => {
+			writeFileSync(inputPath, JSON.stringify(makeSingleStageDocument({ headSha, baseRef: "main" })), "utf8");
+		};
+		const checkLocal = () =>
+			runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+				cwd: repo.directory,
+				env,
+			});
+		writeInput(repo.head);
+
+		for (const branch of [
+			"inf/standardize-branch-names",
+			"fix/mcp-portable-launch",
+			"chore/repo/deliver-pending-worktree-2026-12-11",
+			"feat/git-pr/this-branch-name-is-deliberately-longer-than-sixty-characters",
+		]) {
+			runFixtureGit(repo.directory, "checkout", "-q", "-B", branch);
+			const check = checkLocal();
+			expect(check.status, branch).toBe(1);
+			expect(JSON.parse(check.stdout), branch).toMatchObject({ code: "BRANCH_NAME_INVALID" });
+		}
+
+		runFixtureGit(repo.directory, "checkout", "-q", "--detach");
+		const detached = checkLocal();
+		expect(detached.status).toBe(1);
+		expect(JSON.parse(detached.stdout)).toMatchObject({
+			code: "BRANCH_NAME_INVALID",
+			message: "a checked-out branch named type/scope/description is required",
+		});
+
+		runFixtureGit(repo.directory, "checkout", "-q", repo.branch);
+		writeFileSync(join(repo.directory, "src", "naming.py"), "naming = 1\n", "utf8");
+		runFixtureGit(repo.directory, "add", "src/naming.py");
+		const invalidHead = commitFixtureTree(
+			repo.directory,
+			"feat(git-pr): this commit subject deliberately exceeds the seventy-two character limit",
+		);
+		writeInput(invalidHead);
+		const invalidSubject = checkLocal();
+		expect(invalidSubject.status).toBe(1);
+		expect(JSON.parse(invalidSubject.stdout)).toMatchObject({ code: "COMMIT_SUBJECT_INVALID" });
+
+		runFixtureGit(
+			repo.directory,
+			"-c",
+			"user.name=Fixture",
+			"-c",
+			"user.email=fixture@example.invalid",
+			"-c",
+			"commit.gpgsign=false",
+			"commit",
+			"--amend",
+			"--quiet",
+			"--message",
+			"feat(git-pr): validate branch and commit naming",
+		);
+		const validHead = runFixtureGit(repo.directory, "rev-parse", "HEAD").trim();
+		writeInput(validHead);
+		const clean = checkLocal();
+		expect(clean.status, clean.stderr).toBe(0);
+		expect(JSON.parse(clean.stdout)).toMatchObject({ status: "clean", matches: [] });
+
+		runFixtureGit(repo.directory, "checkout", "-q", "-b", "feat/git-pr/side-work");
+		writeFileSync(join(repo.directory, "src", "side.py"), "side = 1\n", "utf8");
+		runFixtureGit(repo.directory, "add", "src/side.py");
+		commitFixtureTree(repo.directory, "feat(git-pr): add side work");
+		runFixtureGit(repo.directory, "checkout", "-q", repo.branch);
+		writeFileSync(join(repo.directory, "src", "main.py"), "main = 1\n", "utf8");
+		runFixtureGit(repo.directory, "add", "src/main.py");
+		commitFixtureTree(repo.directory, "fix(git-pr): prepare merge");
+		runFixtureGit(
+			repo.directory,
+			"-c",
+			"user.name=Fixture",
+			"-c",
+			"user.email=fixture@example.invalid",
+			"-c",
+			"commit.gpgsign=false",
+			"merge",
+			"--no-ff",
+			"--no-edit",
+			"-m",
+			"Merge side work",
+			"feat/git-pr/side-work",
+		);
+		const mergeHead = runFixtureGit(repo.directory, "rev-parse", "HEAD").trim();
+		writeInput(mergeHead);
+		const mergedClean = checkLocal();
+		expect(mergedClean.status, mergedClean.stderr).toBe(0);
+		expect(JSON.parse(mergedClean.stdout)).toMatchObject({ status: "clean", matches: [] });
+	});
+});
+
 describe("persisted capture encoding and CLI entry-point exit contracts", () => {
 	it("fails closed with exit 2 on stderr when a persisted capture file is UTF-16LE encoded", () => {
 		const root = makeDirectory();

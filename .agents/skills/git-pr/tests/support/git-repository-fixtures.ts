@@ -19,8 +19,9 @@ export const GIT_BASE_CONTENT = "value = 1\n";
 export const GIT_CHANGED_CONTENT = "value = 2\n";
 export const GIT_REMOVED_CONTENT = "gone = 1\n";
 export const GIT_METACHARACTER_CONTENT = "value = 3\n";
+export const GIT_BRANCH_NAME = "feat/git-pr/prepare-fixture";
 export const GIT_BASE_MESSAGE = "feat: add source files";
-export const GIT_CHANGED_MESSAGE = "feat: change source files";
+export const GIT_CHANGED_MESSAGE = "feat(review): change source files";
 export const GIT_ORPHAN_MESSAGE = "feat: an unrelated history";
 export const GIT_BINARY_CONTENT = Buffer.from([0xff, 0xfe, 0x00, 0x6e, 0x6f, 0x74, 0x20, 0x74, 0x65, 0x78, 0x74, 0x0a]);
 export const GIT_CHANGED_BINARY_CONTENT = Buffer.from([
@@ -32,6 +33,7 @@ export const GIT_REDIRECTING_VARIABLES = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX
 
 export type GitRepositoryFixture = {
 	readonly directory: string;
+	readonly branch: string;
 	readonly base: string;
 	readonly head: string;
 	readonly orphanHead: string;
@@ -80,6 +82,12 @@ export function runFixtureGit(directory: string, ...arguments_: string[]): strin
 	return completed.stdout;
 }
 
+/** Initialize a repository with the working branch checked out before the first commit. */
+function initializeRepository(directory: string): void {
+	runFixtureGit(directory, "init", "--quiet");
+	runFixtureGit(directory, "symbolic-ref", "HEAD", `refs/heads/${GIT_BRANCH_NAME}`);
+}
+
 export function commitFixtureTree(directory: string, message: string): string {
 	runFixtureGit(
 		directory,
@@ -116,7 +124,7 @@ function createParentlessCommit(directory: string, message: string): string {
 
 export function createCommittedRepository(directory: string): GitRepositoryFixture {
 	mkdirSync(join(directory, "src"), { recursive: true });
-	runFixtureGit(directory, "init", "--quiet");
+	initializeRepository(directory);
 	writeFileSync(join(directory, GIT_SOURCE_PATH), GIT_BASE_CONTENT, "utf8");
 	writeFileSync(join(directory, GIT_REMOVED_PATH), GIT_REMOVED_CONTENT, "utf8");
 	writeFileSync(join(directory, GIT_RENAMED_FROM_PATH), GIT_RENAMED_CONTENT, "utf8");
@@ -134,6 +142,7 @@ export function createCommittedRepository(directory: string): GitRepositoryFixtu
 	const orphanHead = createParentlessCommit(directory, GIT_ORPHAN_MESSAGE);
 	return {
 		directory,
+		branch: GIT_BRANCH_NAME,
 		base,
 		head,
 		orphanHead,
@@ -157,7 +166,7 @@ export function createCommittedRepository(directory: string): GitRepositoryFixtu
 
 export function createBinaryOnlyRepository(directory: string): GitRangeFixture {
 	mkdirSync(join(directory, "src"), { recursive: true });
-	runFixtureGit(directory, "init", "--quiet");
+	initializeRepository(directory);
 	writeFileSync(join(directory, GIT_SOURCE_PATH), GIT_BASE_CONTENT, "utf8");
 	runFixtureGit(directory, "add", "--all");
 	const base = commitFixtureTree(directory, GIT_BASE_MESSAGE);
@@ -176,7 +185,7 @@ export function createBinaryOnlyRepository(directory: string): GitRangeFixture {
 
 export function createMalformedTextRepository(directory: string): GitRangeFixture {
 	mkdirSync(join(directory, "src"), { recursive: true });
-	runFixtureGit(directory, "init", "--quiet");
+	initializeRepository(directory);
 	writeFileSync(join(directory, GIT_SOURCE_PATH), GIT_BASE_CONTENT, "utf8");
 	runFixtureGit(directory, "add", "--all");
 	const base = commitFixtureTree(directory, GIT_BASE_MESSAGE);
@@ -196,7 +205,7 @@ export function createMalformedTextRepository(directory: string): GitRangeFixtur
 
 export function createModeOnlyBinaryRepository(directory: string): GitRangeFixture {
 	mkdirSync(join(directory, "assets"), { recursive: true });
-	runFixtureGit(directory, "init", "--quiet");
+	initializeRepository(directory);
 	writeFileSync(join(directory, GIT_CHANGED_BINARY_PATH), GIT_CHANGED_BINARY_CONTENT);
 	runFixtureGit(directory, "add", "--all");
 	const base = commitFixtureTree(directory, GIT_BASE_MESSAGE);
@@ -213,7 +222,7 @@ export function createModeOnlyBinaryRepository(directory: string): GitRangeFixtu
 
 export function createBinaryRenameRepository(directory: string): GitRangeFixture {
 	mkdirSync(join(directory, "assets"), { recursive: true });
-	runFixtureGit(directory, "init", "--quiet");
+	initializeRepository(directory);
 	writeFileSync(join(directory, GIT_CHANGED_BINARY_PATH), GIT_CHANGED_BINARY_CONTENT);
 	runFixtureGit(directory, "add", "--all");
 	const base = commitFixtureTree(directory, GIT_BASE_MESSAGE);

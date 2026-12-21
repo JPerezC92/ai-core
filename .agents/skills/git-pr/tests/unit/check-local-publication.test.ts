@@ -203,6 +203,117 @@ describe("CheckLocalPublication.execute", () => {
 	});
 });
 
+describe("CheckLocalPublication naming verification", () => {
+	it("passes when the branch and every non-merge commit subject follow the standard", () => {
+		const publication = makeSingleStagePublication();
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(
+				makeLocalInventory({
+					branch: "feat/git-pr/harden-naming-standard",
+					nonMergeSubjects: [
+						"feat(git-pr): validate branch and commit naming",
+						"docs(git-pr): document the naming standard",
+					],
+				}),
+			),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toMatchObject({ status: "clean", command: "check-local" });
+	});
+
+	it("refuses a branch outside the type/scope/description standard with BRANCH_NAME_INVALID", () => {
+		for (const branch of [
+			"inf/standardize-branch-names",
+			"fix/mcp-portable-launch",
+			"chore/repo/deliver-pending-worktree-2026-12-11",
+			"feat/git-pr/validate-branch.patch",
+		]) {
+			const publication = makeSingleStagePublication();
+			const operation = new CheckLocalPublication(
+				() => publication,
+				renderPublication,
+				() => makeSyntheticPolicy(),
+				makeInventoryCollector(makeLocalInventory({ branch })),
+				() => renderPublication(publication),
+			);
+
+			const result = operation.execute({
+				inputPath: "pr-publication.json",
+				base: "origin/main",
+				policyPath: "policy.json",
+			});
+
+			expect(result).toBeInstanceOf(VerificationError);
+			expect(result).toMatchObject({ code: "BRANCH_NAME_INVALID" });
+		}
+	});
+
+	it("refuses a detached HEAD with BRANCH_NAME_INVALID", () => {
+		const publication = makeSingleStagePublication();
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(makeLocalInventory({ branch: null })),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toBeInstanceOf(VerificationError);
+		expect(result).toMatchObject({
+			code: "BRANCH_NAME_INVALID",
+			message: "a checked-out branch named type/scope/description is required",
+		});
+	});
+
+	it("refuses a non-conforming non-merge commit subject with COMMIT_SUBJECT_INVALID", () => {
+		for (const subject of [
+			"",
+			"feat(git-pr): this commit subject deliberately exceeds the seventy-two character limit",
+			"feat: missing scope",
+			"fix(git-pr): trailing period.",
+			"fix(git-pr): Uppercase start",
+		]) {
+			const publication = makeSingleStagePublication();
+			const operation = new CheckLocalPublication(
+				() => publication,
+				renderPublication,
+				() => makeSyntheticPolicy(),
+				makeInventoryCollector(
+					makeLocalInventory({
+						nonMergeSubjects: ["feat(git-pr): validate branch and commit naming", subject],
+					}),
+				),
+				() => renderPublication(publication),
+			);
+
+			const result = operation.execute({
+				inputPath: "pr-publication.json",
+				base: "origin/main",
+				policyPath: "policy.json",
+			});
+
+			expect(result).toBeInstanceOf(VerificationError);
+			expect(result).toMatchObject({ code: "COMMIT_SUBJECT_INVALID" });
+		}
+	});
+});
+
 describe("CheckLocalPublication debt register verification", () => {
 	it("passes when every cited debt entry is committed in its register file", () => {
 		const publication = deferredPublication();
