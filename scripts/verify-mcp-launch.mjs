@@ -12,11 +12,12 @@
  *      skipped rather than verified.
  *
  * Both npm-published registrations must be present, launch through the
- * manifest-pinned `fnm exec --using=<version> npx` form and complete the
- * exchange. Launching goes through `cross-spawn`, which is the resolution the
- * editor performs: on Windows a plain `spawn` cannot execute the `npx.cmd`
- * shim, so launching with a stricter mechanism than the editor's would fail
- * for a reason that has nothing to do with the configuration under test.
+ * manifest-pinned `fnm exec --using=<version> node -e <npx-cli launcher> -- …`
+ * form and complete the exchange. Launching goes through `cross-spawn`, which
+ * is the resolution the editor performs: on Windows a plain `spawn` cannot
+ * execute the `npx.cmd` shim, so launching with a stricter mechanism than the
+ * editor's would fail for a reason that has nothing to do with the
+ * configuration under test.
  *
  * Exit 0 only when no registration carries a shell prefix, every fnm prefix
  * selects the manifest version and every required npm-published registration
@@ -113,6 +114,15 @@ function isFnmExecutable(executable) {
 }
 
 /**
+ * Recognize the inline launcher that selects npm's npx-cli.js for the Node
+ * version fnm chose. `fnm exec` cannot spawn a Windows `.cmd` shim, so the
+ * command runs Node directly and resolves the npm CLI inside that install.
+ */
+function isNpxCliLauncher(code) {
+	return typeof code === "string" && code.includes("npx-cli.js") && code.includes("process.platform");
+}
+
+/**
  * Derive the manifest path from the config path unless `--manifest` names one.
  * A tracked `.opencode/opencode.jsonc` resolves to the package beside it.
  */
@@ -158,6 +168,7 @@ function inspectLaunch(command, manifestVersion) {
 		return {
 			kind: EXERCISED_EXECUTABLES.has(launcher) ? "npx" : "other",
 			executable: launcher,
+			form: EXERCISED_EXECUTABLES.has(launcher) ? launcher : "other",
 			fnmPrefixed: false,
 			problems: [],
 		};
@@ -202,9 +213,32 @@ function inspectLaunch(command, manifestVersion) {
 			problems: [...problems, `fnm exec launches a platform shell: ${executable}`],
 		};
 	}
+	if (executable === "node" || executable === "node.exe") {
+		const evalFlag = command[index + 1];
+		const code = command[index + 2];
+		const separator = command[index + 3];
+		const rest = command.slice(index + 4);
+		if (evalFlag === "-e" && isNpxCliLauncher(code) && separator === "--" && rest.length > 0) {
+			return {
+				kind: "npx",
+				executable: "node",
+				form: "node-npx-cli",
+				fnmPrefixed: true,
+				problems,
+			};
+		}
+		return {
+			kind: "other",
+			executable,
+			form: "node",
+			fnmPrefixed: true,
+			problems,
+		};
+	}
 	return {
 		kind: EXERCISED_EXECUTABLES.has(executable) ? "npx" : "other",
 		executable,
+		form: EXERCISED_EXECUTABLES.has(executable) ? executable : "other",
 		fnmPrefixed: true,
 		problems,
 	};
@@ -408,12 +442,15 @@ async function main(argv) {
 		for (const problem of launch.problems) {
 			violations.push({ name, command: server.command, executable, reason: problem });
 		}
-		if (REQUIRED_SERVERS.includes(name) && (launch.kind !== "npx" || !launch.fnmPrefixed)) {
+		if (
+			REQUIRED_SERVERS.includes(name) &&
+			!(launch.kind === "npx" && launch.fnmPrefixed && launch.form === "node-npx-cli")
+		) {
 			violations.push({
 				name,
 				command: server.command,
 				executable,
-				reason: `required registration must launch through fnm exec --using=${manifestVersion} npx`,
+				reason: `required registration must launch through fnm exec --using=${manifestVersion} node -e <npx-cli launcher> -- …`,
 			});
 		}
 		if (launch.kind === "shell") continue;
@@ -432,6 +469,7 @@ async function main(argv) {
 			verified.push({
 				name,
 				executable,
+				form: launch.form,
 				launcher: launch.fnmPrefixed ? "fnm" : "direct",
 				nodeVersion: launch.fnmPrefixed ? manifestVersion : null,
 				serverInfo: outcome.detail,

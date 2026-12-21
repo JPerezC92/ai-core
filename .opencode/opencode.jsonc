@@ -351,7 +351,10 @@
           "fnm",
           "exec",
           "--using=24.24.0",
-          "npx",
+          "node",
+          "-e",
+          "const{dirname,join}=require('node:path'),{spawn}=require('node:child_process'),base=dirname(process.execPath),cli=process.platform==='win32'?join(base,'node_modules/npm/bin/npx-cli.js'):join(base,'../lib/node_modules/npm/bin/npx-cli.js'),child=spawn(process.execPath,[cli,...process.argv.slice(1)],{stdio:'inherit'});for(const s of['SIGINT','SIGTERM','SIGHUP'])process.on(s,()=>child.kill(s));child.on('exit',(code,signal)=>process.exit(code??(signal?1:0)));",
+          "--",
           "-y",
           "chrome-devtools-mcp@1.12.0",
           "--no-usage-statistics",
@@ -363,7 +366,18 @@
       },
       "memories": {
         "type": "local",
-        "command": ["fnm", "exec", "--using=24.24.0", "npx", "-y", "@memories.sh/cli@0.7.9", "serve"],
+        "command": [
+          "fnm",
+          "exec",
+          "--using=24.24.0",
+          "node",
+          "-e",
+          "const{dirname,join}=require('node:path'),{spawn}=require('node:child_process'),base=dirname(process.execPath),cli=process.platform==='win32'?join(base,'node_modules/npm/bin/npx-cli.js'):join(base,'../lib/node_modules/npm/bin/npx-cli.js'),child=spawn(process.execPath,[cli,...process.argv.slice(1)],{stdio:'inherit'});for(const s of['SIGINT','SIGTERM','SIGHUP'])process.on(s,()=>child.kill(s));child.on('exit',(code,signal)=>process.exit(code??(signal?1:0)));",
+          "--",
+          "-y",
+          "@memories.sh/cli@0.7.9",
+          "serve"
+        ],
         "environment": {
           "SHARP_IGNORE_GLOBAL_LIBVIPS": "1",
           "MEMORIES_SKIP_POSTINSTALL": "1"
