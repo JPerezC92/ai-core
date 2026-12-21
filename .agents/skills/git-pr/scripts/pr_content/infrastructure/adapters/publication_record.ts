@@ -87,7 +87,6 @@ const reviewSchema = z.strictObject({
 const beforeAfterSchema = z.strictObject({
 	before: z.string(),
 	after: z.string(),
-	visualNote: z.string().optional(),
 });
 
 const riskSchema = z.strictObject({
@@ -202,7 +201,6 @@ function toPublication(value: DocumentInput): Publication {
 		beforeAfter: {
 			before: value.beforeAfter.before,
 			after: value.beforeAfter.after,
-			...(value.beforeAfter.visualNote === undefined ? {} : { visualNote: value.beforeAfter.visualNote }),
 		},
 		...(value.breakingChanges === undefined
 			? {}

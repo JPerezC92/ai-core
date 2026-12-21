@@ -5,7 +5,7 @@ import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.
 import type { Snapshot } from "#scripts/attribution_scan/domain/records.ts";
 import { validatePolicy, validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
 import { validateGeneratedBody } from "#scripts/pr_content/domain/body_format.ts";
-import { debtEntries, parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
+import { declaredDebtIds, debtEntries, parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
 import type { PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import { matchesHeadSha, validatePublication } from "#scripts/pr_content/domain/validation.ts";
@@ -88,8 +88,9 @@ export class CheckLocalPublication {
 						`the debt register file is not committed at HEAD: ${reference.path}`,
 					);
 				}
+				const declared = declaredDebtIds(register);
 				for (const id of reference.ids) {
-					if (!new RegExp(`\\b${id}\\b`, "u").test(register)) {
+					if (!declared.has(id)) {
 						return new VerificationError(
 							"DEBT_ENTRY_MISSING",
 							`the debt register does not contain ${id}: ${reference.path}`,

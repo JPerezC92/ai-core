@@ -44,7 +44,8 @@ const STATUS_PHRASES: readonly (readonly [PublicationFinding["status"], string])
  * Encode authored prose as literal Markdown text, not HTML or Markdown control.
  *
  * Dots, parentheses and other ordinary punctuation stay readable; HTML tags, Markdown
- * metacharacters and table pipes are escaped, and a leading heading marker is neutralized.
+ * metacharacters and table pipes are escaped, and a leading heading marker, indented or not,
+ * is neutralized.
  */
 export function escapeMarkdownText(text: string): string {
 	return text
@@ -52,7 +53,7 @@ export function escapeMarkdownText(text: string): string {
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;")
 		.replace(/([\\`*_[\]|~])/gu, "\\$1")
-		.replace(/^#/u, "\\#");
+		.replace(/^([ \t]*)#/u, "$1\\#");
 }
 
 /** The canonical heading of one section. */
@@ -173,15 +174,11 @@ export function sectionContent(publication: Publication, name: CanonicalSection)
 			return publication.whatChanged.map((entry) => `- ${escapeMarkdownText(entry)}`);
 		case "Before and after": {
 			const contrast = publication.beforeAfter;
-			const lines = [
+			return [
 				`**Before:** ${escapeMarkdownText(contrast.before)}`,
 				"",
 				`**After:** ${escapeMarkdownText(contrast.after)}`,
 			];
-			if (contrast.visualNote !== undefined) {
-				lines.push("", `**Visual note:** ${escapeMarkdownText(contrast.visualNote)}`);
-			}
-			return lines;
 		}
 		case "Breaking changes": {
 			const change = publication.breakingChanges;

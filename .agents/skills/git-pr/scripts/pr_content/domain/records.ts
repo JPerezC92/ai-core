@@ -68,7 +68,6 @@ export interface ChangeRisk {
 export interface BeforeAfter {
 	readonly before: string;
 	readonly after: string;
-	readonly visualNote?: string;
 }
 
 export type VerdictKind = "PASS" | "ADVISORY" | "BLOCK";

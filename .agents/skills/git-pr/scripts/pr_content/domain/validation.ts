@@ -13,13 +13,12 @@ import type {
 
 /** Conventional title aligned with git-commit: at most 72 chars and optional `!` breaking mark. */
 const TITLE =
-	/^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9]+(?:-[a-z0-9]+)*\)!?: [a-z].*[^.]$/u;
+	/^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9]+(?:-[a-z0-9]+)*\)(!)?: [a-z].*[^.]$/u;
 export const MAX_TITLE_LENGTH = 72;
 export const HEAD_SHA_PATTERN = /^[0-9a-fA-F]{7,64}$/u;
 const BASE_REF = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/u;
 const FINDING_ID = /^F[1-9][0-9]*$/u;
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const BREAKING_TITLE_MARK = /\)!:/u;
 const RELATED_ISSUE = /^(?:Closes|Relates to) #[1-9][0-9]*$/u;
 const RISK_LEVELS: readonly string[] = ["low", "medium", "high"];
 
@@ -165,18 +164,14 @@ export function validatePublication(publication: Publication): Publication | Pub
 		(!plainText(publication.breakingChanges.description) || !plainText(publication.breakingChanges.migration))
 	)
 		return publicationError("INPUT_INVALID", "breaking changes require a description and a migration");
-	if (BREAKING_TITLE_MARK.test(publication.title) !== (publication.breakingChanges !== undefined))
+	if ((TITLE.exec(publication.title)?.[1] === "!") !== (publication.breakingChanges !== undefined))
 		return publicationError("INPUT_INVALID", "a breaking title mark and breakingChanges must be present together");
 	if (!validLines(publication.why, 2))
 		return publicationError("INPUT_INVALID", "one or two unique why paragraphs required");
 	if (!validLines(publication.whatChanged, 5))
 		return publicationError("INPUT_INVALID", "one to five unique what-changed bullets required");
-	if (
-		!plainText(publication.beforeAfter.before) ||
-		!plainText(publication.beforeAfter.after) ||
-		(publication.beforeAfter.visualNote !== undefined && !plainText(publication.beforeAfter.visualNote))
-	)
-		return publicationError("INPUT_INVALID", "before and after require one line each and an optional visual note");
+	if (!plainText(publication.beforeAfter.before) || !plainText(publication.beforeAfter.after))
+		return publicationError("INPUT_INVALID", "before and after require one line each");
 	if (
 		publication.risk !== undefined &&
 		(!RISK_LEVELS.includes(publication.risk.level) || !plainText(publication.risk.summary))

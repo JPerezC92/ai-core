@@ -282,6 +282,15 @@ describe("pre-publication local Git and attribution checks", () => {
 			"# Accepted debt register\n\n## DEBT-066 — Migrate legacy inventories\n\nOpen.\n",
 			"utf8",
 		);
+		const uncommittedEdit = runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+			cwd: repo.directory,
+			env,
+		});
+		expect(uncommittedEdit.status).toBe(1);
+		expect(JSON.parse(uncommittedEdit.stdout)).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register does not contain DEBT-066: docs/debt.md",
+		});
 		runFixtureGit(repo.directory, "add", "docs/debt.md");
 		const headWithEntry = commitFixtureTree(repo.directory, "docs(debt): record legacy migration");
 		writeFileSync(

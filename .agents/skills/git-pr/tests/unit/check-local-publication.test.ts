@@ -246,6 +246,31 @@ describe("CheckLocalPublication debt register verification", () => {
 		});
 	});
 
+	it("refuses with DEBT_ENTRY_MISSING when the identifier is only allocated or mentioned in prose", () => {
+		const publication = deferredPublication();
+		const register =
+			"# Accepted debt register\n\n**ID to use for the next new debt:** `DEBT-066`. This is an allocation counter, not an open debt.\n\n## Open debts\n\nHistorical notes about DEBT-066.\n";
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(undefined, new Map([["docs/debt.md", register]])),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toBeInstanceOf(VerificationError);
+		expect(result).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register does not contain DEBT-066: docs/debt.md",
+		});
+	});
+
 	it("refuses with DEBT_ENTRY_MISSING when the register lacks the cited identifier", () => {
 		const publication = deferredPublication();
 		const operation = new CheckLocalPublication(

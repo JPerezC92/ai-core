@@ -11,7 +11,7 @@ The generated body carries no title wrapper: the title lives in `pr-publication.
 1. **Context and change**
    - `## Why` — one or two short paragraphs stating the problem or need.
    - `## What changed` — one to five outcome bullets.
-   - `## Before and after` — one `**Before:**` line, one `**After:**` line, and an optional `**Visual note:**` line.
+   - `## Before and after` — one `**Before:**` line and one `**After:**` line.
 2. **Impact and risk**
    - `## Breaking changes` — only when a public interface breaks; required together with the title's `!` mark.
    - `## Change risk` — optional overall merge risk of the whole pull request: a bold `Low`, `Medium` or `High` label and one summary line. It is separate from individual review findings.
@@ -90,7 +90,7 @@ Rendered only when at least one finding is recorded. A zero-finding review omits
 ```markdown
 ## Review findings
 
-2 issues recorded in review: **1 resolved**, **1 deferred to technical debt** (1 critical open).
+2 issues recorded in review: **1 resolved**, **1 deferred to technical debt**.
 
 | Issue | Severity | Status | Outcome |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Rendered immediately after Review findings, only when a finding is `DEFERRED` or
 
 Every entry states what was deferred, its register destination and the authorizing actor and date in plain language, without a bare finding code. Open debt never replaces or hides a finding row. Omit the section when there is none; never write `None.`
 
-`check-local` reads each cited register file from committed `HEAD` and refuses publication with `DEBT_ENTRY_MISSING` when the file or the cited `DEBT-NNN` identifier is absent, so a deferred finding cannot point at a register entry that was never committed.
+`check-local` reads each cited register file from committed `HEAD` and refuses publication with `DEBT_ENTRY_MISSING` when the file or a declaration of the cited `DEBT-NNN` entry is absent; the register's next-ID allocation counter and prose mentions do not count, so a deferred finding cannot point at a register entry that was never committed.
 
 ## Action after merge
 
@@ -171,4 +171,4 @@ Every authored field is read by people who may never have used the project, now 
 - Keep every table cell to one short phrase or sentence; never a paragraph or nested list.
 - Dots, parentheses and ordinary punctuation stay unescaped in prose. HTML tags, Markdown metacharacters (`\`, backtick, `*`, `_`, `[`, `]`, `|`, `~`) and a leading `#` are escaped by the renderer; a literal pipe inside a table cell is rendered as `\|`.
 - Keep the mandated columns, sections and order; do not add columns or HTML layout beyond the folded `How it was checked` block.
-- Put supporting detail in a named local audit artifact and cite it by path; never paste it into the body.
+- Keep supporting detail, logs and local paths in a local audit artifact outside the public body; never paste or cite local paths in the body.

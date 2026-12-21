@@ -44,6 +44,19 @@ describe("authored content rules", () => {
 				breakingChanges: breaking,
 			}),
 		).toBe("");
+		expect(
+			refusePublication({
+				...makeCreationPublication(),
+				title: "fix(review): handle old )!: markers in summaries",
+			}),
+		).toBe("");
+		expect(
+			refusePublication({
+				...makeCreationPublication(),
+				title: "fix(review): handle old )!: markers in summaries",
+				breakingChanges: breaking,
+			}),
+		).toBe("INPUT_INVALID");
 	});
 
 	it("accepts a review publication without prNumber so verified evidence publishes in one stage", () => {
@@ -81,18 +94,10 @@ describe("authored content rules", () => {
 		);
 	});
 
-	it("requires before and after lines and accepts an optional visual note", () => {
+	it("requires before and after lines", () => {
 		const base = makeCreationPublication();
 		expect(refusePublication({ ...base, beforeAfter: { before: " ", after: "after" } })).toBe("INPUT_INVALID");
-		expect(refusePublication({ ...base, beforeAfter: { before: "before", after: "after", visualNote: "" } })).toBe(
-			"INPUT_INVALID",
-		);
-		expect(
-			refusePublication({
-				...base,
-				beforeAfter: { before: "before", after: "after", visualNote: "See the attached screenshot." },
-			}),
-		).toBe("");
+		expect(refusePublication({ ...base, beforeAfter: { before: "before", after: "after" } })).toBe("");
 	});
 
 	it("accepts low, medium or high change risk with a summary and refuses other levels", () => {

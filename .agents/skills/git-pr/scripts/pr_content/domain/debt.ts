@@ -16,6 +16,29 @@ function isSafeRegisterPath(path: string): boolean {
 	return !path.split("/").some((segment) => segment === "" || segment === "." || segment === "..");
 }
 
+const DEBT_ENTRY_LINE_PATTERNS: readonly RegExp[] = [
+	/^\s*(?:#{1,6}\s+|[-*+]\s+|\|\s*)[*_`]*\s*(DEBT-[0-9]+)\b/u,
+	/^\s*(?:[-*+]\s+)?[*_`]*\s*(?:id|debt id|identifier)\s*[*_`]*\s*[:—–-]\s*[*_`\s]*(DEBT-[0-9]+)\b/iu,
+	/^\s*[*_`]*(DEBT-[0-9]+)[*_`]*\s*(?::|—|–|\|)/u,
+];
+
+/**
+ * The debt identifiers declared as entry lines in one register file.
+ *
+ * Only headings, list items, table rows, labeled ID fields and bare entry prefixes count;
+ * the register's next-ID allocation counter and prose cross-references are not entries.
+ */
+export function declaredDebtIds(register: string): ReadonlySet<string> {
+	const declared = new Set<string>();
+	for (const line of register.split("\n")) {
+		for (const pattern of DEBT_ENTRY_LINE_PATTERNS) {
+			const match = pattern.exec(line);
+			if (match?.[1] !== undefined) declared.add(match[1]);
+		}
+	}
+	return declared;
+}
+
 /**
  * Extract the register path and DEBT identifiers named by one destination.
  *

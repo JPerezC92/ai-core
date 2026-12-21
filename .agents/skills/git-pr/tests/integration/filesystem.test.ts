@@ -95,6 +95,8 @@ describe("reading the supplied publication input", () => {
 		const documents: unknown[] = [
 			{ ...creation, extra: true },
 			{ ...creation, testPlan: [{ ...creation.testPlan[0]!, extra: true }, creation.testPlan[1]!] },
+			{ ...creation, beforeAfter: { ...creation.beforeAfter, extra: true } },
+			{ ...creation, risk: { level: "low", summary: "Bounded.", extra: true } },
 			{ ...creation, breakingChanges: { description: "a", migration: "b", extra: true } },
 			{ ...review, review: { ...review.review, extra: true } },
 			{
@@ -104,6 +106,7 @@ describe("reading the supplied publication input", () => {
 					findings: [
 						{
 							id: "F1",
+							summary: "Issue",
 							severity: "BLOCK",
 							status: "OPEN",
 							evidence: "e",
@@ -155,7 +158,11 @@ describe("reading the supplied publication input", () => {
 			{
 				...creation,
 				testPlan: [
-					{ text: "first", status: "PASSED", evidence: { action: "run", result: "ok" } },
+					{
+						text: "first",
+						status: "PASSED",
+						evidence: { label: "Focused suite", method: "ran it", result: "ok" },
+					},
 					creation.testPlan[1]!,
 				],
 			},
@@ -165,7 +172,13 @@ describe("reading the supplied publication input", () => {
 					{
 						text: "first",
 						status: "PASSED",
-						evidence: { action: "run", result: "ok", executor: "author", extra: true },
+						evidence: {
+							label: "Focused suite",
+							method: "ran it",
+							result: "ok",
+							executor: "author",
+							extra: true,
+						},
 					},
 					creation.testPlan[1]!,
 				],

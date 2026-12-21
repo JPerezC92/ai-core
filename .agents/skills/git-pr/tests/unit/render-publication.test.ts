@@ -98,7 +98,7 @@ describe("rendering one publication body", () => {
 			title: "fix(review)!: deliver shared rules only with the development unit",
 			why: [WHY, "Development-only destinations must stand on their own."],
 			whatChanged: [WHAT_CHANGED, "Filtered destinations receive only the units they selected."],
-			beforeAfter: { before: BEFORE, after: AFTER, visualNote: "Contrast screenshot in the delivery notes." },
+			beforeAfter: { before: BEFORE, after: AFTER },
 			breakingChanges: {
 				description: "Development-only installs stop shipping references to unselected units.",
 				migration: "Re-run apply in enrolled destinations.",
@@ -187,7 +187,6 @@ describe("rendering one publication body", () => {
 			"Action after merge",
 			"Related issues",
 		]);
-		expect(body).toContain("**Visual note:** Contrast screenshot in the delivery notes.");
 		expect(body).toContain(
 			"## Breaking changes\n\n- Development-only installs stop shipping references to unselected units.\n- Migration: Re-run apply in enrolled destinations.",
 		);
@@ -261,7 +260,7 @@ describe("rendering one publication body", () => {
 	it("escapes HTML and Markdown control while leaving dots and parentheses readable in prose", () => {
 		const rendered = render({
 			...makeCreationPublication(),
-			why: ['See docs/debt.md (DEBT-066) <script>alert("x")</script> *bold* a|b'],
+			why: ['See docs/debt.md (DEBT-066) <script>alert("x")</script> *bold* a|b', "  # indented heading"],
 			whatChanged: ["# heading-like bullet with `code` and _emphasis_"],
 			beforeAfter: {
 				before: "Line with <b>tag</b> and pipe | inside",
@@ -271,6 +270,8 @@ describe("rendering one publication body", () => {
 
 		const body = rendered.bodies[0]!;
 		expect(body).toContain('See docs/debt.md (DEBT-066) &lt;script&gt;alert("x")&lt;/script&gt; \\*bold\\* a\\|b');
+		expect(body).toContain("  \\# indented heading");
+		expect(body).not.toContain("  # indented heading");
 		expect(body).toContain("- \\# heading-like bullet with \\`code\\` and \\_emphasis\\_");
 		expect(body).toContain("**Before:** Line with &lt;b&gt;tag&lt;/b&gt; and pipe \\| inside");
 		expect(body).not.toContain("<script>");

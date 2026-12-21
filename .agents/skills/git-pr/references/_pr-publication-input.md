@@ -28,7 +28,7 @@ Non-pending test items require a `review` record so the folded `How it was check
 | `title`           | string       | yes      | Conventional title, `type(scope): summary` (optional `!` before `:`), at most 72 chars.                                  |
 | `why`             | string array | yes      | One or two unique single-line paragraphs stating the problem or need.                                                    |
 | `whatChanged`     | string array | yes      | One to five unique single-line outcome bullets.                                                                          |
-| `beforeAfter`     | object       | yes      | `before` and `after` single-line observable contrast; optional `visualNote` string.                                      |
+| `beforeAfter`     | object       | yes      | `before` and `after` single-line observable contrast.                                                                    |
 | `breakingChanges` | object       | no       | `description` and `migration`, both single-line strings. Required exactly when `title` carries `!`, forbidden otherwise. |
 | `testPlan`        | array        | yes      | At least two unique test items.                                                                                          |
 | `risk`            | object       | no       | `level` (`low`, `medium`, `high`) and one-line `summary` of the overall merge risk.                                      |
@@ -87,7 +87,7 @@ Rendered labels: `BLOCK` renders `Critical`; `ADVISORY` renders `Moderate`, or `
 | `evidence`    | string | yes      | Attributable source of authorization.                                              |
 | `destination` | string | yes      | Committed register path and identifier, shaped `<path/to/register.md> (DEBT-NNN)`. |
 
-Every `destination` on a deferred finding or debt entry must name a root-relative `.md` register path and at least one `DEBT-NNN` identifier. `check-local` reads that file from committed `HEAD` and refuses with `DEBT_ENTRY_MISSING` when the file or the cited identifier is absent.
+Every `destination` on a deferred finding or debt entry must name a root-relative `.md` register path and at least one `DEBT-NNN` identifier. `check-local` reads that file from committed `HEAD` and refuses with `DEBT_ENTRY_MISSING` when the file or an entry declaration for the cited identifier is absent; a next-ID allocation counter and prose mentions do not count as entries.
 
 ## Verdict
 
@@ -116,7 +116,7 @@ Validates `--input`, renders the canonical Markdown body, validates it against t
 node .agents/skills/git-pr/scripts/pr_publication.ts check-local --input <delivery>/pr-publication.json --base <base-ref> [--body <delivery>/pr-body.md] [--policy <policy.json>]
 ```
 
-Executed by Herald 📯. Validates `--input`, renders the canonical body in memory, verifies byte-equality with `--body` when supplied (`BODY_STALE` on mismatch), resolves `HEAD` and `--base` through read-only Git commands, verifies `HEAD` matches `review.headSha` when `review` is present (`HEAD_MISMATCH` on mismatch), verifies every debt destination cited by a deferred finding or independent debt entry exists as a `DEBT-NNN` entry in the committed register file at `HEAD` (`DEBT_ENTRY_MISSING` when the register or entry is absent or uncommitted), collects commit messages and changed paths (retaining deleted and binary paths with empty bodies while rejecting non-UTF-8 text files), and scans title, rendered body, commit messages and changed files in memory against `references/_attribution-patterns.json` (or `--policy`). Writes zero files to disk.
+Executed by Herald 📯. Validates `--input`, renders the canonical body in memory, verifies byte-equality with `--body` when supplied (`BODY_STALE` on mismatch), resolves `HEAD` and `--base` through read-only Git commands, verifies `HEAD` matches `review.headSha` when `review` is present (`HEAD_MISMATCH` on mismatch), verifies every debt destination cited by a deferred finding or independent debt entry is declared as a `DEBT-NNN` entry in the committed register file at `HEAD` (`DEBT_ENTRY_MISSING` when the register or entry declaration is absent or uncommitted), collects commit messages and changed paths (retaining deleted and binary paths with empty bodies while rejecting non-UTF-8 text files), and scans title, rendered body, commit messages and changed files in memory against `references/_attribution-patterns.json` (or `--policy`). Writes zero files to disk.
 
 ### `verify`
 
