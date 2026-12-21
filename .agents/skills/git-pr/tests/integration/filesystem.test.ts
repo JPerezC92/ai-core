@@ -95,6 +95,8 @@ describe("reading the supplied publication input", () => {
 		const documents: unknown[] = [
 			{ ...creation, extra: true },
 			{ ...creation, testPlan: [{ ...creation.testPlan[0]!, extra: true }, creation.testPlan[1]!] },
+			{ ...creation, beforeAfter: { ...creation.beforeAfter, extra: true } },
+			{ ...creation, risk: { level: "low", summary: "Bounded.", extra: true } },
 			{ ...creation, breakingChanges: { description: "a", migration: "b", extra: true } },
 			{ ...review, review: { ...review.review, extra: true } },
 			{
@@ -104,6 +106,7 @@ describe("reading the supplied publication input", () => {
 					findings: [
 						{
 							id: "F1",
+							summary: "Issue",
 							severity: "BLOCK",
 							status: "OPEN",
 							evidence: "e",
@@ -122,10 +125,10 @@ describe("reading the supplied publication input", () => {
 		const creation = makeCreationDocument();
 		const documents: unknown[] = [
 			"not an object",
-			{ ...creation, schemaVersion: 2 },
+			{ ...creation, schemaVersion: 1 },
 			{ ...creation, title: 42 },
-			{ ...creation, summary: "one bullet" },
-			{ ...creation, summary: [42] },
+			{ ...creation, why: "one paragraph" },
+			{ ...creation, why: [42] },
 			{ ...creation, testPlan: "two items" },
 			{ ...creation, testPlan: [{ text: "first", status: "DONE" }, creation.testPlan[1]!] },
 			{ ...creation, testPlan: [{ text: "first", status: ["PENDING"] }, creation.testPlan[1]!] },
@@ -155,7 +158,11 @@ describe("reading the supplied publication input", () => {
 			{
 				...creation,
 				testPlan: [
-					{ text: "first", status: "PASSED", evidence: { action: "run", result: "ok" } },
+					{
+						text: "first",
+						status: "PASSED",
+						evidence: { label: "Focused suite", method: "ran it", result: "ok" },
+					},
 					creation.testPlan[1]!,
 				],
 			},
@@ -165,7 +172,13 @@ describe("reading the supplied publication input", () => {
 					{
 						text: "first",
 						status: "PASSED",
-						evidence: { action: "run", result: "ok", executor: "author", extra: true },
+						evidence: {
+							label: "Focused suite",
+							method: "ran it",
+							result: "ok",
+							executor: "author",
+							extra: true,
+						},
 					},
 					creation.testPlan[1]!,
 				],
@@ -210,7 +223,7 @@ describe("atomic body writing", () => {
 	it("writes the supplied content as exact UTF-8 bytes without leaving temporary files", () => {
 		const directory = root();
 		const path = join(directory, "pr-body.md");
-		const content = "## Summary\n\n- one bullet\n";
+		const content = "## Why\n\n- one paragraph\n";
 
 		writeArtifactAtomically(path, content);
 

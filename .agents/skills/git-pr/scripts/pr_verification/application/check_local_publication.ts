@@ -5,6 +5,7 @@ import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.
 import type { Snapshot } from "#scripts/attribution_scan/domain/records.ts";
 import { validatePolicy, validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
 import { validateGeneratedBody } from "#scripts/pr_content/domain/body_format.ts";
+import { declaredDebtIds, debtEntries, parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
 import type { PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import { matchesHeadSha, validatePublication } from "#scripts/pr_content/domain/validation.ts";
@@ -21,14 +22,14 @@ export class CheckLocalPublication {
 	readonly #readPublication: PublicationReader;
 	readonly #render: PublicationRenderer;
 	readonly #readPolicy: AttributionPolicyReader;
-	readonly #collectInventory: Pick<CollectLocalInventory, "execute">;
+	readonly #collectInventory: Pick<CollectLocalInventory, "execute" | "readCommittedFile">;
 	readonly #readBody: TextReader;
 
 	constructor(
 		readPublication: PublicationReader,
 		render: PublicationRenderer,
 		readPolicy: AttributionPolicyReader,
-		collectInventory: Pick<CollectLocalInventory, "execute">,
+		collectInventory: Pick<CollectLocalInventory, "execute" | "readCommittedFile">,
 		readBody: TextReader,
 	) {
 		this.#readPublication = readPublication;
@@ -69,6 +70,34 @@ export class CheckLocalPublication {
 				"HEAD_MISMATCH",
 				"local HEAD does not match review.headSha in the publication input",
 			);
+		}
+
+		if (publication.review !== undefined) {
+			for (const entry of debtEntries(publication.review)) {
+				const reference = parseDebtDestination(entry.destination);
+				if (reference === undefined) {
+					return new VerificationError(
+						"DEBT_ENTRY_MISSING",
+						"every debt destination must name the register file and a DEBT identifier",
+					);
+				}
+				const register = this.#collectInventory.readCommittedFile(inventory.head_sha, reference.path);
+				if (register === null) {
+					return new VerificationError(
+						"DEBT_ENTRY_MISSING",
+						`the debt register file is not committed at HEAD: ${reference.path}`,
+					);
+				}
+				const declared = declaredDebtIds(register);
+				for (const id of reference.ids) {
+					if (!declared.has(id)) {
+						return new VerificationError(
+							"DEBT_ENTRY_MISSING",
+							`the debt register does not contain ${id}: ${reference.path}`,
+						);
+					}
+				}
+			}
 		}
 
 		const titleSource = prNumber === null ? "PR title" : `PR #${prNumber} title`;

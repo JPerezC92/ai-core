@@ -1,64 +1,59 @@
 /** Define the canonical pull-request body format and check a generated body against it. */
 
+import { debtEntries } from "#scripts/pr_content/domain/debt.ts";
 import { publicationError } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
-	PublicationDebt,
 	PublicationError,
-	ReviewRecord,
+	PublicationFinding,
+	TestPlanItem,
 } from "#scripts/pr_content/domain/records.ts";
 
-/** The canonical section names of the generated body, in their canonical order. */
+/** The canonical section names of the generated body, in their canonical four-stage order. */
 const CANONICAL_SECTIONS = [
-	"Summary",
+	"Why",
+	"What changed",
+	"Before and after",
 	"Breaking changes",
+	"Change risk",
 	"Test plan",
-	"Findings / blockers",
-	"Test evidence",
+	"Review findings",
 	"Open debt",
+	"Action after merge",
+	"Related issues",
 ] as const;
 
 /** One canonical section name of the generated body. */
 export type CanonicalSection = (typeof CANONICAL_SECTIONS)[number];
 
 /** The sections every generated body carries. */
-const REQUIRED_SECTIONS: readonly CanonicalSection[] = ["Summary", "Test plan", "Findings / blockers"];
-
-/** The header row of the findings table. */
-const FINDING_HEADER = "| ID | Severity | Status | Evidence | Owner / resolution |";
-
-/** The header row of the test-evidence table. */
-const EVIDENCE_HEADER = "| Test-plan item | Literal action/input | Observed result | Executor |";
+const REQUIRED_SECTIONS: readonly CanonicalSection[] = ["Why", "What changed", "Before and after", "Test plan"];
 
 /** The verdict line the canonical body ends with. */
-const VERDICT_LINE = /^\[(PASS|ADVISORY|BLOCK)\] — (.*)$/;
+const VERDICT_LINE = /^\[(PASS|ADVISORY|BLOCK)\] — (.*)$/u;
 
-/** Encode authored prose as literal Markdown text, not HTML or Markdown control. */
+const STATUS_PHRASES: readonly (readonly [PublicationFinding["status"], string])[] = [
+	["OPEN", "open"],
+	["IN PROGRESS", "in progress"],
+	["FIXED", "resolved"],
+	["DEFERRED", "deferred to technical debt"],
+	["REJECTED", "not a defect"],
+];
+
+/**
+ * Encode authored prose as literal Markdown text, not HTML or Markdown control.
+ *
+ * Dots, parentheses and other ordinary punctuation stay readable; HTML tags, Markdown
+ * metacharacters and table pipes are escaped, and a leading heading marker, indented or not,
+ * is neutralized.
+ */
 export function escapeMarkdownText(text: string): string {
 	return text
 		.replaceAll("&", "&amp;")
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;")
-		.replace(/[\\`*_{}[\]()#+.|~]/gu, "\\$&");
-}
-
-/** The authorized follow-ups of one review, deferred findings first. */
-function debtEntries(review: ReviewRecord): readonly PublicationDebt[] {
-	const deferred = review.findings.flatMap((finding) =>
-		finding.deferral === undefined
-			? []
-			: [
-					{
-						target: finding.id,
-						actor: finding.deferral.actor,
-						date: finding.deferral.date,
-						statement: finding.deferral.statement,
-						evidence: finding.deferral.evidence,
-						destination: finding.deferral.destination!,
-					},
-				],
-	);
-	return [...deferred, ...review.debt];
+		.replace(/([\\`*_[\]|~])/gu, "\\$1")
+		.replace(/^([ \t]*)#/u, "$1\\#");
 }
 
 /** The canonical heading of one section. */
@@ -68,53 +63,92 @@ export function sectionHeading(name: CanonicalSection): string {
 
 /** The canonical section names the current record produces, in their canonical order. */
 export function expectedSectionNames(publication: Publication): readonly CanonicalSection[] {
-	const names: CanonicalSection[] = ["Summary"];
+	const names: CanonicalSection[] = ["Why", "What changed", "Before and after"];
 	if (publication.breakingChanges !== undefined) names.push("Breaking changes");
-	names.push("Test plan", "Findings / blockers");
-	if (publication.review !== undefined && publication.testPlan.some((item) => item.status === "PASSED")) {
-		names.push("Test evidence");
-	}
+	if (publication.risk !== undefined) names.push("Change risk");
+	names.push("Test plan");
+	if (publication.review !== undefined && publication.review.findings.length > 0) names.push("Review findings");
 	if (publication.review !== undefined && debtEntries(publication.review).length > 0) names.push("Open debt");
+	if (publication.followUpActions !== undefined) names.push("Action after merge");
+	if (publication.relatedIssues !== undefined) names.push("Related issues");
 	return names;
 }
 
-/** The canonical content lines of the findings section. */
+/** The human severity label of one finding. */
+function severityLabel(finding: PublicationFinding): string {
+	if (finding.severity === "BLOCK") return "Critical";
+	return finding.level === "low" ? "Low" : "Moderate";
+}
+
+/** The human outcome label of one finding status. */
+function statusLabel(status: PublicationFinding["status"]): string {
+	switch (status) {
+		case "OPEN":
+			return "Open";
+		case "IN PROGRESS":
+			return "In progress";
+		case "FIXED":
+			return "Resolved";
+		case "DEFERRED":
+			return "Deferred";
+		case "REJECTED":
+			return "Not a defect";
+	}
+}
+
+/** The canonical content lines of the review-findings section. */
 function findingsContent(publication: Publication): string[] {
 	const review = publication.review;
-	if (review === undefined) return ["No review findings yet."];
-	if (review.findings.length === 0) return ["No findings."];
+	if (review === undefined || review.findings.length === 0) return [];
+	const counts = new Map<PublicationFinding["status"], number>();
+	for (const finding of review.findings) {
+		counts.set(finding.status, (counts.get(finding.status) ?? 0) + 1);
+	}
+	const phrases = STATUS_PHRASES.flatMap(([status, phrase]) => {
+		const count = counts.get(status) ?? 0;
+		return count === 0 ? [] : [`**${count} ${phrase}**`];
+	});
+	const criticalOpen = review.findings.filter(
+		(finding) => finding.severity === "BLOCK" && finding.status !== "FIXED" && finding.status !== "REJECTED",
+	).length;
+	const suffix = criticalOpen > 0 ? ` (${criticalOpen} critical open)` : "";
+	const count = review.findings.length;
+	const noun = count === 1 ? "issue" : "issues";
 	return [
-		FINDING_HEADER,
-		"|---|---|---|---|---|",
+		`${count} ${noun} recorded in review: ${phrases.join(", ")}${suffix}.`,
+		"",
+		"| Issue | Severity | Status | Outcome |",
+		"| --- | --- | --- | --- |",
 		...review.findings.map(
 			(finding) =>
-				`| ${finding.id} | \`${finding.severity}\` | \`${finding.status}\` | ${escapeMarkdownText(finding.evidence)} | ${escapeMarkdownText(finding.resolution)} |`,
+				`| ${escapeMarkdownText(finding.summary)} | ${severityLabel(finding)} | ${statusLabel(finding.status)} | ${escapeMarkdownText(finding.resolution)} |`,
 		),
 	];
 }
 
-/** The canonical content lines of the test-evidence section. */
-function evidenceContent(publication: Publication): string[] {
-	const review = publication.review;
-	if (review === undefined) return [];
+/** The prose bullet of one passed test item. */
+function evidenceBullet(item: TestPlanItem): string {
+	const evidence = item.evidence!;
+	return `- **${escapeMarkdownText(evidence.label)}:** ${escapeMarkdownText(evidence.method)} — ${escapeMarkdownText(evidence.result)}`;
+}
+
+/** The canonical content lines of the test-plan section, including its folded check detail. */
+function testPlanContent(publication: Publication): string[] {
+	const boxes = publication.testPlan.map(
+		(item) => `- [${item.status === "PASSED" ? "x" : " "}] ${escapeMarkdownText(item.text)}`,
+	);
 	const passed = publication.testPlan.filter((item) => item.status === "PASSED");
-	if (passed.length === 0) return [];
-	const base = review.baseRef.startsWith("origin/") ? review.baseRef : `origin/${review.baseRef}`;
-	const header = [
-		...(review.prNumber === undefined ? [] : [`- PR: \`#${review.prNumber}\``]),
-		`- Immutable head SHA: \`${review.headSha}\``,
-		`- Base: \`${base}\``,
-		`- Scope command: \`git diff "${base}"...${review.headSha}\``,
-	];
+	if (passed.length === 0) return boxes;
+	const checks = passed.length === 1 ? "1 check passed" : `${passed.length} checks passed`;
 	return [
-		...header,
+		...boxes,
 		"",
-		EVIDENCE_HEADER,
-		"|---|---|---|---|",
-		...passed.map(
-			(item) =>
-				`| ${escapeMarkdownText(item.text)} | ${escapeMarkdownText(item.evidence!.action)} | ${escapeMarkdownText(item.evidence!.result)} | ${escapeMarkdownText(item.evidence!.executor)} |`,
-		),
+		"<details>",
+		`<summary>How it was checked (${checks})</summary>`,
+		"",
+		...passed.map(evidenceBullet),
+		"",
+		"</details>",
 	];
 }
 
@@ -122,17 +156,30 @@ function evidenceContent(publication: Publication): string[] {
 function debtContent(publication: Publication): string[] {
 	const review = publication.review;
 	if (review === undefined) return [];
-	return debtEntries(review).map(
-		(entry) =>
-			`- ${escapeMarkdownText(entry.target)} — ${escapeMarkdownText(entry.destination)}, authorized by ${escapeMarkdownText(entry.actor)} on ${entry.date}`,
-	);
+	return debtEntries(review).map((entry) => {
+		const statement = entry.statement.replace(/\.$/u, "");
+		return `- ${escapeMarkdownText(statement)} — tracked in ${escapeMarkdownText(entry.destination)}, authorized by ${escapeMarkdownText(entry.actor)} on ${entry.date}.`;
+	});
 }
 
 /** The canonical content lines of one section. */
 export function sectionContent(publication: Publication, name: CanonicalSection): string[] {
 	switch (name) {
-		case "Summary":
-			return publication.summary.map((entry) => `- ${escapeMarkdownText(entry)}`);
+		case "Why":
+			return publication.why.flatMap((paragraph, index) => [
+				...(index === 0 ? [] : [""]),
+				escapeMarkdownText(paragraph),
+			]);
+		case "What changed":
+			return publication.whatChanged.map((entry) => `- ${escapeMarkdownText(entry)}`);
+		case "Before and after": {
+			const contrast = publication.beforeAfter;
+			return [
+				`**Before:** ${escapeMarkdownText(contrast.before)}`,
+				"",
+				`**After:** ${escapeMarkdownText(contrast.after)}`,
+			];
+		}
 		case "Breaking changes": {
 			const change = publication.breakingChanges;
 			return change === undefined
@@ -142,22 +189,28 @@ export function sectionContent(publication: Publication, name: CanonicalSection)
 						`- Migration: ${escapeMarkdownText(change.migration)}`,
 					];
 		}
+		case "Change risk": {
+			const risk = publication.risk;
+			if (risk === undefined) return [];
+			const label = risk.level.charAt(0).toUpperCase() + risk.level.slice(1);
+			return [`**${label}** — ${escapeMarkdownText(risk.summary)}`];
+		}
 		case "Test plan":
-			return publication.testPlan.map(
-				(item) => `- [${item.status === "PASSED" ? "x" : " "}] ${escapeMarkdownText(item.text)}`,
-			);
-		case "Findings / blockers":
+			return testPlanContent(publication);
+		case "Review findings":
 			return findingsContent(publication);
-		case "Test evidence":
-			return evidenceContent(publication);
 		case "Open debt":
 			return debtContent(publication);
+		case "Action after merge":
+			return (publication.followUpActions ?? []).map((action) => `- ${escapeMarkdownText(action)}`);
+		case "Related issues":
+			return (publication.relatedIssues ?? []).map((issue) => `- ${escapeMarkdownText(issue)}`);
 	}
 }
 
 /** Split unique canonical headings while retaining section content verbatim. */
 function parseSections(body: string): Record<string, string> | undefined {
-	const matches = [...body.matchAll(/^## ([^\r\n]+)(?:\r?\n|$)/gm)];
+	const matches = [...body.matchAll(/^## ([^\r\n]+)(?:\r?\n|$)/gmu)];
 	if (matches.length === 0 || matches[0]!.index !== 0) return undefined;
 	const names = matches.map((match) => match[1]!);
 	if (new Set(names).size !== names.length) return undefined;
@@ -207,7 +260,7 @@ function sameLines(actual: readonly string[], expected: readonly string[]): bool
  */
 export function validateGeneratedBody(body: string, publication: Publication): PublicationError | undefined {
 	const failure = publicationError("BODY_INVALID", "generated body must match the canonical body format");
-	const trimmed = body.replace(/\n$/, "");
+	const trimmed = body.replace(/\n$/u, "");
 	const lines = trimmed.split("\n");
 	const verdictMatch = VERDICT_LINE.exec(lines[lines.length - 1] ?? "");
 	const verdict = publication.review?.verdict;

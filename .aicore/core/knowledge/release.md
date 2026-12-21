@@ -12,7 +12,7 @@ The governing ODD record's closure is a precondition of the packet, not an item 
 
 ### Delivery evidence
 
-The PR body carries the delivery evidence: `## Summary`, a `## Test plan` of `- [ ]` items, `## Findings / blockers`, `## Test evidence`, and `## Open debt`. The canonical presentation is `.agents/skills/git-pr/references/_pr-evidence-format.md`; assembly, validation, local checking and publication verification are `.agents/skills/git-pr/SKILL.md`.
+The PR body carries the delivery evidence in a four-stage human-readable order: `## Why`, `## What changed`, `## Before and after`, optional `## Breaking changes` and `## Change risk`, a `## Test plan` of `- [ ]` items with a folded `How it was checked` block, `## Review findings` when findings exist, `## Open debt`, optional `## Action after merge` and `## Related issues`, and an optional closing verdict. The canonical presentation is `.agents/skills/git-pr/references/_pr-evidence-format.md`; assembly, validation, local checking and publication verification are `.agents/skills/git-pr/SKILL.md`.
 
 - Every required test-plan item is checked with the observed result that verifies it. An unchecked required item means the delivery is **not ready**.
 - Every finding carries its ID, severity, status and evidence. An open `BLOCK` finding means **not ready**.

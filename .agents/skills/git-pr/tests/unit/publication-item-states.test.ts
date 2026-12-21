@@ -58,4 +58,21 @@ describe("test item states", () => {
 			}),
 		).toBe("INPUT_INVALID");
 	});
+
+	it("refuses passed evidence that omits its label or method", () => {
+		const base = makeReviewPublication();
+		const { label: _label, ...withoutLabel } = makeEvidence();
+		const { method: _method, ...withoutMethod } = makeEvidence();
+		for (const evidence of [withoutLabel, withoutMethod]) {
+			expect(
+				refusePublication({
+					...base,
+					testPlan: [
+						{ text: "first", status: "PASSED", evidence: evidence as ReturnType<typeof makeEvidence> },
+						base.testPlan[1]!,
+					],
+				}),
+			).toBe("INPUT_INVALID");
+		}
+	});
 });

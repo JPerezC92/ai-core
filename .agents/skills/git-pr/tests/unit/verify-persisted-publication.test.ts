@@ -122,13 +122,11 @@ describe("VerifyPersistedPublication.execute", () => {
 		const policy = makeSyntheticPolicy();
 		const publication: Publication = {
 			...makeSingleStagePublication(),
-			summary: [makeAttributionLine(policy)],
+			why: [makeAttributionLine(policy)],
 		};
 		const capture = makeSingleStageCapture(publication, 42);
 
-		// Render wraps summaries as `- <escaped>`, so put attribution directly on a line via a custom policy marker.
-		const bulletPolicy = { ...policy, markers: [`- ${policy.markers[0]!}`] };
-		const result = runVerify({ publication, capture, policy: bulletPolicy });
+		const result = runVerify({ publication, capture, policy });
 
 		expect(result).toBeInstanceOf(VerificationError);
 		expect(result).toMatchObject({
@@ -141,8 +139,8 @@ describe("VerifyPersistedPublication.execute", () => {
 						surface: "pr-body",
 						source: "PR #42 body",
 						path: null,
-						marker: bulletPolicy.markers[0],
-						identity: bulletPolicy.identities[0],
+						marker: policy.markers[0],
+						identity: policy.identities[0],
 					},
 				],
 			},

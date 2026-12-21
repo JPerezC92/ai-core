@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	makeAdvisoryFinding,
+	makeDecision,
 	makeReviewDocument,
 	makeReviewPublication,
 	makeSingleStageDocument,
@@ -87,8 +89,12 @@ describe("single-stage render, check-local and verify lifecycle", () => {
 			title: TITLE,
 		});
 		const bodyText = readFileSync(bodyPath, "utf8");
+		expect(bodyText).toContain("## Why");
+		expect(bodyText).toContain("<summary>How it was checked (1 check passed)</summary>");
 		expect(bodyText).not.toContain("- PR: `#");
-		expect(bodyText).toContain(`- Immutable head SHA: \`${repo.head}\``);
+		expect(bodyText).not.toContain("Immutable head SHA");
+		expect(bodyText).not.toContain("Scope command");
+		expect(bodyText).not.toContain(repo.head);
 		expect(readdirSync(delivery).sort()).toEqual(["pr-body.md", "pr-publication.json"]);
 
 		const checked = runCli(["check-local", "--input", inputPath, "--base", repo.base, "--body", bodyPath], {
@@ -138,7 +144,9 @@ describe("single-stage render, check-local and verify lifecycle", () => {
 			title: TITLE,
 		});
 		const updatedBody = readFileSync(bodyPath, "utf8");
-		expect(updatedBody).toContain("- PR: `#266`");
+		expect(updatedBody).toContain("[PASS] — Zero open findings; every required check is verified.\n");
+		expect(updatedBody).not.toContain("#266");
+		expect(updatedBody).not.toContain(repo.head);
 		expect(readdirSync(delivery).sort()).toEqual(["pr-body.md", "pr-publication.json"]);
 
 		const capturePath = join(root, "persisted.json");
@@ -218,6 +226,87 @@ describe("pre-publication local Git and attribution checks", () => {
 			code: "ATTRIBUTION_DETECTED",
 			matches: [{ surface: "changed-file", path: "src/current.py", line: 1 }],
 		});
+	});
+
+	it("verifies cited debt entries against the committed register file at HEAD", () => {
+		const root = makeDirectory();
+		const repo = createCommittedRepository(join(root, "repo"));
+		const deferral = makeDecision({
+			actor: "user",
+			statement: "Migrate legacy inventories.",
+			destination: "docs/debt.md (DEBT-066)",
+		});
+		const basePublication = makeSingleStagePublication({ headSha: repo.head, baseRef: "main" });
+		const withDebt = {
+			...basePublication,
+			review: {
+				...basePublication.review!,
+				findings: [makeAdvisoryFinding({ status: "DEFERRED", deferral, acceptance: deferral })],
+			},
+		};
+		const inputPath = join(root, "pr-publication.json");
+		writeFileSync(inputPath, JSON.stringify(withDebt), "utf8");
+		const env = createFixtureEnvironment();
+
+		const missingFile = runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+			cwd: repo.directory,
+			env,
+		});
+		expect(missingFile.status).toBe(1);
+		expect(JSON.parse(missingFile.stdout)).toMatchObject({ code: "DEBT_ENTRY_MISSING" });
+
+		mkdirSync(join(repo.directory, "docs"), { recursive: true });
+		writeFileSync(join(repo.directory, "docs", "debt.md"), "# Accepted debt register\n\nNone recorded.\n", "utf8");
+		runFixtureGit(repo.directory, "add", "docs/debt.md");
+		const headWithoutEntry = commitFixtureTree(repo.directory, "docs(debt): add register");
+		writeFileSync(
+			inputPath,
+			JSON.stringify({
+				...withDebt,
+				review: { ...withDebt.review, headSha: headWithoutEntry },
+			}),
+			"utf8",
+		);
+		const absentEntry = runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+			cwd: repo.directory,
+			env,
+		});
+		expect(absentEntry.status).toBe(1);
+		expect(JSON.parse(absentEntry.stdout)).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register does not contain DEBT-066: docs/debt.md",
+		});
+
+		writeFileSync(
+			join(repo.directory, "docs", "debt.md"),
+			"# Accepted debt register\n\n## DEBT-066 — Migrate legacy inventories\n\nOpen.\n",
+			"utf8",
+		);
+		const uncommittedEdit = runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+			cwd: repo.directory,
+			env,
+		});
+		expect(uncommittedEdit.status).toBe(1);
+		expect(JSON.parse(uncommittedEdit.stdout)).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register does not contain DEBT-066: docs/debt.md",
+		});
+		runFixtureGit(repo.directory, "add", "docs/debt.md");
+		const headWithEntry = commitFixtureTree(repo.directory, "docs(debt): record legacy migration");
+		writeFileSync(
+			inputPath,
+			JSON.stringify({
+				...withDebt,
+				review: { ...withDebt.review, headSha: headWithEntry },
+			}),
+			"utf8",
+		);
+		const presentEntry = runCli(["check-local", "--input", inputPath, "--base", repo.base], {
+			cwd: repo.directory,
+			env,
+		});
+		expect(presentEntry.status, presentEntry.stderr).toBe(0);
+		expect(JSON.parse(presentEntry.stdout)).toMatchObject({ status: "clean", matches: [] });
 	});
 });
 

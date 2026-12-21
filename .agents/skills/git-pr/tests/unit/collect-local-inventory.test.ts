@@ -91,6 +91,10 @@ class RecordingReader implements GitInventoryPort {
 		if (body === undefined) throw new Error(`no configured body for ${path}`);
 		return body;
 	}
+
+	readFileIfPresent(_commit: string, path: string): string | null {
+		return this.#bodies.get(path) ?? null;
+	}
 }
 
 function createReader(defect?: InventoryDefect): RecordingReader {
