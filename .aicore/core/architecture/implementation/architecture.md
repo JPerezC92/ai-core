@@ -6,7 +6,7 @@ Statement-layer ownership is defined in `.aicore/core/architecture/README.md` �
 
 ## C1 — Layers and dependencies
 
-The same layers apply across languages: domain, application, infrastructure; static dependencies point inward, infrastructure → application → domain. A language or library is never a layer and cannot suspend this contract. Shape-specific folders bind these responsibilities without renaming the layers. The application imports only domain types and ports, never frameworks or concrete adapters. Runtime effects through injected domain ports are allowed: a runtime call graph is not the static-import graph. The inward notation states the permitted direction of a dependency, never that every module imports from the next layer: a module imports only what its own responsibility needs, and an adapter that implements a domain port imports no application code. These obligations bind where a project's selected complexity level requires the layers (`C11`); at L1 and L2 no layer, folder or inward-dependency obligation arises, and the responsibilities this contract names bind only where they exist.
+The same layers apply across languages: domain, application, infrastructure; static dependencies point inward, infrastructure → application → domain. A language or library is never a layer and cannot suspend this contract. Shape-specific folders bind these responsibilities without renaming the layers. The application imports only domain types and ports, never frameworks or concrete adapters. Runtime effects through injected domain ports are allowed: a runtime call graph is not the static-import graph. The inward notation states the permitted direction of a dependency, never that every module imports from the next layer: a module imports only what its own responsibility needs. An infrastructure adapter depends inward on domain modules only and imports no application operation or interface module; every capability contract it implements lives in the domain (`C2`, `C9`). These obligations bind where a unit's selected complexity level requires the layers (`C11`); at L1 and L2 no layer, folder or inward-dependency obligation arises, and the responsibilities this contract names bind only where they exist.
 
 ## C2 — Domain and ports
 
@@ -22,7 +22,7 @@ Entity representation and state changes follow C8; data-only records and functio
 
 **At every level, wherever the responsibility exists.** Class-first never licenses abstraction for its own sake: add no base class, interface, inheritance hierarchy, forwarding service layer or pass-through wrapper without a real polymorphic or behavioural need, and a helper, utility or other module-level function that is not an application operation stays a function. Presentation components, presentation bindings and general-purpose utilities are not application operations and are not made classes by this rule. Business policy belongs to the operation or the domain, never to an adapter, a presentation component or an interface handler (`C4`, `C12`); adapters hold no business policy.
 
-**Domain-model classification, at every level where a domain exists.** Data-only boundary and result records and functional domain modules remain valid representations. A data-only record is anemic only when it claims to be the domain model while allowing public mutation and its rules are enforced elsewhere.
+**Domain-model classification, at every level where a domain exists.** Data-only boundary and result records and functional domain modules remain valid representations. A domain-named type is anemic whenever it claims to be the domain model while delegating its invariants or legal transitions to callers or use cases — whether it exposes public setters or only private read-only getters plus a factory (`C8`). A raw primitive carrying shared domain format rules, units, a constrained vocabulary or identity semantics becomes a value object or closed domain type (`C8`, `C15`).
 
 ## C4 — Mapping and composition
 
@@ -60,13 +60,15 @@ Classify a type by identity, equality, invariant ownership, legal transitions an
 
 Entities and value objects may contain public or private methods for domain behaviour, invariant enforcement, business transformations, and domain-native state access. They must not contain methods that map to or from external representations, including JSON or transport payloads, database rows, ORM models, or third-party schemas. Such mapping belongs to the infrastructure adapter or delivery boundary responsible for that representation (C4, C6).
 
+An entity that exposes only getters and a factory while its invariants or legal transitions live in callers or use cases is anemic even when the type is immutable; private read-only fields without behavior are not a rich model (`C3`). Promote a raw primitive (`string`, `number`) to a value object or closed domain type whenever it carries shared domain format rules, units, a constrained vocabulary or identity semantics (`C15`).
+
 For an entity transition, a named behavior checks the requested change and returns a new valid instance with the same identity or a typed domain error value. The original remains unchanged. Protect the entire owned graph: nested mutable collections, child objects and exposed aliases must not permit caller mutation of either version. Read-only field declarations alone are insufficient. A child may have no separate transition method when its root performs the change and enforces its invariants; this is explicit root ownership, not application-owned rules.
 
 Creation establishes identity and creation eligibility. Reconstitution restores persisted identity and validates applicable state invariants, not today's creation eligibility; it must not replay creation events or effects. Invalid persisted state is unexpected corrupt data, not a business rejection and not permission to coerce state silently (C5). Construction paths and accessors must preserve these protections.
 
 Where events are used, successful behavior carries pending immutable facts on the returned aggregate in an immutable collection with immutable elements; a failed transition creates no success fact. Domain behavior never publishes them. Reconstruction starts without replayed creation facts. Publication and transaction coordination follow C9.
 
-Review asks: which behavior enforces each invariant; which transitions are legal; how are identity, children and nested aliases protected; can construction or exposed data bypass enforcement? Getters and a factory alone do not answer these questions. A publicly mutable domain-named bag with rules in its callers is a record if intentionally data-only, otherwise a nonconforming model, not a compliant entity. Do not invent aggregates, events or rich classes for CRUD, records or pure calculations that do not use them.
+Review asks: which behavior enforces each invariant; which transitions are legal; how are identity, children and nested aliases protected; can construction or exposed data bypass enforcement? Getters and a factory alone do not answer these questions, whether the model exposes public mutators or only immutable getters. A domain-named type whose rules live in callers or use cases is a record if intentionally data-only, otherwise a nonconforming anemic model, not a compliant entity. Do not invent aggregates, events or rich classes for CRUD, records or pure calculations that do not use them.
 
 ## C9 — Repositories, projections and transactions
 
@@ -104,28 +106,26 @@ Pure functions/modules use the predicate or business calculation they express, w
 
 ## C11 — Architecture complexity level
 
-A project selects one level. The level decides whether a layout is mandated; it never removes a responsibility that exists.
+Each independently deployable unit selects one level. The level decides whether a layout is mandated; it never removes a responsibility that exists.
 
-- **L1 — Simple.** One focused responsibility, with no rule that more than one entry point must obey and no boundary that must be protected from the rest of the code. No `domain/`, `application/` or `infrastructure/` layout is required or implied. Functions and modules are the normal representation. No port, adapter, repository, container, base class or wrapper without a demonstrated need. A script that reads inputs, transforms them and writes results is an L1 artifact however many file, process or network operations it performs, and needs no application class, port, repository or injection to be compliant.
-- **L2 — Modular.** Several cooperating responsibilities. Modules are named for their responsibilities and split only for a practical reason. No layer tree is manufactured. A dependency rule binds only the directions the modules actually have.
-- **L3 — Clean Architecture.** `C1`–`C10` bind in full, including the canonical layer layout and the L3 operation form of `C3`. The Interface boundary of `C12` may additionally be extracted under `C13`.
+- **L1 — Simple.** One focused responsibility or linear script/tool, with no shared business invariant across entry points and no replaceable external boundary. No `domain/`, `application/` or `infrastructure/` layout is required or implied. Functions and modules are the normal representation. No port, adapter, repository, container, base class or wrapper without a demonstrated need. A script that reads inputs, transforms them and writes results is an L1 artifact however many file, process or network operations it performs, and needs no application class, port, repository or injection to be compliant.
+- **L2 — Modular.** Several cooperating responsibilities organized into cohesive, acyclic domain/rule and IO modules without mandatory layer folders or L3 operation classes; business decisions stay separated from IO effects (`C12`). Modules are named for their responsibilities and split only for a practical reason. A dependency rule binds only the directions the modules actually have.
+- **L3 — Clean Architecture.** `C1`–`C15` bind in full, including the canonical layer layout and the L3 operation form of `C3`. The Interface boundary of `C12` may additionally be extracted under `C13`.
 
-**Universal obligations — bind at every level, in proportion to whether the responsibility exists.** The separation of an external entry edge from the work it triggers (`C12`); one mapping step at any boundary and no business rule in boundary code (`C4`); expected business failures returned as values and unexpected exceptions left as exceptions (`C5`); no transport serialization inside a business rule or operation (`C6`); pure helpers need no wrapper (`C7`); `C10`'s naming roles for the artifacts that actually exist.
+**Universal obligations — bind at every level, in proportion to whether the responsibility exists.** The separation of an external entry edge from the work it triggers (`C12`); one mapping step at any boundary and no business rule in boundary code (`C4`); expected business failures returned as values and unexpected exceptions left as exceptions (`C5`); no transport serialization inside a business rule or operation (`C6`); pure helpers need no wrapper (`C7`); `C10`'s naming roles for the artifacts that actually exist; and the named constants, deterministic boundaries and clean-code boundaries of `C15`.
 
-**Selection is evidence-based, not scored.** No count of lines, files, business operations, external effects, dependencies, transports or tests selects a level, and no project type automatically selects L3. The deciding question is one: does a boundary need protecting from the rest of the code? Any single one of the following is sufficient on its own, at any project size, when it is material:
+**Selection is evidence-based, not scored.** No count of lines, files, business operations, external effects, dependencies, transports or tests selects a level, and no project type automatically selects L3. The deciding question is whether internal business rules must be isolated behind explicit dependency boundaries. Any single one of the following is sufficient on its own, at any unit size, when it is material:
 
-- a business rule that must hold across more than one entry point;
-- a capability that must be replaceable behind a contract;
-- a coordination or atomicity requirement that must be enforced in one place across more than one effect;
-- an external boundary whose failure must be classified rather than leaked;
-- a delivery channel expected to change independently of the rules;
-- a published contract whose consumers must not depend on transport or storage.
+- a business rule or enduring invariant that must hold across more than one entry point;
+- an external capability that must be replaceable behind a domain port;
+- a coordination, atomicity or transaction requirement that must be enforced in one place across more than one effect;
+- a delivery channel that is expected to evolve independently of the core business rules.
 
-None of them justifies L1 or L2 in a project of any size. Where the evidence is genuine but marginal, choose the lower level and record the reason: upgrading is a separately authorized change, never automatic.
+A published external contract (`C14`) or the classification of an external boundary's failures (`C5`) is a universal obligation at every level and never triggers L3 on its own. If none of the four L3 criteria holds, stay at L1 or L2: choose L1 when one focused responsibility suffices, and L2 when several cooperating responsibilities need separate modules without requiring L3 layer isolation. Where the evidence is genuine but marginal, choose the lower level (L1 over L2, L2 over L3) and record the reason: upgrading is a separately authorized change, never automatic.
 
-**Granularity.** The level is selected for the project and governs its principal boundaries. It is not applied recursively: within an L3 project, pure helpers, local functions, a one-off auxiliary script and a small utility module remain ordinary code and carry no layer folders or operation classes (`C7`). A level decided for a repository never forces a new folder onto a component whose responsibility does not exist.
+**Granularity.** The level is selected for each independently deployable unit — the repository for repository-wide code, or the package root for an independently deployable application (`P3`, `T10`) — and governs that unit's principal boundaries. A unit declares its approved level in the project's own instructions (for example `AGENTS.md`) when a project-level architecture decision is made — selecting L3, authorizing an interface extraction under `C13`, or changing an existing approved architecture. The level is not applied recursively: within an L3 unit, pure helpers, local functions, a one-off auxiliary script and a small utility module remain ordinary code and carry no layer folders or operation classes (`C7`). A level decided for one unit never forces a new folder onto a component or another unit whose responsibility does not exist.
 
-**Independence, recording and boundaries.** The level is independent of application shape and language. Architecture classification is a working judgment, not a documentation obligation. A project-level architecture record is required only when the project makes a real project-level architectural decision — selecting L3, authorizing an interface extraction under `C13`, or changing an existing approved architecture. An L1 script or utility needs no new document, record, approval step or review gate; its classification is recorded only where the project already keeps such notes, and its absence is never a defect. Existing approved project architectures are preserved: changing one is a separately authorized change with its own record, and this rule mandates no migration and adds no enforcement tooling.
+**Independence, recording and boundaries.** The level is independent of application shape and language. Architecture classification is a working judgment, not a documentation obligation. A unit-level architecture record or declaration is required only for those decisions and lives in the project's own instructions or approved architecture with the reason. An L1 script or utility needs no new document, record, approval step or review gate; its classification is recorded only where the project already keeps such notes, and its absence is never a defect. Existing approved architectures are preserved: changing one is a separately authorized change with its own record, and this rule mandates no migration and adds no enforcement tooling.
 
 ## C12 — Interface boundary
 
@@ -137,7 +137,7 @@ None of them justifies L1 or L2 in a project of any size. Where the evidence is 
 
 **Dependencies are architectural, not technological.** This contract governs dependencies between the components of the architecture. It does not prohibit external libraries. A component may use the third-party libraries its own technology requires, provided their use does not breach an architectural boundary.
 
-**At L3.** A handler's architectural dependencies point inward and only inward: it imports application and domain modules, never a persistence adapter, repository implementation or infrastructure IO helper of this project. It may use the transport framework, SDK, schema validator, serializer or other library its channel requires; those are technical dependencies, not edges into the architecture. Where it needs a capability the project owns, it reaches it through an application operation. An infrastructure adapter is symmetric: it may use external clients, drivers, storage libraries and infrastructure-owned utilities of this project, depends inward on domain modules, may depend on application modules only where its port requires it, and never imports an interface module. Neither may use a technical library to implement business behavior: invoking a driver or SDK directly to decide an outcome is the same defect as holding the rule.
+**At L3.** A handler's architectural dependencies point inward and only inward: it imports application and domain modules, never a persistence adapter, repository implementation or infrastructure IO helper of this project. It may use the transport framework, SDK, schema validator, serializer or other library its channel requires; those are technical dependencies, not edges into the architecture. Where it needs a capability the project owns, it reaches it through an application operation. An infrastructure adapter is symmetric: it may use external clients, drivers, storage libraries and infrastructure-owned utilities of this project, depends inward on domain modules only, and never imports an application operation or interface module. Neither may use a technical library to implement business behavior: invoking a driver or SDK directly to decide an outcome is the same defect as holding the rule.
 
 **At L1 and L2.** A handler may orchestrate external effects directly — read a file, call a service, write output — using whatever libraries the work needs, because no application layer exists to delegate to. The obligation that survives is the separation of the decision from the effect: the rule that decides the outcome lives in a function or module the handler calls, not fused into the effect code, so the decision can be read and verified without the effect. No boundary inversion, port, adapter or injection container is required by this rule, and no additional file, class or wrapper is required for a trivial script.
 
@@ -151,9 +151,9 @@ None of them justifies L1 or L2 in a project of any size. Where the evidence is 
 
 **Canonical name.** When an independent Interface folder is explicitly authorized, it is named `interfaces/` and holds channel-specific modules beneath it (`http/`, `mcp/`, `cli/`). A project that already carries an approved differently-named interface folder — a project-specific `delivery/` or a channel-named `mcp/` — keeps it: renaming it is a migration, not a conformance requirement.
 
-**At L3, independence precedes extraction.** While interface modules and infrastructure adapters share the infrastructure layout, they remain independent boundaries: interface modules depend inward on application and domain modules, adapters depend inward on domain modules and may depend on application modules only where a port requires it, and neither imports the other. Co-location never licenses an interface module to reach a persistence adapter, and extraction is never required to obtain that independence.
+**At L3, independence precedes extraction.** While interface modules and infrastructure adapters share the infrastructure layout, they remain independent boundaries: interface modules depend inward on application and domain modules, adapters depend inward on domain modules only and never import application operations or interface modules, and neither imports the other. Co-location never licenses an interface module to reach a persistence adapter, and extraction is never required to obtain that independence.
 
-**After extraction.** Interface modules and infrastructure adapters are sibling outer boundaries, each depending inward independently: interface modules depend inward on application and domain modules, adapters depend inward on domain modules and may depend on application modules only where a port requires it, and neither imports the other. The composition point depends on both. Technical libraries remain permitted on both sides under `C12`.
+**After extraction.** Interface modules and infrastructure adapters are sibling outer boundaries, each depending inward independently: interface modules depend inward on application and domain modules, adapters depend inward on domain modules only and never import application operations or interface modules, and neither imports the other. The composition point depends on both. Technical libraries remain permitted on both sides under `C12`.
 
 **Invariant.** Extraction changes no application operation, domain type or port: the same signatures and the same inward imports, at a different path. A change that redesigns domain or application in order to extract is not an extraction; it is a separate redesign requiring its own authorization and evidence, and the original extraction may not be used as its pretext.
 
@@ -207,6 +207,18 @@ The architectural ownership of the contract stays where it is. Domain and applic
 
 A newly introduced or intentionally changed external interface is verified at its own boundary: an HTTP interface by its status code, envelope, payload schema and error mapping; a CLI by its exit code, `stdout`/`stderr` separation and documented JSON output; an MCP tool by its tool-result shape, declared output schema and error classification; a frontend by its compatibility with the published API schema. The verification uses the existing testing infrastructure and the applicable test contracts; this rule introduces no framework, validator, test package, synthetic environment or per-file test.
 
+## C15 — Named constants, closed vocabularies, and clean-code boundaries
+
+Applies at every complexity level, wherever the responsibility exists. These obligations state boundaries, not a required folder, wrapper or additional layer.
+
+**Named constants and closed vocabularies.** A domain concept with a closed set of values — lifecycle state, status, role, error code, event or command discriminator, business threshold or other magic number, or cross-module key — is declared once as a named constant, closed union/enum or value object and never repeated as a raw string or numeric literal (magic string or magic number) across conditionals, mappers or callers. Not every literal is a magic value: self-evident mathematical identities (`0`, `1`, `-1`), a single-use local parsing delimiter and human-facing diagnostic prose stay inline when naming them adds indirection without domain meaning. A raw primitive carrying shared domain format rules, units, a constrained vocabulary or identity semantics is promoted to a value object or closed domain type (`C8`).
+
+**Deterministic and side-effect-free boundaries.** Environment variables and configuration are read and validated once at composition or startup, never scattered across domain or application modules; invalid configuration fails fast. Domain logic performs no hidden environment, clock, randomness or IO read: those capabilities arrive through explicit domain ports or parameters, so domain and application behavior stays deterministic and side-effect-free apart from effects requested through ports. Structured logging stays at the outer boundary or behind an explicit port; domain imports no logger or console, and logs carry no secrets or PII. Outbound IO timeouts belong at the boundary or behind the port contract that owns the call, never as an implicit domain obligation.
+
+**Acyclic dependencies and feature boundaries (L2/L3).** At L2 and L3, module imports are acyclic, and no feature imports another feature's internal adapters, repositories, helpers or presentation modules: a cross-feature capability is reached through that feature's public domain contract, port or operation. An L2 module graph is layered only in the directions its responsibilities require.
+
+**Failure, validation and function hygiene.** Unexpected exceptions are never swallowed in an empty or silent `catch` block: a failure is handled, translated to a documented boundary outcome, or allowed to propagate (`C5`). Syntactic and transport-format validation belongs at the interface edge (`C12`); semantic invariant enforcement belongs in the domain (`C8`), and neither substitutes for the other. Functions do not mutate caller-owned arguments or exposed collections, and boolean flag parameters that split unrelated behaviors are replaced by separate named operations or explicit options. No credential, token, key or secret literal is introduced in source code: secrets arrive through composition, configuration or a secret provider outside the repository, and an accidental secret is removed from source rather than merely hidden from logs.
+
 ## Diagrams
 
 `architecture-boundaries.svg` is the L3 structure; the two figures below are its physical deployments. All three are illustrative and carry no rule the sections above do not state.
@@ -219,12 +231,12 @@ A newly introduced or intentionally changed external interface is verified at it
 
 ### What each boundary owns
 
-| Boundary                    | Owns                                                                            | Never holds                                      |
-| --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Domain (`C2`, `C8`)         | Business meaning, invariants, legal transitions, ports, domain errors           | Transport payloads, drivers, persistence IO      |
-| Application (`C3`)          | Business operations, orchestration, transaction scope across ports              | Framework DTOs, transport serialization, queries |
-| Infrastructure (`C4`, `C9`) | Implementations of the capabilities the domain declares                         | Business decisions, imports of interface modules |
-| Interfaces (`C12`)          | Channel parsing, one mapping step, delegation, result binding and serialization | Business policy, direct persistence at L3        |
+| Boundary                    | Owns                                                                            | Never holds                                                  |
+| --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Domain (`C2`, `C8`)         | Business meaning, invariants, legal transitions, ports, domain errors           | Transport payloads, drivers, persistence IO                  |
+| Application (`C3`)          | Business operations, orchestration, transaction scope across ports              | Framework DTOs, transport serialization, persistence queries |
+| Infrastructure (`C4`, `C9`) | Implementations of the capabilities the domain declares                         | Business decisions, imports of interface modules             |
+| Interfaces (`C12`)          | Channel parsing, one mapping step, delegation, result binding and serialization | Business policy, direct persistence at L3                    |
 
 ### What must never be mixed
 
@@ -284,7 +296,6 @@ flowchart TB
   IF --> AP
   IF -.-> DO
   AD --> DO
-  AD -.-> AP
   RP --> DO
   AP --> DO
 ```
@@ -308,7 +319,6 @@ flowchart TB
   IF --> AP
   IF -.-> DO
   INF --> DO
-  INF -.-> AP
   AP --> DO
 ```
 
