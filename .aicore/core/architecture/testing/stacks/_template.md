@@ -15,13 +15,15 @@ A destination may add its selected runner, framework adapter, or local tool bind
 
 ## Test pyramid mapping
 
-| Level       | Target                                                                                                                                                                                                                                                                                                                                        | Collaborators and doubles                                                                            | Observable assertion |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------- |
-| Unit        | <one application use-case class, one parser/loader whose responsibility is converting an external representation into domain data, one pure rule module or transformation carrying a deterministic calculation or decision with no external representation and no external effect, or one component with the composition point that binds it> | <what is doubled; a pure rule or transformation is exercised with nothing doubled>                   | <what is asserted>   |
-| Integration | <one adapter or boundary>                                                                                                                                                                                                                                                                                                                     | <real isolated dependency; transport stub only for a capability whose dependency cannot be isolated> | <mapping assertion>  |
-| End to end  | <assembled entry point>                                                                                                                                                                                                                                                                                                                       | <real composition and adapters>                                                                      | <observable result>  |
+| Level       | Target                                                                                                                                                                                                                                                                                                                                                                  | Collaborators and doubles                                                                            | Observable assertion |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------- |
+| Unit        | <one application use-case class; one parser/loader whose responsibility is converting an external representation into domain data or one pure rule module or transformation carrying a deterministic calculation or decision with no external representation and no external effect, both only at L1 and L2; or one component with the composition point that binds it> | <what is doubled; a pure rule or transformation is exercised with nothing doubled>                   | <what is asserted>   |
+| Integration | <one adapter or boundary>                                                                                                                                                                                                                                                                                                                                               | <real isolated dependency; transport stub only for a capability whose dependency cannot be isolated> | <mapping assertion>  |
+| End to end  | <assembled entry point, including a scripts/CLI entry point where this guide covers it>                                                                                                                                                                                                                                                                                 | <real composition and adapters>                                                                      | <observable result>  |
 
 Explain any stack-specific meaning of a level. Do not rename a level or move a boundary.
+
+Apply `T8` by stating how this stack counts cases per test-owning unit and aggregate and how it reports a failing ordering: preserve the `unit > integration > end to end` order and report a failing ordering as `EXCEPTION REQUIRED` naming the affected unit, its measured counts and the reason.
 
 ## File organization
 
@@ -32,7 +34,7 @@ Explain any stack-specific meaning of a level. Do not rename a level or move a b
 - Discovery and naming:
 - One behavior per module or class:
 
-Name exact paths or path patterns. Every test lives under its test-owning unit's `tests/` directory — the repository root for repository-wide tests, or the package root for an independently deployable application — in its `unit/`, `integration/` and `e2e/` level directories; no test lives inside a production directory, and nested folders group tests by behavioural target rather than by production file. State the project-wide discovery rule and whether a per-directory allowlist exists.
+Name exact paths or path patterns. Every test lives under its test-owning unit's `tests/` directory — the repository root for repository-wide tests, or the package root for an independently deployable application — in only the level directories it actually has tests for, drawn from its `unit/`, `integration/` and `e2e/` level directories; no test lives inside a production directory, and nested folders group tests by behavioural target rather than by production file. State the project-wide discovery rule and whether a per-directory allowlist exists.
 
 ## Unit tests
 
@@ -99,20 +101,20 @@ Do not grant execution authority in this guide. Name the project configuration s
 
 Complete this table for every contract section. Every row cites the contract rule identifiers the guide achieves; a coverage claim without a cited identifier is a defect. Follow `.aicore/core/architecture/README.md` → `## Content model`.
 
-| Contract section            | Cited rule IDs | Language-specific achievement or N/A reason       |
-| --------------------------- | -------------- | ------------------------------------------------- |
-| Applicability and ownership | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Test pyramid mapping        | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| File organization           | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Unit tests                  | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Integration tests           | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| End-to-end tests            | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Test data and doubles       | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Execution and evidence      | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Cross-stack parity          | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
-| Open decisions              | <T-IDs>        | <how this stack achieves them, or the N/A reason> |
+| Contract section            | Cited rule IDs       | Language-specific achievement or N/A reason       |
+| --------------------------- | -------------------- | ------------------------------------------------- |
+| Applicability and ownership | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Test pyramid mapping        | <T-IDs including T8> | <how this stack achieves them, or the N/A reason> |
+| File organization           | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Unit tests                  | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Integration tests           | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| End-to-end tests            | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Test data and doubles       | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Execution and evidence      | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Cross-stack parity          | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
+| Open decisions              | <T-IDs>              | <how this stack achieves them, or the N/A reason> |
 
-A difference is allowed only for language semantics and must be declared in the parity table above. `N/A` is allowed for a language, runtime, or scope reason; a scope-based `N/A` states why the obligation cannot be achieved by guide content under this guide's scope. A thinner section is not a difference. State only how this stack achieves a cited rule; never restate the rule, here or in the body.
+A difference is allowed only for language semantics and must be declared in the parity table above. `N/A` is allowed for a language, runtime, or scope reason; a scope-based `N/A` states why the obligation cannot be achieved by guide content under this guide's scope. A thinner section is not a difference. The `Test pyramid mapping` row cites `T8` for the distribution ordering and `EXCEPTION REQUIRED` verdict. State only how this stack achieves a cited rule; never restate the rule, here or in the body.
 
 ## Open decisions
 

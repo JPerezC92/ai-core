@@ -6,17 +6,17 @@ Feature-oriented frontend applications. Read the common contract first under `.a
 
 ## F1 — Feature layout and domain
 
-Use `modules/{feature}/domain/`, `services/`, `hooks/`, and `components/`. Domain defines intentional data-only domain records (not entities), any actual rule-bearing C8 model, service/query ports, and one typed, stable code-bearing business error per feature (C2). Frontend service ports remain applicable even when there is no aggregate persistence repository (C9).
+Use `modules/{feature}/domain/`, `application/`, `services/`, `bindings/`, and `components/`. Operation modules live under `application/`, separate from the presentation binding modules under `bindings/`; a stack guide spells the native folder names for those responsibilities. Domain defines intentional data-only domain records (not entities), any actual rule-bearing C8 model, service/query ports, and one typed, stable code-bearing business error per feature (C2). Frontend service ports remain applicable even when there is no aggregate persistence repository (C9).
 
 ## F2 — Operation and adapter
 
-The application operation is bound in `modules/{feature}/hooks/` and depends only on domain types and an injected domain port. The service in `services/` is the outside-data adapter: single parsing step, no business logic. It returns domain data or documented business failures mapped to typed domain error values; it NEVER throws those business failures. Unrelated transport, parsing, boundary, and programming exceptions remain exceptions and may propagate unchanged to the presentation boundary, never converted into domain errors. The service consumes the API's published contract (C14).
+The application operation lives under `modules/{feature}/application/` and depends only on domain types and an injected domain port. The service in `services/` is the outside-data adapter: single parsing step, no business logic. It returns domain data or documented business failures mapped to typed domain error values; it NEVER throws those business failures. Unrelated transport, parsing, boundary, and programming exceptions remain exceptions and may propagate unchanged to the presentation boundary, never converted into domain errors. The service consumes the API's published contract (C14).
 
 ## F3 — Composition and presentation
 
-`hooks/` plus `components/` compose the adapter and operation and own presentation state, never business logic. Views do not bypass the presentation binding to call services or transport directly. Binding-specific error-state and notification behavior belongs in the implementation guide.
+`bindings/` plus `components/` compose the adapter and operation and own presentation state, never business logic. Views do not bypass the presentation binding to call services or transport directly. Binding-specific error-state and notification behavior belongs in the implementation guide.
 
-The feature Hook is this shape's designated composition point (`C12`): it constructs the operation with the concrete service adapter and supplies it to the component. That authorizes the Hook to compose for its own feature; it does not make every Hook a composition root, and it introduces no application-wide composition layer.
+The feature's presentation binding is this shape's designated composition point (`C12`): it constructs the operation with the concrete service adapter and supplies it to the component. That authorizes the presentation binding to compose for its own feature; it does not make every presentation binding module a composition root, and it introduces no application-wide composition layer.
 
 This presentation binding is the Interface responsibility (C12) for the frontend shape, and it is already separate from the adapter that shares the feature: it delegates to the operation, holds no business rule, and composes nothing but its own technical collaborators. A frontend therefore needs no further interface folder (`C13`).
 
