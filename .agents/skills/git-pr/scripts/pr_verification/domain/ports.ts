@@ -21,6 +21,8 @@ export interface GitInventoryPort {
 	listBinaryPaths(ancestor: string, head: string): readonly string[];
 	/** Return one file body as committed at the supplied commit. */
 	readFile(commit: string, path: string): string;
+	/** Return one committed file body, or absence when the commit does not contain that path. */
+	readFileIfPresent(commit: string, path: string): string | null;
 }
 
 /** Read and decode one attribution policy document from a caller-named path. */

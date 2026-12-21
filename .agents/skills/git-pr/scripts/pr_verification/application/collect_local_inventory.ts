@@ -62,4 +62,9 @@ export class CollectLocalInventory {
 			changed_files: changedFiles,
 		};
 	}
+
+	/** Read one committed file body at the supplied commit, or report its absence. */
+	readCommittedFile(commit: string, path: string): string | null {
+		return this.#reader.readFileIfPresent(commit, path);
+	}
 }

@@ -18,11 +18,13 @@ import type {
  * The external document's shape.
  *
  * These schemas accept the documented fields and their types only; every cross-field rule
- * (status/evidence/decision exclusivity, verdict readiness, deferral/debt, duplicate targets)
- * belongs to the domain validator and is never duplicated here.
+ * (status/evidence/decision exclusivity, verdict readiness, deferral/debt, duplicate targets,
+ * breaking-title parity, debt destination format) belongs to the domain validator and is never
+ * duplicated here.
  */
 const evidenceSchema = z.strictObject({
-	action: z.string(),
+	label: z.string(),
+	method: z.string(),
 	result: z.string(),
 	executor: z.string(),
 });
@@ -49,7 +51,9 @@ const findingStatusSchema = z.enum(["OPEN", "IN PROGRESS", "FIXED", "DEFERRED", 
 
 const findingSchema = z.strictObject({
 	id: z.string(),
+	summary: z.string(),
 	severity: severitySchema,
+	level: z.enum(["low"]).optional(),
 	status: findingStatusSchema,
 	evidence: z.string(),
 	resolution: z.string(),
@@ -80,12 +84,33 @@ const reviewSchema = z.strictObject({
 	verdict: verdictSchema.optional(),
 });
 
+const beforeAfterSchema = z.strictObject({
+	before: z.string(),
+	after: z.string(),
+	visualNote: z.string().optional(),
+});
+
+const riskSchema = z.strictObject({
+	level: z.enum(["low", "medium", "high"]),
+	summary: z.string(),
+});
+
 const documentSchema = z.strictObject({
-	schemaVersion: z.literal(1),
+	schemaVersion: z.literal(2),
 	title: z.string(),
-	summary: z.array(z.string()),
-	breakingChanges: z.strictObject({ description: z.string(), migration: z.string() }).optional(),
+	why: z.array(z.string()),
+	whatChanged: z.array(z.string()),
+	beforeAfter: beforeAfterSchema,
+	breakingChanges: z
+		.strictObject({
+			description: z.string(),
+			migration: z.string(),
+		})
+		.optional(),
 	testPlan: z.array(itemSchema),
+	risk: riskSchema.optional(),
+	followUpActions: z.array(z.string()).optional(),
+	relatedIssues: z.array(z.string()).optional(),
 	review: reviewSchema.optional(),
 });
 
@@ -110,7 +135,12 @@ function toDecision(value: DecisionInput): PublicationDecision {
 
 /** Map parsed shape data into one typed observed evidence. */
 function toEvidence(value: EvidenceInput): TestEvidence {
-	return { action: value.action, result: value.result, executor: value.executor };
+	return {
+		label: value.label,
+		method: value.method,
+		result: value.result,
+		executor: value.executor,
+	};
 }
 
 /** Map parsed shape data into one typed test-plan item. */
@@ -127,7 +157,9 @@ function toItem(value: ItemInput): TestPlanItem {
 function toFinding(value: FindingInput): PublicationFinding {
 	return {
 		id: value.id,
+		summary: value.summary,
 		severity: value.severity,
+		...(value.level === undefined ? {} : { level: value.level }),
 		status: value.status,
 		evidence: value.evidence,
 		resolution: value.resolution,
@@ -163,9 +195,15 @@ function toReview(value: ReviewInput): ReviewRecord {
 /** Map parsed shape data into one typed publication record. */
 function toPublication(value: DocumentInput): Publication {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: value.title,
-		summary: [...value.summary],
+		why: [...value.why],
+		whatChanged: [...value.whatChanged],
+		beforeAfter: {
+			before: value.beforeAfter.before,
+			after: value.beforeAfter.after,
+			...(value.beforeAfter.visualNote === undefined ? {} : { visualNote: value.beforeAfter.visualNote }),
+		},
 		...(value.breakingChanges === undefined
 			? {}
 			: {
@@ -175,6 +213,9 @@ function toPublication(value: DocumentInput): Publication {
 					},
 				}),
 		testPlan: value.testPlan.map(toItem),
+		...(value.risk === undefined ? {} : { risk: { level: value.risk.level, summary: value.risk.summary } }),
+		...(value.followUpActions === undefined ? {} : { followUpActions: [...value.followUpActions] }),
+		...(value.relatedIssues === undefined ? {} : { relatedIssues: [...value.relatedIssues] }),
 		...(value.review === undefined ? {} : { review: toReview(value.review) }),
 	};
 }

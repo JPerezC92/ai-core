@@ -1,8 +1,9 @@
 /** Typed publication records and the business failures they can carry. */
 
-/** An observed result for one test-plan item. */
+/** An observed result for one test-plan item, kept in human prose fields. */
 export interface TestEvidence {
-	readonly action: string;
+	readonly label: string;
+	readonly method: string;
 	readonly result: string;
 	readonly executor: string;
 }
@@ -32,12 +33,16 @@ export interface TestPlanItem {
 
 export type FindingSeverity = "BLOCK" | "ADVISORY";
 
+export type FindingLevel = "low";
+
 export type FindingStatus = "OPEN" | "IN PROGRESS" | "FIXED" | "DEFERRED" | "REJECTED";
 
 /** One review finding and the decisions that apply to it. */
 export interface PublicationFinding {
 	readonly id: string;
+	readonly summary: string;
 	readonly severity: FindingSeverity;
+	readonly level?: FindingLevel;
 	readonly status: FindingStatus;
 	readonly evidence: string;
 	readonly resolution: string;
@@ -49,6 +54,21 @@ export interface PublicationFinding {
 export interface PublicationDebt extends PublicationDecision {
 	readonly target: string;
 	readonly destination: string;
+}
+
+export type RiskLevel = "low" | "medium" | "high";
+
+/** The overall merge risk of the pull request, separate from individual findings. */
+export interface ChangeRisk {
+	readonly level: RiskLevel;
+	readonly summary: string;
+}
+
+/** The observable contrast between the state before and after the change. */
+export interface BeforeAfter {
+	readonly before: string;
+	readonly after: string;
+	readonly visualNote?: string;
 }
 
 export type VerdictKind = "PASS" | "ADVISORY" | "BLOCK";
@@ -65,11 +85,16 @@ export interface ReviewRecord {
 
 /** The single structured publication input of one pull request. */
 export interface Publication {
-	readonly schemaVersion: 1;
+	readonly schemaVersion: 2;
 	readonly title: string;
-	readonly summary: readonly string[];
+	readonly why: readonly string[];
+	readonly whatChanged: readonly string[];
+	readonly beforeAfter: BeforeAfter;
 	readonly breakingChanges?: { readonly description: string; readonly migration: string };
 	readonly testPlan: readonly TestPlanItem[];
+	readonly risk?: ChangeRisk;
+	readonly followUpActions?: readonly string[];
+	readonly relatedIssues?: readonly string[];
 	readonly review?: ReviewRecord;
 }
 

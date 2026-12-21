@@ -14,13 +14,22 @@ import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 export const HEAD_SHA = "abc1234def5678abc1234def5678abc1234def56";
 export const BASE_REF = "main";
 export const TITLE = "feat(review): prepare publication";
-export const SUMMARY = "Adds the review preparation commands.";
+export const WHY = "Review evidence stayed bound to one immutable head so every check could be audited later.";
+export const WHAT_CHANGED = "Bind every test-plan item to its observed evidence at the current head.";
+export const BEFORE = "Publication bodies showed raw audit identifiers that a reader had to decode.";
+export const AFTER = "Publication bodies describe the change, its risk and its checks in plain prose.";
 export const FIRST_ITEM = "Run the focused suite";
 export const SECOND_ITEM = "Confirm the import map resolves";
 
 /** The observed result of one passed test item. */
-export function makeEvidence(): TestEvidence {
-	return { action: "pnpm vitest run", result: "All focused tests passed; exit 0.", executor: "Cipher" };
+export function makeEvidence(overrides: Partial<TestEvidence> = {}): TestEvidence {
+	return {
+		label: "Focused suite",
+		method: "ran the focused test suite",
+		result: "All focused tests passed; exit 0.",
+		executor: "Cipher",
+		...overrides,
+	};
 }
 
 /** The provenance of one decision. */
@@ -38,6 +47,7 @@ export function makeDecision(overrides: Partial<PublicationDecision> = {}): Publ
 export function makeAdvisoryFinding(overrides: Partial<PublicationFinding> = {}): PublicationFinding {
 	return {
 		id: "F1",
+		summary: "The deprecated option stays reachable in the review path",
 		severity: "ADVISORY",
 		status: "OPEN",
 		evidence: "candidate C1 leaves the deprecated option reachable",
@@ -54,7 +64,7 @@ export function makeDebt(overrides: Partial<PublicationDebt> = {}): PublicationD
 		date: "2026-11-20",
 		statement: "authorized follow-up",
 		evidence: "the user's instruction in the delivery conversation",
-		destination: "debt.md DEBT-070",
+		destination: "docs/debt.md (DEBT-070)",
 		...overrides,
 	};
 }
@@ -63,7 +73,9 @@ export function makeDebt(overrides: Partial<PublicationDebt> = {}): PublicationD
 export interface CreationDocument {
 	readonly schemaVersion: number;
 	readonly title: string;
-	readonly summary: string[];
+	readonly why: string[];
+	readonly whatChanged: string[];
+	readonly beforeAfter: { readonly before: string; readonly after: string };
 	readonly testPlan: readonly { readonly text: string; readonly status: string }[];
 }
 
@@ -71,7 +83,9 @@ export interface CreationDocument {
 export interface ReviewDocument {
 	readonly schemaVersion: number;
 	readonly title: string;
-	readonly summary: string[];
+	readonly why: string[];
+	readonly whatChanged: string[];
+	readonly beforeAfter: { readonly before: string; readonly after: string };
 	readonly testPlan: readonly Record<string, unknown>[];
 	readonly review: {
 		readonly prNumber?: number;
@@ -85,9 +99,11 @@ export interface ReviewDocument {
 
 export function makeCreationDocument(): CreationDocument {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PENDING" },
 			{ text: SECOND_ITEM, status: "PENDING" },
@@ -104,9 +120,11 @@ export function makeSingleStageDocument(
 	overrides: { headSha?: string; baseRef?: string; title?: string } = {},
 ): ReviewDocument {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: overrides.title ?? TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
@@ -125,9 +143,11 @@ export function makeReviewDocument(
 	overrides: { prNumber?: number; headSha?: string; baseRef?: string } = {},
 ): ReviewDocument {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
@@ -149,9 +169,11 @@ export function makeReviewInput(): string {
 
 export function makeCreationPublication(): Publication {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PENDING" },
 			{ text: SECOND_ITEM, status: "PENDING" },
@@ -163,9 +185,11 @@ export function makeSingleStagePublication(
 	overrides: { headSha?: string; baseRef?: string; title?: string } = {},
 ): Publication {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: overrides.title ?? TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },
@@ -183,9 +207,11 @@ export function makeReviewPublication(
 	overrides: { prNumber?: number; headSha?: string; baseRef?: string } = {},
 ): Publication {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: TITLE,
-		summary: [SUMMARY],
+		why: [WHY],
+		whatChanged: [WHAT_CHANGED],
+		beforeAfter: { before: BEFORE, after: AFTER },
 		testPlan: [
 			{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
 			{ text: SECOND_ITEM, status: "NOT_APPLICABLE", decision: makeDecision() },

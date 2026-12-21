@@ -122,10 +122,10 @@ describe("reading the supplied publication input", () => {
 		const creation = makeCreationDocument();
 		const documents: unknown[] = [
 			"not an object",
-			{ ...creation, schemaVersion: 2 },
+			{ ...creation, schemaVersion: 1 },
 			{ ...creation, title: 42 },
-			{ ...creation, summary: "one bullet" },
-			{ ...creation, summary: [42] },
+			{ ...creation, why: "one paragraph" },
+			{ ...creation, why: [42] },
 			{ ...creation, testPlan: "two items" },
 			{ ...creation, testPlan: [{ text: "first", status: "DONE" }, creation.testPlan[1]!] },
 			{ ...creation, testPlan: [{ text: "first", status: ["PENDING"] }, creation.testPlan[1]!] },
@@ -210,7 +210,7 @@ describe("atomic body writing", () => {
 	it("writes the supplied content as exact UTF-8 bytes without leaving temporary files", () => {
 		const directory = root();
 		const path = join(directory, "pr-body.md");
-		const content = "## Summary\n\n- one bullet\n";
+		const content = "## Why\n\n- one paragraph\n";
 
 		writeArtifactAtomically(path, content);
 

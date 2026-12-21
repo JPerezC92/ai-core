@@ -5,7 +5,12 @@ import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { LocalInventory } from "#scripts/pr_verification/domain/records.ts";
-import { makeReviewPublication, makeSingleStagePublication } from "#tests/support/publication-fixtures.ts";
+import {
+	makeAdvisoryFinding,
+	makeDecision,
+	makeReviewPublication,
+	makeSingleStagePublication,
+} from "#tests/support/publication-fixtures.ts";
 import {
 	FIXTURE_HEAD_SHA,
 	makeAttributionLine,
@@ -13,11 +18,33 @@ import {
 	makeSyntheticPolicy,
 } from "#tests/support/verification-fixtures.ts";
 
-function makeInventoryCollector(result?: LocalInventory | VerificationError) {
+function makeInventoryCollector(
+	result?: LocalInventory | VerificationError,
+	registers: ReadonlyMap<string, string> = new Map(),
+) {
 	return {
 		execute(prNumber: number | null, base: string): LocalInventory | VerificationError {
 			if (result !== undefined) return result;
 			return makeLocalInventory({ prNumber, base });
+		},
+		readCommittedFile(_commit: string, path: string): string | null {
+			return registers.get(path) ?? null;
+		},
+	};
+}
+
+function deferredPublication(): Publication {
+	const base = makeSingleStagePublication();
+	const deferral = makeDecision({
+		actor: "user",
+		statement: "Defer the legacy inventory migration.",
+		destination: "docs/debt.md (DEBT-066)",
+	});
+	return {
+		...base,
+		review: {
+			...base.review!,
+			findings: [makeAdvisoryFinding({ status: "DEFERRED", deferral, acceptance: deferral })],
 		},
 	};
 }
@@ -173,5 +200,72 @@ describe("CheckLocalPublication.execute", () => {
 		});
 
 		expect(result).toBe(failure);
+	});
+});
+
+describe("CheckLocalPublication debt register verification", () => {
+	it("passes when every cited debt entry is committed in its register file", () => {
+		const publication = deferredPublication();
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(undefined, new Map([["docs/debt.md", "## DEBT-066 — legacy migration\n"]])),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toMatchObject({ status: "clean", command: "check-local" });
+	});
+
+	it("refuses with DEBT_ENTRY_MISSING when the register file is not committed at HEAD", () => {
+		const publication = deferredPublication();
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toBeInstanceOf(VerificationError);
+		expect(result).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register file is not committed at HEAD: docs/debt.md",
+		});
+	});
+
+	it("refuses with DEBT_ENTRY_MISSING when the register lacks the cited identifier", () => {
+		const publication = deferredPublication();
+		const operation = new CheckLocalPublication(
+			() => publication,
+			renderPublication,
+			() => makeSyntheticPolicy(),
+			makeInventoryCollector(undefined, new Map([["docs/debt.md", "## DEBT-0661 — unrelated entry\n"]])),
+			() => renderPublication(publication),
+		);
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toBeInstanceOf(VerificationError);
+		expect(result).toMatchObject({
+			code: "DEBT_ENTRY_MISSING",
+			message: "the debt register does not contain DEBT-066: docs/debt.md",
+		});
 	});
 });

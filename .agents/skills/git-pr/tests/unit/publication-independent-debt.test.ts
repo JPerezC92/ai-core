@@ -38,6 +38,18 @@ describe("independent debt", () => {
 		).toBe("INPUT_INVALID");
 	});
 
+	it("refuses a debt destination that names no verifiable register entry", () => {
+		const base = makeReviewPublication();
+		for (const destination of ["docs/debt.md", "DEBT-070", "./debt.md (DEBT-070)"]) {
+			expect(
+				refusePublication({
+					...base,
+					review: { ...base.review!, debt: [makeDebt({ destination })] },
+				}),
+			).toBe("INPUT_INVALID");
+		}
+	});
+
 	it("refuses duplicated debt targets", () => {
 		const base = makeReviewPublication();
 		const entry = makeDebt({ target: "follow-up" });

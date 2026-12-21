@@ -156,6 +156,12 @@ export class GitReader implements GitInventoryPort {
 		return decodeGitOutput(completed.stdout);
 	}
 
+	readFileIfPresent(commit: string, path: string): string | null {
+		const completed = this.#run(["show", `${commit}:${path}`], true);
+		if (completed.status !== 0) return null;
+		return decodeGitOutput(completed.stdout);
+	}
+
 	/** Run one read-only Git argv with no shell, no optional locks and a bounded timeout. */
 	#run(arguments_: readonly string[], allowFailure = false): GitCommandResult {
 		const completed = spawnSync(this.#executable ?? GIT_EXECUTABLE, buildGitArguments(arguments_), {

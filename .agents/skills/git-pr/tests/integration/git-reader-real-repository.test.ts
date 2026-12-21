@@ -96,6 +96,13 @@ describe("the Git reader against a real repository", () => {
 			expect(() => reader.readFile(repository.head, GIT_REMOVED_PATH)).toThrow(/^git exited with [0-9]+:/u);
 		});
 
+		it("returns a committed file body and null for a path absent at the commit", () => {
+			const reader = new GitReader({ cwd: repository.directory });
+
+			expect(reader.readFileIfPresent(repository.head, GIT_SOURCE_PATH)).toBe(repository.bodies[GIT_SOURCE_PATH]);
+			expect(reader.readFileIfPresent(repository.head, "docs/absent.md")).toBeNull();
+		});
+
 		it("reports a committed body that is not valid UTF-8", () => {
 			const reader = new GitReader({ cwd: repository.directory });
 
