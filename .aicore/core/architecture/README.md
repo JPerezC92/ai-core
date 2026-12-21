@@ -6,7 +6,7 @@ These documents describe intended architecture, not verified implementation conf
 
 Read in order. For routine implementation and architecture-dependent explanation, the section-based route below permits bounded reads, not bounded obligations. Read the applicable owner text before acting; if a responsibility, dependency, cross-reference or material uncertainty emerges, expand the read before continuing. No omitted section ceases to bind. If bounded retrieval is unavailable, read the whole file. Content already current may be reused unless an owner requires a full or fresh read.
 
-0. Read `C11` in `.aicore/core/architecture/implementation/architecture.md` before applying a layer, operation or folder obligation. Use an existing project's approved architecture; a new selection follows its evidence, not ODD task classification. Nothing here authorizes a migration.
+0. Read `C11` in `.aicore/core/architecture/implementation/architecture.md` before applying a layer, operation or folder obligation. Use an existing project's approved architecture; a new selection follows its evidence, not ODD task classification, and each independently deployable unit records its level in the project's own instructions (`AGENTS.md`) when a project-level architecture decision is made. Nothing here authorizes a migration.
 1. Read the common contract's applicable `C` sections for the responsibilities and dependencies involved. At every level consider decisions and helpers, boundaries and mapping, failures, serialization, naming and external output. Domain models, records, pure rules, ports, projections, persistence and transactions trigger their applicable `C8` or `C9` text at any level; do not exclude either by level. For `C14`, read its introduction, compatibility/ownership/verification and every affected channel, not unrelated channels. For structure selection or interface movement consult the applicable diagrams.
 2. Read the applicable responsibilities in shapes: `.aicore/core/architecture/implementation/shapes/frontend.md`, `.aicore/core/architecture/implementation/shapes/backend.md`, `.aicore/core/architecture/implementation/shapes/scripts.md`. Python backend tooling may select both backend and scripts; a language name is not a shape.
 3. Read the applicable sections of the concrete implementation guide below, including its applicability, language/import and deployment conventions and the mappings for the responsibilities involved. Layer/operation, domain, persistence, interface, serialization and channel sections apply when their responsibilities exist; the guide maps rather than replaces the common/shape contract.
@@ -30,7 +30,7 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 1. Identify whether the task belongs to an existing project or a new project.
 2. Read the project's approved architecture and the applicable architecture contracts.
 3. Identify the responsibilities, external boundaries and consumers the task involves.
-4. Evaluate the architecture's complexity and select `L1`, `L2` or `L3` under `C11` — only when the selection is not already fixed by the project's approved architecture.
+4. Evaluate the architecture's complexity for each independently deployable unit and select `L1`, `L2` or `L3` under `C11` — only when that unit's level is not already fixed by the project's approved architecture — and record the level in the project's own instructions (`AGENTS.md`) when a project-level architecture decision is made.
 5. Select the applicable application shape.
 6. Determine whether interface responsibilities exist — any external entry edge creates one (`C12`).
 7. Place the interface code according to the chosen shape and its approved structure; an independent `interfaces/` folder exists only where `C13` authorizes one.
@@ -38,13 +38,13 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 9. Validate the dependency boundaries with focused, proportionate checks.
 10. Document any proposed deviation in the project's own documentation and request approval before changing an architectural convention.
 
-`L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped when an existing project already has an approved structure. Classifying a small artifact is a working judgment and requires no record (`C11`).
+`L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped only when the independently deployable unit being changed already has an approved level in the project's approved architecture. Classifying a small artifact is a working judgment and requires no record (`C11`).
 
 ## Ownership and extension
 
 Layer duties are defined under `## Content model` in this file. Runtime specs retain authority, scope, warmup/execution procedures, edit checkpoints, review gates, dependency ownership, reporting, and uncertainty handling. A document pointer does not grant execution permission.
 
-Copy `.aicore/core/architecture/implementation/stacks/_template.md` before writing another implementation guide. Keep its heading order and map every C1–C14 obligation and selected shape obligation; explain applicability and language/runtime differences. Unsupported choices remain explicit open decisions, not invented equivalents or unexplained N/A. Proposed guides are not claims of reviewed documentation or implementation conformance.
+Copy `.aicore/core/architecture/implementation/stacks/_template.md` before writing another implementation guide. Keep its heading order and map every C1–C15 obligation and selected shape obligation; explain applicability and language/runtime differences. Unsupported choices remain explicit open decisions, not invented equivalents or unexplained N/A. Proposed guides are not claims of reviewed documentation or implementation conformance.
 
 Never edit a core-managed architecture file. A destination may document a different stack in its own guide, copied from `.aicore/core/architecture/implementation/stacks/_template.md` or `.aicore/core/architecture/testing/stacks/_template.md`; an unbound path survives every sync. Guide authoring is an optional documentation extension, not a prerequisite for applying the agnostic fallback.
 
@@ -52,7 +52,7 @@ Never edit a core-managed architecture file. A destination may document a differ
 
 Every architecture rule and obligation lives in exactly one of those three layers; `## Contract boundaries` states constraints on the documents themselves and the templates state authoring duties, so both are cited by section rather than by rule identifier.
 
-1. **Agnostic contract** — `.aicore/core/architecture/implementation/architecture.md` (`C1`–`C14`) and `.aicore/core/architecture/testing/architecture.md` (`T` rules). Each normative rule in a `C`, `B`, `F`, `P`, or `T` owner carries a stable identifier. A rule is stated here once, completely, and is never restated below.
+1. **Agnostic contract** — `.aicore/core/architecture/implementation/architecture.md` (`C1`–`C15`) and `.aicore/core/architecture/testing/architecture.md` (`T` rules). Each normative rule in a `C`, `B`, `F`, `P`, or `T` owner carries a stable identifier. A rule is stated here once, completely, and is never restated below.
 2. **Shape** — `.aicore/core/architecture/implementation/shapes/frontend.md`, `backend.md`, and `scripts.md` (`F`, `B`, and `P` obligations). A shape obligation carries an identifier and specializes the common contract for one application shape. A shape may add responsibility, layout, and boundary detail; it does not restate a `C` rule.
 3. **Language guide** — `.aicore/core/architecture/implementation/stacks/` and `.aicore/core/architecture/testing/stacks/`. A guide states only how its language achieves a cited obligation, and cites that identifier in the body and in its mapping or parity table. A guide never restates a contract requirement as prose.
 
@@ -61,7 +61,7 @@ Two contract families are peers, each with its own contract, optional shapes, an
     .aicore/core/architecture/
       README.md                 navigation and this model
       implementation/           implementation family
-        architecture.md         common contract (C1-C14)
+        architecture.md         common contract (C1-C15)
         shapes/                 application-shape obligations (F, B, P)
         stacks/                 implementation guides
       testing/                  testing family
