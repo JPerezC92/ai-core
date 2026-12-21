@@ -3,7 +3,7 @@
   "cleared": {
     ".opencode/opencode.jsonc": {
       "mode": "merge",
-      "omit_mcp_servers": ["system-one", "qmd"],
+      "omit_mcp_servers": [],
       "editors": {
         "opencode": {
           "destination": ".opencode/opencode.jsonc"

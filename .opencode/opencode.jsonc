@@ -339,15 +339,6 @@
   },
   "mcp": {
     "servers": {
-      "system-one": {
-        "type": "local",
-        "command": ["node", "mcp-servers/system-one/src/mcp/stdio.ts"],
-        "environment": {
-          "SYSTEM_ONE_ENDPOINT": "http://127.0.0.1:1234",
-          "SYSTEM_ONE_MODEL": "d1-2b@q8_0",
-          "SYSTEM_ONE_TIMEOUT_MS": "15000"
-        }
-      },
       // Every npm-published server registers the plain executable and its
       // arguments. The editor resolves a platform shim itself: on Windows an
       // `npx` on PATH is a `.cmd` shim that a plain spawn cannot execute, and

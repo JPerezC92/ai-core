@@ -71,7 +71,7 @@ Running a synchronization is the _entire_ operator action for a destination: run
 ### Local tool and index bindings
 
 - The `memories` MCP server (`npx -y @memories.sh/cli@0.7.9 serve`) supplies this project's memory backend. The memory database is `~/.config/memories/local.db`, outside Git, with no recorded backup procedure.
-- The optional `qmd` server is disabled in this checkout and omitted from distribution. Its machine-local `ai-core` index is a snapshot; its renamed knowledge path is stale and a query previously failed to load a model. Use native repository search and authoritative reads by default.
+- The optional `qmd` server is disabled in this checkout and ships disabled in the distributed OpenCode configuration. Its machine-local `ai-core` index is a snapshot; its renamed knowledge path is stale and a query previously failed to load a model. Use native repository search and authoritative reads by default.
 - Project memory scope derives from the checkout's git remote. This repository's SSH alias yields `github.com-personal/JPerezC92/ai-core`, which is not the `github.com` form, so pass `project_id` explicitly whenever a call must be unambiguous.
 - Retrieval collections are `tasks`, `knowledge`, `architecture` and `research`, rooted at `odd/tasks`, `.aicore/core/knowledge`, `.aicore/core/architecture` and `docs/research`.
 - Keep `SEMGREP_SEND_METRICS=off` and `OTEL_SDK_DISABLED=true`. The auto-config scan failed with metrics off; do not enable metrics to make it work, and do not invoke platform findings or supply-chain scanning under this binding.
