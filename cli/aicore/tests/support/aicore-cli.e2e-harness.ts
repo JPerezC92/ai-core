@@ -85,7 +85,7 @@ export const REPRESENTATIVE_AGENT_FILES = ["herald.md"] as const;
 const REPRESENTATIVE_CLEARED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
 	".opencode/opencode.jsonc": {
 		mode: "merge",
-		omit_mcp_servers: ["system-one"],
+		omit_mcp_servers: ["qmd"],
 		editors: {
 			opencode: { destination: ".opencode/opencode.jsonc" },
 			cursor: { omitted: true },
