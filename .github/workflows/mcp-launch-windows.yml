@@ -2,8 +2,10 @@ name: MCP launch verification
 
 # The launch form of a local MCP registration is platform-dependent: on Windows
 # an `npx` on PATH is a `.cmd` shim that a plain spawn cannot execute, and the
-# editor resolves it itself. That guarantee cannot be established on Linux, so
-# it is verified here on a real Windows host.
+# editor resolves it itself. The tracked registrations also pin Node.js through
+# `fnm exec --using=<manifest version>`, so each job prepares fnm and that
+# version in the runner's temporary directory and verifies both required MCP
+# servers complete a real initialize exchange with an empty npm cache.
 
 on:
   pull_request:
@@ -21,10 +23,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-launch:
-    name: Windows launch verification
-    runs-on: windows-latest
-    timeout-minutes: 20
+  linux-launch:
+    name: Linux launch verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FNM_DIR: ${{ runner.temp }}/fnm-data
+      npm_config_cache: ${{ runner.temp }}/npm-cache
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -37,6 +42,23 @@ jobs:
           # workflow never repeats a literal that could drift.
           node-version-file: package.json
 
+      - name: Prepare isolated fnm
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/fnm" "$FNM_DIR" "$npm_config_cache"
+          curl -fsSL -o "$RUNNER_TEMP/fnm.zip" "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-linux.zip"
+          unzip -q -o "$RUNNER_TEMP/fnm.zip" -d "$RUNNER_TEMP/fnm"
+          chmod +x "$RUNNER_TEMP/fnm/fnm"
+          echo "$RUNNER_TEMP/fnm" >> "$GITHUB_PATH"
+
+      - name: Install manifest Node.js version with fnm
+        shell: bash
+        run: |
+          node_version="$(node -p "require('./package.json').devEngines.runtime.version" | tr -d '\r\n')"
+          fnm install "$node_version"
+          actual="$(fnm exec --using="$node_version" node --version | tr -d '\r\n')"
+          test "$actual" = "v$node_version"
+
       # The probe launches through cross-spawn, so it needs that dependency
       # resolved from the frozen lockfile. Corepack ships with Node, which keeps
       # the toolchain to the two actions above instead of adding a third.
@@ -48,3 +70,62 @@ jobs:
 
       - name: Verify every npm-published MCP registration starts
         run: node scripts/verify-mcp-launch.mjs
+
+      - name: Verify the same registrations from a subdirectory
+        shell: bash
+        run: |
+          cd docs
+          node ../scripts/verify-mcp-launch.mjs --config ../.opencode/opencode.jsonc
+
+  windows-launch:
+    name: Windows launch verification
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      FNM_DIR: ${{ runner.temp }}\fnm-data
+      npm_config_cache: ${{ runner.temp }}\npm-cache
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          # The version is declared once, in the root manifest: setup-node
+          # resolves `devEngines.runtime` (then `engines.node`) from it, so the
+          # workflow never repeats a literal that could drift.
+          node-version-file: package.json
+
+      - name: Prepare isolated fnm
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\fnm", "$env:FNM_DIR", "$env:npm_config_cache" | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-windows.zip" -OutFile "$env:RUNNER_TEMP\fnm.zip"
+          Expand-Archive -Path "$env:RUNNER_TEMP\fnm.zip" -DestinationPath "$env:RUNNER_TEMP\fnm" -Force
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:RUNNER_TEMP\fnm"
+
+      - name: Install manifest Node.js version with fnm
+        shell: bash
+        run: |
+          node_version="$(node -p "require('./package.json').devEngines.runtime.version" | tr -d '\r\n')"
+          fnm install "$node_version"
+          actual="$(fnm exec --using="$node_version" node --version | tr -d '\r\n')"
+          test "$actual" = "v$node_version"
+
+      # The probe launches through cross-spawn, so it needs that dependency
+      # resolved from the frozen lockfile. Corepack ships with Node, which keeps
+      # the toolchain to the two actions above instead of adding a third.
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install dependencies from the frozen lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Verify every npm-published MCP registration starts
+        run: node scripts/verify-mcp-launch.mjs
+
+      - name: Verify the same registrations from a subdirectory
+        shell: bash
+        run: |
+          cd docs
+          node ../scripts/verify-mcp-launch.mjs --config ../.opencode/opencode.jsonc

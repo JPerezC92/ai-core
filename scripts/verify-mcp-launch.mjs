@@ -2,45 +2,51 @@
  * Verify that every MCP registration this project configures starts.
  *
  * Reads `.opencode/opencode.jsonc`, then for each enabled local registration:
- *   1. rejects a command that prefixes a platform shell, because the editor
- *      resolves a platform shim itself and a shell prefix breaks the other
- *      platform;
- *   2. launches the configured command and completes one MCP `initialize`
+ *   1. rejects a command that prefixes a platform shell, directly or behind
+ *      an `fnm exec` prefix, because the editor resolves a platform shim
+ *      itself and a shell prefix breaks the other platform;
+ *   2. requires every `fnm exec` prefix to select the exact Node.js version
+ *      declared in the root manifest;
+ *   3. launches the configured command and completes one MCP `initialize`
  *      exchange, reporting a registration whose executable is absent as
  *      skipped rather than verified.
  *
- * Launching goes through `cross-spawn`, which is the resolution the editor
- * performs: on Windows a plain `spawn` cannot execute the `npx.cmd` shim, so
- * launching with a stricter mechanism than the editor's would fail for a
- * reason that has nothing to do with the configuration under test.
+ * Both npm-published registrations must be present, launch through the
+ * manifest-pinned `fnm exec --using=<version> npx` form and complete the
+ * exchange. Launching goes through `cross-spawn`, which is the resolution the
+ * editor performs: on Windows a plain `spawn` cannot execute the `npx.cmd`
+ * shim, so launching with a stricter mechanism than the editor's would fail
+ * for a reason that has nothing to do with the configuration under test.
  *
- * Exit 0 only when no registration carries a shell prefix and every enabled
- * registration whose executable is `npx` completed the exchange. Any other
- * exit code means the guarantee is not established for at least one
- * registration.
+ * Exit 0 only when no registration carries a shell prefix, every fnm prefix
+ * selects the manifest version and every required npm-published registration
+ * completed the exchange. Any other exit code means the guarantee is not
+ * established for at least one registration.
  *
- * Usage: node scripts/verify-mcp-launch.mjs [--config <path>]
+ * Usage: node scripts/verify-mcp-launch.mjs [--config <path>] [--manifest <path>]
  */
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 import crossSpawn from "cross-spawn";
 
 const DEFAULT_CONFIG_PATH = ".opencode/opencode.jsonc";
-const REQUIRED_EXECUTABLE = "npx";
+const DEFAULT_MANIFEST_NAME = "package.json";
+const REQUIRED_SERVERS = ["chrome-devtools", "memories"];
 const HANDSHAKE_TIMEOUT_MS = 120_000;
 
 /**
  * Executables whose launch form this check exercises.
  *
- * Only the npm-published form is covered: `npx` is the executable whose
- * on-disk shape differs per platform (a `.cmd` shim on Windows, a script on
- * Linux), which is the portability defect this check exists to catch. A
- * `uvx` registration pulls a Python toolchain on first use, and a `node`
- * registration depends on that package's own install, so exercising them here
- * would measure those dependencies rather than the launch form.
+ * Only the npm-published form is covered: `npx` (or its `npx.cmd` shim) is
+ * the executable whose on-disk shape differs per platform, which is the
+ * portability defect this check exists to catch. A `uvx` registration pulls a
+ * Python toolchain on first use, and a `node` registration depends on that
+ * package's own install, so exercising them here would measure those
+ * dependencies rather than the launch form.
  */
-const EXERCISED_EXECUTABLES = new Set(["npx"]);
+const EXERCISED_EXECUTABLES = new Set(["npx", "npx.cmd"]);
 
 /** Executables that are a platform shell rather than the program to launch. */
 const SHELL_EXECUTABLES = new Set([
@@ -102,6 +108,145 @@ function executableName(command) {
 	return basename(command.replaceAll("\\", "/")).toLowerCase();
 }
 
+function isFnmExecutable(executable) {
+	return executable === "fnm" || executable === "fnm.exe";
+}
+
+/**
+ * Derive the manifest path from the config path unless `--manifest` names one.
+ * A tracked `.opencode/opencode.jsonc` resolves to the package beside it.
+ */
+function manifestPathFor(configPath, argv) {
+	const explicit = optionValue(argv, "--manifest");
+	if (explicit !== undefined) return explicit;
+	const configDirectory = dirname(configPath);
+	const root = basename(configDirectory) === ".opencode" ? dirname(configDirectory) : configDirectory;
+	return resolve(root, DEFAULT_MANIFEST_NAME);
+}
+
+/** Read the exact Node.js version the root manifest requires. */
+function readManifestVersion(path) {
+	let manifest;
+	try {
+		manifest = JSON.parse(readFileSync(path, "utf8"));
+	} catch (error) {
+		throw new Error(`cannot read manifest ${path}: ${error.message}`);
+	}
+	const declared = manifest?.devEngines?.runtime?.version;
+	if (typeof declared !== "string" || !/^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(declared)) {
+		throw new Error(`manifest ${path} does not declare an exact devEngines.runtime.version`);
+	}
+	return declared.replace(/^v/u, "");
+}
+
+/**
+ * Classify a configured command and collect every launch-form problem.
+ * Problems are returned rather than thrown so one report names every
+ * registration that fails.
+ */
+function inspectLaunch(command, manifestVersion) {
+	const launcher = executableName(command[0]);
+	if (SHELL_EXECUTABLES.has(launcher)) {
+		return {
+			kind: "shell",
+			executable: launcher,
+			fnmPrefixed: false,
+			problems: [`prefixes a platform shell: ${launcher}`],
+		};
+	}
+	if (!isFnmExecutable(launcher)) {
+		return {
+			kind: EXERCISED_EXECUTABLES.has(launcher) ? "npx" : "other",
+			executable: launcher,
+			fnmPrefixed: false,
+			problems: [],
+		};
+	}
+
+	const problems = [];
+	if (command[1] !== "exec") {
+		problems.push("fnm is not followed by exec");
+	}
+	let index = 2;
+	let selectedVersion;
+	const usingArgument = command[index];
+	if (typeof usingArgument === "string" && usingArgument.startsWith("--using=")) {
+		selectedVersion = usingArgument.slice("--using=".length);
+		index += 1;
+	} else if (usingArgument === "--using") {
+		selectedVersion = command[index + 1];
+		index += 2;
+	} else {
+		problems.push("fnm exec does not name --using=<version>");
+	}
+	if (selectedVersion !== undefined) {
+		const normalized = selectedVersion.replace(/^v/u, "");
+		if (normalized.length === 0) {
+			problems.push("fnm exec --using has no version");
+		} else if (normalized !== manifestVersion) {
+			problems.push(`fnm exec selects Node ${selectedVersion}, but the manifest declares ${manifestVersion}`);
+		}
+	}
+
+	const inner = command[index];
+	if (typeof inner !== "string" || inner.length === 0) {
+		problems.push("fnm exec has no program to launch");
+		return { kind: "fnm", executable: "", fnmPrefixed: true, problems };
+	}
+	const executable = executableName(inner);
+	if (SHELL_EXECUTABLES.has(executable)) {
+		return {
+			kind: "shell",
+			executable,
+			fnmPrefixed: true,
+			problems: [...problems, `fnm exec launches a platform shell: ${executable}`],
+		};
+	}
+	return {
+		kind: EXERCISED_EXECUTABLES.has(executable) ? "npx" : "other",
+		executable,
+		fnmPrefixed: true,
+		problems,
+	};
+}
+
+/**
+ * Terminate a handshake's whole process tree.
+ *
+ * `fnm exec` spawns the inner command and waits instead of replacing itself,
+ * so killing only the fnm process leaves `npx` and the MCP server running.
+ * POSIX gets its own process group; Windows uses taskkill's tree mode because
+ * Node cannot signal a process group there.
+ */
+function terminateProcessTree(child) {
+	if (!child.pid) return;
+	if (process.platform === "win32") {
+		spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+		return;
+	}
+	try {
+		process.kill(-child.pid, "SIGTERM");
+	} catch {
+		try {
+			child.kill("SIGTERM");
+		} catch {
+			// The process already exited between the handshake and cleanup.
+		}
+	}
+	const forceKill = setTimeout(() => {
+		try {
+			process.kill(-child.pid, "SIGKILL");
+		} catch {
+			try {
+				child.kill("SIGKILL");
+			} catch {
+				// The process already exited after SIGTERM.
+			}
+		}
+	}, 2000);
+	forceKill.unref();
+}
+
 /** Complete one MCP `initialize` exchange with one configured registration. */
 function handshake(server) {
 	return new Promise((resolve) => {
@@ -113,12 +258,13 @@ function handshake(server) {
 			if (settled) return;
 			settled = true;
 			clearTimeout(timer);
-			child.kill("SIGTERM");
+			terminateProcessTree(child);
 			resolve(result);
 		};
 		const child = crossSpawn(command, args, {
 			stdio: ["pipe", "pipe", "pipe"],
 			env: { ...process.env, ...server.environment },
+			detached: process.platform !== "win32",
 		});
 
 		timer = setTimeout(
@@ -173,6 +319,10 @@ function handshake(server) {
 			});
 		});
 
+		child.stdin.on("error", () => {
+			// A command that dies before reading the request closes stdin; the
+			// exit handler reports the cause, so EPIPE here is expected.
+		});
 		child.stdin.write(
 			`${JSON.stringify({
 				jsonrpc: "2.0",
@@ -188,38 +338,86 @@ function handshake(server) {
 	});
 }
 
-/** Read the `--config` value, defaulting to the tracked configuration. */
-function configPath(argv) {
-	const index = argv.indexOf("--config");
-	if (index === -1) return DEFAULT_CONFIG_PATH;
+/** Read a `--name <value>` option from argv. */
+function optionValue(argv, name) {
+	const index = argv.indexOf(name);
+	if (index === -1) return undefined;
 	const value = argv[index + 1];
 	if (value === undefined || value.startsWith("--")) {
-		throw new Error("--config requires a path");
+		throw new Error(`${name} requires a path`);
 	}
 	return value;
 }
 
+/** Read the `--config` value, defaulting to the tracked configuration. */
+function configPath(argv) {
+	return optionValue(argv, "--config") ?? DEFAULT_CONFIG_PATH;
+}
+
 async function main(argv) {
 	const path = configPath(argv);
+	const manifestPath = manifestPathFor(path, argv);
+	const manifestVersion = readManifestVersion(manifestPath);
 	const config = parseJsonc(readFileSync(path, "utf8"));
 	const servers = Object.entries(config?.mcp?.servers ?? {});
+	const serverByName = new Map(servers);
 
 	const verified = [];
 	const skipped = [];
 	const violations = [];
 	const failed = [];
 	const notExercised = [];
+	const mustVerify = new Set();
+
+	for (const requiredName of REQUIRED_SERVERS) {
+		const server = serverByName.get(requiredName);
+		if (!server) {
+			violations.push({
+				name: requiredName,
+				command: null,
+				executable: null,
+				reason: "required registration is missing",
+			});
+			continue;
+		}
+		if (server.disabled === true || server.enabled === false) {
+			violations.push({
+				name: requiredName,
+				command: server.command ?? null,
+				executable: null,
+				reason: "required registration is disabled",
+			});
+			continue;
+		}
+		if (!Array.isArray(server.command) || server.command.length === 0) {
+			violations.push({
+				name: requiredName,
+				command: server.command ?? null,
+				executable: null,
+				reason: "required registration has no command",
+			});
+		}
+	}
 
 	for (const [name, server] of servers) {
 		if (server.disabled === true || server.enabled === false) continue;
 		if (!Array.isArray(server.command) || server.command.length === 0) continue;
 
-		const executable = executableName(server.command[0]);
-		if (SHELL_EXECUTABLES.has(executable)) {
-			violations.push({ name, command: server.command, executable });
-			continue;
+		const launch = inspectLaunch(server.command, manifestVersion);
+		const executable = launch.executable || executableName(server.command[0]);
+		for (const problem of launch.problems) {
+			violations.push({ name, command: server.command, executable, reason: problem });
 		}
-		if (!EXERCISED_EXECUTABLES.has(executable)) {
+		if (REQUIRED_SERVERS.includes(name) && (launch.kind !== "npx" || !launch.fnmPrefixed)) {
+			violations.push({
+				name,
+				command: server.command,
+				executable,
+				reason: `required registration must launch through fnm exec --using=${manifestVersion} npx`,
+			});
+		}
+		if (launch.kind === "shell") continue;
+		if (launch.kind !== "npx") {
 			notExercised.push({
 				name,
 				executable,
@@ -228,9 +426,16 @@ async function main(argv) {
 			continue;
 		}
 
+		mustVerify.add(name);
 		const outcome = await handshake(server);
 		if (outcome.kind === "verified") {
-			verified.push({ name, executable, serverInfo: outcome.detail });
+			verified.push({
+				name,
+				executable,
+				launcher: launch.fnmPrefixed ? "fnm" : "direct",
+				nodeVersion: launch.fnmPrefixed ? manifestVersion : null,
+				serverInfo: outcome.detail,
+			});
 		} else if (outcome.kind === "missing") {
 			skipped.push({ name, executable, reason: outcome.detail });
 		} else {
@@ -238,21 +443,17 @@ async function main(argv) {
 		}
 	}
 
-	const requiredUnverified = servers
-		.filter(([, server]) => server.disabled !== true && server.enabled !== false)
-		.filter(
-			([, server]) =>
-				Array.isArray(server.command) &&
-				server.command.length > 0 &&
-				executableName(server.command[0]) === REQUIRED_EXECUTABLE,
-		)
-		.map(([name]) => name)
-		.filter((name) => !verified.some((entry) => entry.name === name));
+	const requiredUnverified = [...new Set([...REQUIRED_SERVERS, ...mustVerify])].filter(
+		(name) => !verified.some((entry) => entry.name === name),
+	);
 
 	const report = {
 		configPath: path,
+		manifestPath,
+		manifestVersion,
 		platform: process.platform,
 		registrations: servers.length,
+		requiredServers: REQUIRED_SERVERS,
 		verified: verified.map((entry) => entry.name),
 		skipped,
 		notExercised,
