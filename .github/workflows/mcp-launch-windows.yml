@@ -27,9 +27,6 @@ jobs:
     name: Linux launch verification
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      FNM_DIR: ${{ runner.temp }}/fnm-data
-      npm_config_cache: ${{ runner.temp }}/npm-cache
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -45,7 +42,9 @@ jobs:
       - name: Prepare isolated fnm
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/fnm" "$FNM_DIR" "$npm_config_cache"
+          mkdir -p "$RUNNER_TEMP/fnm" "$RUNNER_TEMP/fnm-data" "$RUNNER_TEMP/npm-cache"
+          echo "FNM_DIR=$RUNNER_TEMP/fnm-data" >> "$GITHUB_ENV"
+          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
           curl -fsSL -o "$RUNNER_TEMP/fnm.zip" "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-linux.zip"
           unzip -q -o "$RUNNER_TEMP/fnm.zip" -d "$RUNNER_TEMP/fnm"
           chmod +x "$RUNNER_TEMP/fnm/fnm"
@@ -81,9 +80,6 @@ jobs:
     name: Windows launch verification
     runs-on: windows-latest
     timeout-minutes: 25
-    env:
-      FNM_DIR: ${{ runner.temp }}\fnm-data
-      npm_config_cache: ${{ runner.temp }}\npm-cache
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -99,7 +95,9 @@ jobs:
       - name: Prepare isolated fnm
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\fnm", "$env:FNM_DIR", "$env:npm_config_cache" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\fnm", "$env:RUNNER_TEMP\fnm-data", "$env:RUNNER_TEMP\npm-cache" | Out-Null
+          Add-Content -Path $env:GITHUB_ENV -Value "FNM_DIR=$env:RUNNER_TEMP\fnm-data"
+          Add-Content -Path $env:GITHUB_ENV -Value "npm_config_cache=$env:RUNNER_TEMP\npm-cache"
           Invoke-WebRequest -Uri "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-windows.zip" -OutFile "$env:RUNNER_TEMP\fnm.zip"
           Expand-Archive -Path "$env:RUNNER_TEMP\fnm.zip" -DestinationPath "$env:RUNNER_TEMP\fnm" -Force
           Add-Content -Path $env:GITHUB_PATH -Value "$env:RUNNER_TEMP\fnm"
