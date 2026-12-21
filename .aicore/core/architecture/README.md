@@ -30,7 +30,7 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 1. Identify whether the task belongs to an existing project or a new project.
 2. Read the project's approved architecture and the applicable architecture contracts.
 3. Identify the responsibilities, external boundaries and consumers the task involves.
-4. Evaluate the architecture's complexity for each independently deployable unit and select `L1`, `L2` or `L3` under `C11` — only when the selection is not already fixed by the project's approved architecture — and record the level in the project's own instructions (`AGENTS.md`) when a project-level architecture decision is made.
+4. Evaluate the architecture's complexity for each independently deployable unit and select `L1`, `L2` or `L3` under `C11` — only when that unit's level is not already fixed by the project's approved architecture — and record the level in the project's own instructions (`AGENTS.md`) when a project-level architecture decision is made.
 5. Select the applicable application shape.
 6. Determine whether interface responsibilities exist — any external entry edge creates one (`C12`).
 7. Place the interface code according to the chosen shape and its approved structure; an independent `interfaces/` folder exists only where `C13` authorizes one.
@@ -38,7 +38,7 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 9. Validate the dependency boundaries with focused, proportionate checks.
 10. Document any proposed deviation in the project's own documentation and request approval before changing an architectural convention.
 
-`L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped when an existing project already has an approved structure. Classifying a small artifact is a working judgment and requires no record (`C11`).
+`L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped only when the independently deployable unit being changed already has an approved level in the project's approved architecture. Classifying a small artifact is a working judgment and requires no record (`C11`).
 
 ## Ownership and extension
 
