@@ -1,6 +1,8 @@
 # Upgrade review skills and routing
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-21
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-21
 > **Objective:** Split dedicated architecture, code and testing review skills with a monotonic fail-fast order, exact rule-ID citations on every `[FAIL]`, repaired routing pointers and distribution registration, built on the hardened agnostic contracts.
@@ -17,7 +19,7 @@
 
 ## Tasks
 
-- T1 | S1, S2, S3, S4 | inline (coherent distributed skill, routing and registry change) — Cipher 🔓 (Lead Orchestrator) | in progress | commit: pending
+- T1 | S1, S2, S3, S4 | inline (coherent distributed skill, routing and registry change) — Cipher 🔓 (Lead Orchestrator) | done | commit: 5fe2355
 
 ## Obligation accounting
 
@@ -35,4 +37,6 @@
 
 - L1 — Authorization: this is part 3 (`upgrade-review-skills-and-routing`) of the approved architecture-review plan with `review_skills_layout` split-dedicated, `entity_unit_testing` l3-usecase-only, `complexity_scope` per-deployable-unit and Careful review. Repository content stays in English; `.opencode/` stays untouched; branch and commit names follow project convention.
 - L2 — Pre-edit state: branch checked out clean at merged part 1 `453c483`; branch renamed to `docs/skills/upgrade-review-skills-and-routing`; architecture and testing contracts, existing review skills, routing documents, distribution registry and ODD validators read before editing.
-- L3 — Implementation draft: added `architecture-review` and `test-review` skills, refocused `code-review`, documented the monotonic fail-fast order in `agent-workflow.md`, `agent-contract.md`, `odd-workflow/SKILL.md`, `README.md` and the skills, registered both new skills under `development`, and updated `odd/features/agent-skills.md`.
+- L3 — Implementation at `5fe2355`: added `architecture-review` and `test-review` skills, refocused `code-review`, documented the monotonic fail-fast order in `agent-workflow.md`, `agent-contract.md`, `odd-workflow/SKILL.md`, `README.md` and the skills, registered both new skills under `development`, and updated `odd/features/agent-skills.md`.
+- L4 — Verification at `5fe2355`: `pnpm verify:full` exited 0 (format, Oxlint, typecheck, dependency drift, all workspace suites and the 8-file/25-test CLI e2e); `check_markdown_text.ts` exited 0 on all nine new/edited Markdown files; skill-structure check exited 0 (`architecture-review` 71 lines, `code-review` 129, `test-review` 77; descriptions 336/485/325 chars; ~2109/3089/1963 tokens; metadata, Mode A/Mode B citations, `[FAIL]` citation mandate and zero 12-word owner-prose matches verified); `validate_feature_file.ts odd/features` and `validate_feature.ts odd/tasks` exited 0; `instruction-conflict-review` found no conflict between `AGENTS.md` and the loaded instruction files; read-only dogfooding on `incident-workflow` domain `problem.ts` and `rules.ts` reported five `[FAIL]` findings citing `C8` and `C15` with exact `file:line`; zero changes under `.opencode/`. Detail: `evidence/verify-full-5fe2355.log`, `markdown-text-5fe2355.txt`, `skill-structure-5fe2355.txt`, `validate-features-5fe2355.txt`, `validate-tasks-5fe2355.txt`, `instruction-conflict-review.txt`, `dogfooding-incident-domain.txt`.
+- L5 — Close: 2026-12-21. Disposition: completed. All four specs S1–S4 are verified at implementation commit `5fe2355`; this closure edit is the record-only commit; delivery proceeds on branch `docs/skills/upgrade-review-skills-and-routing` through one pull request against `origin/main` after the Careful review and proof handoff complete, without merging.
