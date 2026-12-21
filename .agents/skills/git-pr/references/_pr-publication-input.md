@@ -145,7 +145,7 @@ When passing a file to `--persisted` (such as on Windows PowerShell 5.1, where s
 ### Exit codes
 
 - `0` — success; prints a deterministic JSON result to stdout.
-- `1` — business refusal (`INPUT_INVALID`, `BODY_INVALID`, `BODY_STALE`, `HEAD_MISMATCH`, `DEBT_ENTRY_MISSING`, `READBACK_DIVERGED`, `ATTRIBUTION_DETECTED`, `POLICY_INVALID`, or Git range refusals); prints a JSON diagnostic to stdout and creates or modifies no body file.
+- `1` — business refusal (`INPUT_INVALID`, `BODY_INVALID`, `BODY_STALE`, `HEAD_MISMATCH`, `BRANCH_NAME_INVALID`, `COMMIT_SUBJECT_INVALID`, `DEBT_ENTRY_MISSING`, `READBACK_DIVERGED`, `ATTRIBUTION_DETECTED`, `POLICY_INVALID`, or Git range refusals); prints a JSON diagnostic to stdout and creates or modifies no body file.
 - `2` — CLI usage error, unreadable/invalid-UTF-8/invalid-JSON IO failure, or Git boundary failure (missing `git`, non-UTF-8 Git output, malformed Git status/numstat, timeout); prints diagnostics to stderr.
 
 ## Retired artifacts and commands

@@ -30,7 +30,7 @@ Write the title and body in standard English by default. A destination project m
 - **scope**: one lowercase kebab-case token. Use a token from the destination project's canonical scope catalog declared in its `AGENTS.md` or equivalent project instructions when one exists; take it verbatim and never invent a synonym. Without a declared catalog, use the affected module, feature, layer, package, app side (`<app>-api`, `<app>-web`), or the shared concern behind a cross-cutting change (`deps`, `ci`, `repo`).
 - Optional `!` immediately after `(scope)` for breaking changes (`type(scope)!: summary`).
 - Imperative mood, lowercase after the colon, no trailing period or surrounding whitespace, at most 72 characters (aligned with `git-pr`).
-- The title states **what** the change does as an imperative summary (`add-search-filter`, not `added-search-filter` or a reason-only phrase); put the **why** and context in the body. The diff shows the changed paths, not the reason.
+- The title states **what** the change does as an imperative summary (`add search filter`, not `added search filter` or a reason-only phrase); put the **why** and context in the body. The diff shows the changed paths, not the reason.
 
 **Type decision rubric:** choose the type of the dominant delivered outcome. A new capability is `feat` even when it also edits docs and tests; a defect correction is `fix` even when it also refactors; behavior-preserving restructuring is `refactor`; pure test, documentation, formatting, build or CI work uses its own type; maintenance or tooling with no other fitting type is `chore`; reverting earlier work is `revert`.
 

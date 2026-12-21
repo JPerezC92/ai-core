@@ -286,7 +286,7 @@ describe("CheckLocalPublication naming verification", () => {
 			"",
 			"feat(git-pr): this commit subject deliberately exceeds the seventy-two character limit",
 			"feat: missing scope",
-			"fix(git-pr): Trailing period.",
+			"fix(git-pr): trailing period.",
 			"fix(git-pr): Uppercase start",
 		]) {
 			const publication = makeSingleStagePublication();

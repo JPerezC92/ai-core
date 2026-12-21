@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	branchNameViolation,
-	conventionalTitleViolation,
-	hasBreakingMark,
-	MAX_BRANCH_NAME_LENGTH,
-	MAX_TITLE_LENGTH,
-} from "#scripts/pr_content/domain/naming.ts";
+import { branchNameViolation, conventionalTitleViolation, hasBreakingMark } from "#scripts/pr_content/domain/naming.ts";
 
 const VALID_BRANCHES = [
 	"feat/git-pr/harden-naming-standard",
@@ -37,7 +31,7 @@ const INVALID_TITLES: ReadonlyArray<readonly [string, string]> = [
 	["", "must match type(scope): summary"],
 	["feat: missing scope", "must match type(scope): summary"],
 	["hotfix(git-pr): use a supported type", "must match type(scope): summary"],
-	["fix(git-pr): Trailing period.", "must match type(scope): summary"],
+	["fix(git-pr): trailing period.", "must match type(scope): summary"],
 	["fix(git-pr): Uppercase start", "must match type(scope): summary"],
 	["fix(git-pr):missing space after colon", "must match type(scope): summary"],
 	["fix(git-pr): trailing whitespace ", "must not start or end with whitespace"],
@@ -48,7 +42,7 @@ describe("branch name rules", () => {
 	it("accepts branch names in type/scope/description form up to 60 characters", () => {
 		for (const branch of VALID_BRANCHES) expect(branchNameViolation(branch)).toBeUndefined();
 
-		const descriptionAtLimit = "a".repeat(MAX_BRANCH_NAME_LENGTH - "feat/git-pr/".length);
+		const descriptionAtLimit = "a".repeat(60 - "feat/git-pr/".length);
 		expect(branchNameViolation(`feat/git-pr/${descriptionAtLimit}`)).toBeUndefined();
 	});
 
@@ -57,7 +51,7 @@ describe("branch name rules", () => {
 			expect(branchNameViolation(branch)).toContain(expected);
 		}
 
-		const descriptionOverLimit = "a".repeat(MAX_BRANCH_NAME_LENGTH - "feat/git-pr/".length + 1);
+		const descriptionOverLimit = "a".repeat(60 - "feat/git-pr/".length + 1);
 		expect(branchNameViolation(`feat/git-pr/${descriptionOverLimit}`)).toBe("exceeds 60 characters");
 	});
 });
@@ -75,7 +69,7 @@ describe("conventional title rules", () => {
 			expect(conventionalTitleViolation(title)).toContain(expected);
 		}
 
-		const summaryAtLimit = "a".repeat(MAX_TITLE_LENGTH - "feat(git-pr): ".length);
+		const summaryAtLimit = "a".repeat(72 - "feat(git-pr): ".length);
 		expect(conventionalTitleViolation(`feat(git-pr): ${summaryAtLimit}`)).toBeUndefined();
 		expect(conventionalTitleViolation(`feat(git-pr): ${summaryAtLimit}b`)).toBe("exceeds 72 characters");
 	});
