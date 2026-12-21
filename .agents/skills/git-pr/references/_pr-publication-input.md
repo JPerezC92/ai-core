@@ -157,35 +157,35 @@ Single-stage publication input with a deferred finding tracked in the project de
 ```json
 {
   "schemaVersion": 2,
-  "title": "fix(core-sync): deliver incident rules only with the incident unit",
+  "title": "fix(core-sync): deliver shared rules only with the development unit",
   "why": [
-    "Projects that install only the development unit received shared rules pointing to incident skills, diagnostic catalogs and escalation policies they never installed."
+    "Projects that install only the development unit received shared rules pointing to optional skills, catalogs and routing policies they never installed."
   ],
   "whatChanged": [
-    "Moved formal incident routing and catalog references into the incident distribution unit.",
+    "Moved shared routing and catalog references into the development distribution unit.",
     "Filtered OpenCode instructions and Cursor rules so destinations receive only the units they selected."
   ],
   "beforeAfter": {
-    "before": "A development-only install delivered 192 files with five lines pointing to missing incident skills and diagnostic catalogs.",
-    "after": "A development-only install delivers 192 files with zero incident mentions, while a full install delivers 254 files with complete incident handling."
+    "before": "A development-only install delivered 192 files with five lines pointing to missing optional skills and catalogs.",
+    "after": "A development-only install delivers 192 files with zero broken references, while a full install delivers 254 files with complete optional units."
   },
   "risk": {
     "level": "medium",
-    "summary": "Moves shared incident rules behind unit selection; full installations keep identical behavior."
+    "summary": "Moves shared rules behind unit selection; full installations keep identical behavior."
   },
   "testPlan": [
     {
-      "text": "Development-only install for OpenCode and Cursor contains zero incident mentions.",
+      "text": "Development-only install for OpenCode and Cursor contains zero references to unselected units.",
       "status": "PASSED",
       "evidence": {
         "label": "Development-only install",
         "method": "ran CLI init and check in disposable OpenCode and Cursor folders",
-        "result": "192 files delivered, zero incident references found",
+        "result": "192 files delivered, zero references to unselected units found",
         "executor": "Authorization review"
       }
     },
     {
-      "text": "Full install delivers all three units and routes formal incident work as before.",
+      "text": "Full install delivers all three units and routes work as before.",
       "status": "NOT_APPLICABLE",
       "decision": {
         "actor": "PR author",
@@ -197,7 +197,7 @@ Single-stage publication input with a deferred finding tracked in the project de
   ],
   "relatedIssues": ["Closes #123"],
   "followUpActions": [
-    "Run pnpm aicore apply in enrolled development-only destinations to drop retired incident references."
+    "Run pnpm aicore apply in enrolled development-only destinations to drop retired references."
   ],
   "review": {
     "headSha": "abc1234def5678abc1234def5678abc1234def56",

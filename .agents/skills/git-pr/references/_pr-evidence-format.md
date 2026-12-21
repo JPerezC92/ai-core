@@ -69,7 +69,7 @@ When at least one item is `PASSED`, the renderer appends one folded block inside
 <details>
 <summary>How it was checked (2 checks passed)</summary>
 
-- **Development-only install:** ran CLI init and check in disposable folders — 192 files delivered, zero incident references found.
+- **Development-only install:** ran CLI init and check in disposable folders — 192 files delivered, zero references to unselected units found.
 - **Repository verification gate:** ran formatting, lint, typechecks, tests and validators — every gate passed.
 
 </details>
@@ -94,7 +94,7 @@ Rendered only when at least one finding is recorded. A zero-finding review omits
 
 | Issue | Severity | Status | Outcome |
 | --- | --- | --- | --- |
-| Shared rules still pointed to incident catalogs | Critical | Resolved | Moved references into the incident unit and added a guard. |
+| Shared rules still pointed to optional catalogs | Critical | Resolved | Moved references into the shared unit and added a guard. |
 | Legacy destination inventories need a manual unit field | Moderate | Deferred | Recorded in docs/debt.md (DEBT-066). |
 ```
 

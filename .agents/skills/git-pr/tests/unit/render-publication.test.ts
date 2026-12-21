@@ -95,17 +95,17 @@ describe("rendering one publication body", () => {
 		});
 		const publication: Publication = {
 			...base,
-			title: "fix(review)!: deliver incident rules only with the incident unit",
+			title: "fix(review)!: deliver shared rules only with the development unit",
 			why: [WHY, "Development-only destinations must stand on their own."],
 			whatChanged: [WHAT_CHANGED, "Filtered destinations receive only the units they selected."],
 			beforeAfter: { before: BEFORE, after: AFTER, visualNote: "Contrast screenshot in the delivery notes." },
 			breakingChanges: {
-				description: "Development-only installs stop shipping incident references.",
+				description: "Development-only installs stop shipping references to unselected units.",
 				migration: "Re-run apply in enrolled destinations.",
 			},
 			risk: {
 				level: "medium",
-				summary: "Moves shared incident rules behind unit selection; full installs are unchanged.",
+				summary: "Moves shared rules behind unit selection; full installs are unchanged.",
 			},
 			testPlan: [
 				{ text: FIRST_ITEM, status: "PASSED", evidence: makeEvidence() },
@@ -127,10 +127,10 @@ describe("rendering one publication body", () => {
 				findings: [
 					makeAdvisoryFinding({
 						id: "F1",
-						summary: "Shared rules still pointed to incident catalogs",
+						summary: "Shared rules still pointed to optional catalogs",
 						severity: "BLOCK",
 						status: "FIXED",
-						resolution: "Moved references into the incident unit and added a guard.",
+						resolution: "Moved references into the shared unit and added a guard.",
 					}),
 					makeAdvisoryFinding({
 						id: "F2",
@@ -189,10 +189,10 @@ describe("rendering one publication body", () => {
 		]);
 		expect(body).toContain("**Visual note:** Contrast screenshot in the delivery notes.");
 		expect(body).toContain(
-			"## Breaking changes\n\n- Development-only installs stop shipping incident references.\n- Migration: Re-run apply in enrolled destinations.",
+			"## Breaking changes\n\n- Development-only installs stop shipping references to unselected units.\n- Migration: Re-run apply in enrolled destinations.",
 		);
 		expect(body).toContain(
-			"## Change risk\n\n**Medium** — Moves shared incident rules behind unit selection; full installs are unchanged.",
+			"## Change risk\n\n**Medium** — Moves shared rules behind unit selection; full installs are unchanged.",
 		);
 		expect(body).toContain("<summary>How it was checked (2 checks passed)</summary>");
 		expect(body).toContain(
@@ -203,7 +203,7 @@ describe("rendering one publication body", () => {
 		);
 		expect(body).toContain(
 			"| Issue | Severity | Status | Outcome |\n| --- | --- | --- | --- |\n" +
-				"| Shared rules still pointed to incident catalogs | Critical | Resolved | Moved references into the incident unit and added a guard. |\n" +
+				"| Shared rules still pointed to optional catalogs | Critical | Resolved | Moved references into the shared unit and added a guard. |\n" +
 				"| Narrowing an existing install deletes files without confirmation | Critical | Open | Owner: PR author — add a refusal guard before merge. |\n" +
 				"| Unit-selection check skips Cursor rules when the folder is absent | Moderate | In progress | Owner: PR author — updating folder check. |\n" +
 				"| Legacy destination inventories need a manual unit field | Moderate | Deferred | Recorded in docs/debt.md (DEBT-066). |\n" +
