@@ -55,7 +55,7 @@ For C15, environment variables and configuration are read and validated once at 
 - Feature-scoped skill scripts do not import ticket/backend tooling zones. No `from mcp_servers import ...` cross-zone imports. Feature scope and after-edit reviewer obligations remain runtime-owned.
 - A feature-scoped skill-script package carries `__init__.py` at its package root and in each layer directory. A test-only directory directly under the skill's `scripts/` directory (for example each skill's `scripts/e2e/`) carries none, because the same top-level directory name repeated across skills would shadow another skill's package; a test-only directory nested inside a uniquely named package keeps its initializer, since the parent-qualified name is unique. This is a structural convention, not a packaging or distribution claim.
 - Entry-point exemption (OQ5): `sys.path.insert(0, ...)` in entry scripts and server `main.py` is accepted startup convention, not a module-boundary/parent-traversal violation (P3).
-- Cross-feature imports name the owning feature's public domain module or port, for example `from myapp.orders.domain.order_repository import OrderRepository`, never another feature's `infrastructure/` adapter or repository module; the package import graph stays acyclic (`C15`).
+- At L2 and L3, a cross-feature import uses a public entry of the owning feature — for example `from orders.domain.order.order_repository import OrderRepository` for its repository port, `from orders.domain.order.order_entity import Order`, or `from orders.application.close_order import CloseOrder` for a public operation — never another feature's `infrastructure/` adapter or repository implementation; the package import graph stays acyclic (`C15`).
 
 ### Typing and modules
 

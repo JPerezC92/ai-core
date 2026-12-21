@@ -49,7 +49,7 @@ For `C15`, read and validate environment variables and configuration once at the
 - Each deployment package is self-contained with its own `package.json` and `tsconfig.json`. A package never imports another deployment package's source, build output or internal alias namespace; where one package consumes another, the consumer declares it as a dependency and addresses it through that package's published entry points (`P3`, `C1`).
 - A deployment zone that is also published declares its public surface in `exports`, with a type condition and a runtime condition, and publishes no deep path into its internal layout.
 - Feature-scoped skill scripts keep their own dependency declaration and alias namespace and are not reached by another zone's internal specifiers. Exact-path execution authority remains runtime-owned.
-- Cross-feature imports name the owning feature's public domain module or port, for example `#domain/order.repository.ts`, never another feature's `infrastructure/` adapter or repository module; the module graph stays acyclic (`C15`).
+- At L2 and L3, a cross-feature import uses a public entry of the owning feature — for example `#domain/order/order.repository.ts` for its repository port, `#domain/order/order.entity.ts`, or `#application/close-order.ts` for a public operation — never another feature's `infrastructure/` adapter or repository implementation; the module graph stays acyclic (`C15`).
 
 ### Specifier scope
 
