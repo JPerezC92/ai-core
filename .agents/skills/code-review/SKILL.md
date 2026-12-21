@@ -110,10 +110,10 @@ Lead with the verdict, then numbered findings. Each finding carries: the file an
 
 ```
 [PASS] | [ADVISORY] | [BLOCK] — one-sentence basis
-1. <file>:<line> — <finding> — <governing rule: C#|B#|F#|P#|T#> — <fix> — [FAIL] | [ADVISORY]
+1. <file>:<line> — <finding> — <governing rule: C#|B#|F#|P#|T# or concrete requirement> — <fix> — [FAIL] | [ADVISORY]
 ```
 
-A `[FAIL]` row is a blocking finding (severity `BLOCK`); every `[FAIL]` MUST cite the exact `file:line` and the exact governing rule identifier (`C#`, `B#`, `F#`, `P#` or `T#`), and a finding without one is not reported. An `[ADVISORY]` row is worth fixing without withholding readiness and cites the same. `[PASS]` means zero open findings of any severity. An observation that requires no action is an INFO note, not a finding. Never report a finding you cannot point at.
+A `[FAIL]` row is a blocking finding (severity `BLOCK`); every `[FAIL]` invoking an architecture, shape or testing rule MUST cite the exact `file:line` and the exact governing rule identifier (`C#`, `B#`, `F#`, `P#` or `T#`). A correctness, public-API, scope, dead-code or requirement defect governed by no such identifier stays reportable as `[FAIL]` with its exact `file:line` and the concrete requirement or contract it violates; never invent a rule ID or drop the row. An `[ADVISORY]` row is worth fixing without withholding readiness and follows the same citation rule. `[PASS]` means zero open findings of any severity. An observation that requires no action is an INFO note, not a finding. Never report a finding you cannot point at.
 
 Mode A reports under the task's existing evidence procedure and may use the same severity vocabulary; it produces no separate verdict artifact, because its outcome is the corrected candidate and the checks that were rerun.
 
