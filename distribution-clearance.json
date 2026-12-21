@@ -101,7 +101,15 @@
       "mode": "raw",
       "unit": "development"
     },
+    ".agents/skills/architecture-review/": {
+      "mode": "raw",
+      "unit": "development"
+    },
     ".agents/skills/code-review/": {
+      "mode": "raw",
+      "unit": "development"
+    },
+    ".agents/skills/test-review/": {
       "mode": "raw",
       "unit": "development"
     },

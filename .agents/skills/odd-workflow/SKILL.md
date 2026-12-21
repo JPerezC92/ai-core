@@ -173,7 +173,7 @@ Pass a reference to the feature document and its `S#`, never a paraphrase. Whoev
 
 Delegating a slice is a choice justified by a named reason — a bounded exploration the coordinator needs in order to decide, independent parallel work on disjoint surfaces, a long-session context limit, or a fresh context for a requested review. It is never a requirement, and the agent that performs the work owns its checks and evidence.
 
-For a **requested independent review**, apply `.aicore/core/knowledge/agent-workflow.md` → `### Behavioral verification and runner selection`: point the reviewer at the whole feature including Log, the exact candidate identity, its authorized examples and the observed evidence, together with the applicable review skill (`code-review`, `dependency-review`, or `visual-review`). Retain the returned findings and their dispositions in the existing Log. This neither creates an acceptance gate nor grants execution authority.
+For a **requested independent review**, apply `.aicore/core/knowledge/agent-workflow.md` → `### Behavioral verification and runner selection`: point the reviewer at the whole feature including Log, the exact candidate identity, its authorized examples and the observed evidence, together with the applicable review skill or skills in the fail-fast order `architecture-review` → `code-review` → `test-review` over touched surfaces only (`dependency-review` before any install, `visual-review` on rendered surfaces). Retain the returned findings and their dispositions in the existing Log. This neither creates an acceptance gate nor grants execution authority.
 
 ## Feature scope
 

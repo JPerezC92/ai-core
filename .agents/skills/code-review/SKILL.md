@@ -1,16 +1,26 @@
 ---
 name: code-review
-description: Reviews a change candidate against correctness, cross-file consistency, scope, dead code and public-API alignment, and returns findings with dispositions. Use for the primary agent's own self-review of a change it authored, including an ordinary request to review, verify, check or confirm the work, and for a review in a separate context only when the user explicitly authorized one.
+description: Reviews a change candidate for correctness, cross-file consistency, scope, dead code, clean-code boundaries (C15) and source-code boundary security, and returns findings with dispositions. Use when self-reviewing an authored change as pass 2 of the fail-fast review order after architecture-review settles structure and before test-review audits tests, when asked to review, verify, check or confirm work, and for a separate-context review only when the user explicitly authorized one.
 license: MIT
 compatibility: opencode
 metadata:
   author: Philip Perez Castro
-  version: 1.3.0
+  version: 1.4.0
 ---
 
 ## What I do
 
 Provide one review rubric for a change candidate, applied in one of two modes. **Mode A — self-review** is the default and normal route: the agent that authored the change applies the rubric directly, fixes what it evidences, and continues. **Mode B — independent review** is a separate reasoning context that applies the same rubric read-only, and it exists only when the user explicitly authorized that review. The rubric is the technical standard in both modes; **the fresh context is what supplies independence**, so only Mode B has it. Mode A is self-review, and it is never described as independent verification.
+
+## Pass order
+
+This skill is **pass 2** of the monotonic fail-fast review order:
+
+1. `architecture-review` — `C1`–`C14`, structural `C15` (`C11` complexity, `C8` domain richness/anti-anemia, `C1`/`C12`/`C13` boundaries, env/config at composition, no domain logger IO, no circular or cross-feature reach-ins). Resolve structural blocks first.
+2. `code-review` — this skill: correctness, local `C15` magic strings/numbers, silent catches, function hygiene, source-code boundary security, scope and dead code.
+3. `test-review` — `T1`–`T21` and the final `T8` distribution verdict once code and error paths are frozen.
+
+Load only the review skills whose surface the change touched, applying this same internal order when fewer skills are loaded. Specialized triggers keep their timing: `dependency-review` before any package install, `visual-review` on rendered UI, `instruction-conflict-review` on editor instructions.
 
 ## Choose the mode
 
@@ -56,6 +66,18 @@ Check every applicable item and report only what you can evidence. The rubric is
 - Does a caller's expectation still match the callee it calls (arguments, return shape, nullability, error path)?
 - Public API: does a changed signature have every caller updated, and is an incompatibility declared rather than silently absorbed?
 
+**Clean code and local C15 boundaries**
+
+- Magic values: does the change repeat a raw string or number for a closed domain vocabulary (status, lifecycle, role, error code, event or command discriminator), a business threshold or a cross-module key where the owner requires a named constant, closed type or value object (`C15`)? Is a closed-vocabulary value retyped instead of imported from its owning constant or factory?
+- Failure hygiene: does an empty or silent `catch` swallow an unexpected exception (`C5`, `C15`)?
+- Function hygiene: does a function mutate caller-owned arguments or exposed collections, or split unrelated behaviors behind a boolean flag parameter (`C15`)?
+
+**Source-code boundary security (C15)**
+
+- Hardcoded secrets: credentials, tokens, keys or secret literals in source.
+- Untrusted input: external input reaching a boundary without the validation or sanitization that boundary owns (injection, path traversal).
+- Logs and messages: secret or PII leakage in logging or diagnostics, or sensitive implementation detail in external output.
+
 **Scope and cleanliness**
 
 - Does any changed line serve something other than the stated requirement? Unrelated refactors, drive-by renames, formatting-only churn in untouched logic, or a dependency added for convenience.
@@ -80,7 +102,7 @@ Check every applicable item and report only what you can evidence. The rubric is
 
 - What could break that no test covers? Name it, do not speculate about it.
 
-Testing-architecture conformance is owned by `.aicore/core/architecture/testing/architecture.md`; implementation architecture by `.aicore/core/architecture/README.md` and the selected guides. Read the owner text rather than re-deriving a rule. The dependency surface has its own procedure in the `dependency-review` skill; visual and accessibility concerns in `visual-review`.
+Testing-architecture conformance is owned by `.aicore/core/architecture/testing/architecture.md` and audited by `test-review`; implementation architecture by `.aicore/core/architecture/README.md` and the selected guides, audited by `architecture-review`. Read the owner text rather than re-deriving a rule. The dependency surface has its own procedure in the `dependency-review` skill; visual and accessibility concerns in `visual-review`; instruction conflicts in `instruction-conflict-review`.
 
 ## Report format — Mode B output
 
@@ -88,10 +110,10 @@ Lead with the verdict, then numbered findings. Each finding carries: the file an
 
 ```
 [PASS] | [ADVISORY] | [BLOCK] — one-sentence basis
-1. <file>:<line> — <finding> — <governing rule> — <fix> — <BLOCK|ADVISORY>
+1. <file>:<line> — <finding> — <governing rule: C#|B#|F#|P#|T#> — <fix> — [FAIL] | [ADVISORY]
 ```
 
-`[PASS]` means zero open findings of any severity. An observation that requires no action is an INFO note, not a finding. Never report a finding you cannot point at.
+A `[FAIL]` row is a blocking finding (severity `BLOCK`); every `[FAIL]` MUST cite the exact `file:line` and the exact governing rule identifier (`C#`, `B#`, `F#`, `P#` or `T#`), and a finding without one is not reported. An `[ADVISORY]` row is worth fixing without withholding readiness and cites the same. `[PASS]` means zero open findings of any severity. An observation that requires no action is an INFO note, not a finding. Never report a finding you cannot point at.
 
 Mode A reports under the task's existing evidence procedure and may use the same severity vocabulary; it produces no separate verdict artifact, because its outcome is the corrected candidate and the checks that were rerun.
 
@@ -101,8 +123,7 @@ Both modes feed one rule, `agent-rules` `## Finding disposition (HARD RULE)`: fi
 
 ## Hard limits
 
-- Mode B is read-only on all source, tests, records and configuration. Mode A edits only within the authority the task already granted, and only in-scope defects.
-- No Git or GitHub command in either mode. Git-derived input comes from Herald 📯 (Release Manager).
+- Mode B is read-only on all source, tests, records and configuration. Mode A edits only within the authority the task already granted, and only in-scope defects. No Git or GitHub command in either mode; Git-derived input comes from Herald 📯 (Release Manager).
 - No new acceptance mechanism, sign-off sheet or approval step — a verdict is input, not authority.
-- Never present this rubric as an independent reviewer. Applying it in the authoring context is self-review.
-- Do not claim that a dispatched review is permission-isolated: a fresh context shares the runtime's permission envelope.
+- Never present this rubric as an independent reviewer; applying it in the authoring context is self-review. Do not claim a dispatched review is permission-isolated: a fresh context shares the runtime's permission envelope.
+- Never restate a rule owned by `C1`–`C15`, a shape obligation, or `T1`–`T36`; cite its identifier.
