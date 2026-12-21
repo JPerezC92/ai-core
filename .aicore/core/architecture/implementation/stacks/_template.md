@@ -5,7 +5,7 @@
 
 ## Applicability and ownership
 
-Identify language, runtime, application shapes, and exclusions. Concrete libraries are reference-architecture mappings, not destination tool bindings. The common contract and selected shapes remain authoritative; this guide owns syntax and concrete implementation only. Documentation review does not establish code conformance.
+Identify language, runtime, application shapes, and exclusions. Concrete libraries are reference-architecture mappings, not destination tool bindings. The common contract and selected shapes remain authoritative; this guide owns syntax and concrete implementation only. State that each independently deployable unit's selected level is declared in the project's own instructions (`AGENTS.md`) for a project-level architecture decision, never per task (`C11`). Documentation review does not establish code conformance.
 
 ## Structure and dependency mapping
 

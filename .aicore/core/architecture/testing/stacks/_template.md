@@ -23,7 +23,7 @@ A destination may add its selected runner, framework adapter, or local tool bind
 
 Explain any stack-specific meaning of a level. Do not rename a level or move a boundary.
 
-Apply the contract's `T8` test distribution: as an expected structural tendency, the verified test cases of each test-owning unit and of the repository aggregate satisfy `unit > integration > end to end`, measured at the boundary each test actually exercises. A verified distribution that does not satisfy the ordering is `EXCEPTION REQUIRED`, never compliant, and only the user may accept it, naming the affected unit, its measured counts and the reason. State how this stack counts and reports the distribution and that exception verdict.
+Apply `T8` by stating how this stack counts cases per test-owning unit and aggregate and how it reports a failing ordering: preserve the `unit > integration > end to end` order and report a failing ordering as `EXCEPTION REQUIRED` naming the affected unit, its measured counts and the reason.
 
 ## File organization
 

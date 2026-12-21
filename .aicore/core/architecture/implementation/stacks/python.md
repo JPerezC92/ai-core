@@ -5,7 +5,7 @@
 
 ## Applicability and ownership
 
-Applies to Python backend tooling packages, standalone ticket tooling, and exactly assigned feature-scoped skill scripts; not an inferred browser/UI or web-framework architecture (P3). Read the common contract, scripts shape and, for backend applications, backend shape under `.aicore/core/architecture/README.md` → `## Purpose and selection`. Pydantic v2 and client examples below preserve existing reference choices, not destination tool bindings (`.aicore/core/architecture/README.md` → `## Contract boundaries`). Exact-path execution/edit authorization remains runtime-owned. Documentation review does not prove code conformance.
+Applies to Python backend tooling packages, standalone ticket tooling, and exactly assigned feature-scoped skill scripts; not an inferred browser/UI or web-framework architecture (P3). The level selected for each independently deployable package is recorded in the project's `AGENTS.md` when a project-level architecture decision is made, not per task (`C11`). Read the common contract, scripts shape and, for backend applications, backend shape under `.aicore/core/architecture/README.md` → `## Purpose and selection`. Pydantic v2 and client examples below preserve existing reference choices, not destination tool bindings (`.aicore/core/architecture/README.md` → `## Contract boundaries`). Exact-path execution/edit authorization remains runtime-owned. Documentation review does not prove code conformance.
 
 ## Structure and dependency mapping
 
@@ -55,7 +55,7 @@ For C15, environment variables and configuration are read and validated once at 
 - Feature-scoped skill scripts do not import ticket/backend tooling zones. No `from mcp_servers import ...` cross-zone imports. Feature scope and after-edit reviewer obligations remain runtime-owned.
 - A feature-scoped skill-script package carries `__init__.py` at its package root and in each layer directory. A test-only directory directly under the skill's `scripts/` directory (for example each skill's `scripts/e2e/`) carries none, because the same top-level directory name repeated across skills would shadow another skill's package; a test-only directory nested inside a uniquely named package keeps its initializer, since the parent-qualified name is unique. This is a structural convention, not a packaging or distribution claim.
 - Entry-point exemption (OQ5): `sys.path.insert(0, ...)` in entry scripts and server `main.py` is accepted startup convention, not a module-boundary/parent-traversal violation (P3).
-- At L2 and L3, module imports are acyclic and no feature imports another feature's internal adapters, repositories, helpers or presentation modules; a cross-feature capability is reached through that feature's public domain contract, port or operation (C15).
+- Cross-feature imports name the owning feature's public domain module or port, for example `from myapp.orders.domain.order_repository import OrderRepository`, never another feature's `infrastructure/` adapter or repository module; the package import graph stays acyclic (`C15`).
 
 ### Typing and modules
 

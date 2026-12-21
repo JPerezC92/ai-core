@@ -27,7 +27,7 @@ The three levels are the contract's; Python states their targets, doubles, and a
 
 Python does not add a fourth level (T1). A test that calls the CLI is not a unit test because the CLI is importable, and an in-memory adapter is not automatically a unit test (T4).
 
-The expected structural distribution is `unit > integration > end to end` for each test-owning unit and for the repository aggregate, measured at the boundary each test actually exercises (`T8`). A verified distribution that does not satisfy this ordering is `EXCEPTION REQUIRED`, never compliant; only the user may accept it, naming the affected unit, its measured counts and the reason. Report the per-unit counts and any exception verdict beside the verdict.
+`T8` counting uses pytest test functions: one case per collected `test_*` item, classified by the boundary it exercises under the unit-target limits above. Report per-unit and aggregate counts in `unit > integration > end to end` order, and report a unit whose verified counts break that order as `EXCEPTION REQUIRED` naming the unit, its counts and the reason.
 
 ## File organization
 
