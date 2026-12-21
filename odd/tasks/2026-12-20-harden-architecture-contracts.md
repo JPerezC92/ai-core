@@ -1,0 +1,46 @@
+# Harden architecture contracts
+
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-20
+> **Owner:** Cipher 🔓 (Lead Orchestrator)
+> **Created:** 2026-12-20
+> **Objective:** Strengthen the language-agnostic implementation and testing contracts in `.aicore/core/architecture/` with named-constant and clean-code boundaries, corrected per-unit complexity selection, consistent infrastructure dependency direction, immutable-anemia and value-object rules, use-case-only L3 unit targets, existing-level test folders and boundary-literal clarification, updating the architecture ODD feature records.
+> **Branch:** docs/core/harden-agnostic-architecture-contracts
+> **Delivery:** One feature branch and one pull request against `origin/main`, pushed over SSH and opened through the authenticated GitHub CLI without merging.
+> **Runner:** `pnpm verify:full`, `node .agents/skills/op-skill-creator/scripts/check_markdown_text.ts --policy .aicore/core/knowledge/unicode-policy.json` on the edited Markdown files, `node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features` and `node .agents/skills/odd-workflow/scripts/validate_feature.ts odd/tasks`.
+
+## Specs
+
+- S1 — The agnostic implementation contract adds C15 at every level where the responsibility exists: closed domain vocabularies and magic strings/numbers are declared once as named constants, closed types or value objects; environment and configuration are read and validated once at composition or startup; domain logic has no hidden environment, clock, randomness or IO reads; structured logging and outbound IO timeouts stay at the outer boundary or behind explicit ports with no secrets or PII in logs; L2/L3 imports are acyclic with no cross-feature internal reach-ins; unexpected exceptions are never swallowed silently; syntactic validation stays at the interface edge while semantic invariants stay in the domain; functions do not mutate caller-owned arguments or split behavior with boolean flags; and no credential or secret literal is written in source. Acceptance: read C15 in `.aicore/core/architecture/implementation/architecture.md` and confirm every clause and its Markdown check result.
+- S2 — C11 selects one level per independently deployable unit from evidenced criteria with no L3 trigger from universal C5/C14 obligations, defines L1 versus L2, uses the lower-level tie-break and declares a project-level level decision in the project's own instructions (`AGENTS.md`); C1, C12, C13, the Mermaid diagrams and `architecture-boundaries.svg` all state that infrastructure adapters depend inward on domain only and never import application or interface modules; C3 and C8 classify immutable getter-plus-factory types as anemic and promote primitives with shared domain rules to value objects or closed domain types; Application holds no persistence queries; and README maps C1–C15 and the declaration route. Acceptance: read the changed contract sections, diagrams, SVG and README and confirm the contradiction is gone.
+- S3 — Under the selected L3 use-case-only rule, T2 approves L3 unit targets only for application use cases and UI units, keeps parser/loader and pure-rule/transformation targets for L1/L2 only, T10 creates only level directories that hold tests, T15 limits inline literals to simple boundary inputs or expected primitive values and uses owning constants for closed vocabularies, and T34/history name no retired review roles. Acceptance: read `.aicore/core/architecture/testing/architecture.md` and confirm each boundary.
+- S4 — The ODD records are updated: `odd/features/implementation-architecture.md` revises R10 and adds R21–R25 as achieved; `odd/features/testing-architecture.md` revises R8 and adds R14–R17 while keeping R9 and R10 unticked and status partial because the 19 non-use-case L3 unit files (16 pure-rule modules and 3 parsers) still require compliance review under l3-usecase-only; this task record validates; `.opencode/` is untouched and no production, test or dependency file changes. Acceptance: run both ODD validators and inspect the branch diff.
+
+## Tasks
+
+- T1 | S1, S2, S3, S4 | inline (contract documents, diagrams and ODD feature updates form one coherent documentation change) — Cipher 🔓 (Lead Orchestrator) | done | commit: be5b987
+
+## Obligation accounting
+
+| Original obligation | Disposition | New owner and rationale |
+| --- | --- | --- |
+| C11 one level per project with six L3 triggers including external-failure classification and published contracts | Revised | C11 selects one level per independently deployable unit from four strict-isolation criteria and declares C5/C14 universal obligations never trigger L3; removes the near-universal L3 bias. |
+| C11 ambiguous line "None of them justifies L1 or L2 in a project of any size." | Retired | Replaced by the explicit L1/L2 boundary, tie-break order and declaration route so the previous phrasing cannot be read as an absolute rule. |
+| C1 adapter imports no application code versus C12/C13/SVG allowing application imports where a port requires it | Clarified | C1, C12, C13, both Mermaid diagrams and `architecture-boundaries.svg` now agree that infrastructure adapters depend inward on domain only and never import application operations or interface messages. |
+| C3:25 anemia limited to public mutation; primitive obsession and immutable anemia unaddressed | Expanded | C3 and C8 now classify immutable getters-plus-factory models as anemic when rules live in callers/use cases, and C8/C15 promote rule-carrying primitives to value objects or closed domain types. |
+| Application "queries" wording | Clarified | The ownership table now prohibits persistence queries in Application, distinct from read use cases and projections owned under C9. |
+| C15 absent | Added | New C15 owns named constants and closed vocabularies, deterministic side-effect-free boundaries, environment/config once at composition, boundary logging and IO timeouts, acyclic/cross-feature limits at L2/L3, no silent catch, syntactic-versus-semantic validation, function hygiene and no source secrets. |
+| README C1–C14 mapping and selection steps | Updated | README maps C1–C15 and records per-unit level declaration in project instructions on a project-level decision. |
+| T2 pure-rule target at every level and parser exception at every level | Revised | Under l3-usecase-only, L3 approves use cases and UI units only; parser/loader and pure-rule targets apply at L1/L2 only; the 19 current non-use-case L3 unit files remain tracked for review. |
+| T10 exactly three level directories | Revised | T10 requires only the level directories a unit actually has tests for, so L1/L2 units create no empty integration or end-to-end folder. |
+| T15 never inline literals | Clarified | T15 limits inline literals to simple boundary inputs or expected primitive values and requires owning constants or factories for closed-vocabulary values. |
+| T34/history retired roles "test architect" and "quality guardian" | Retired | T34 now names the test architecture owner; the history entry no longer cites the quality guardian. |
+
+## Log
+
+- L1 — Authorization: this is part 1 (`harden-agnostic-architecture-contracts`) of AIC-62's approved plan through card `card-1d6898f3-architecture-review-audit` with `review_skills_layout` split-dedicated, `entity_unit_testing` l3-usecase-only, `complexity_scope` per-deployable-unit and Careful review for all three parts. Repository content is in English per `d:d-835wfu`; `.opencode/` stays untouched per `d:d-p206l2`; branch and commit names follow project convention per `d:d-2t69vk`.
+- L2 — Pre-edit state: branch checked out clean at `460c268`; worktree branch renamed from the Infinitary prefix to `docs/core/harden-agnostic-architecture-contracts`; careful-change skill read and live-validation plan recorded with four required scenarios; odd-workflow skill and ODD validators read before editing.
+- L3 — Implementation at `be5b987`: added C15, corrected C11 complexity selection, aligned C1/C12/C13/Mermaid/SVG infrastructure direction, updated C3:25/C8 for immutable anemia and value objects, clarified Application persistence queries, updated README to C1–C15 and declaration guidance, aligned T2/T10/T15/T34/history, and updated `odd/features/implementation-architecture.md` (R10, R21–R25) and `odd/features/testing-architecture.md` (R8, R14–R17, R9/R10 left open).
+- L4 — Verification at `be5b987`: `pnpm verify:full` exited 0 including format check, Oxlint, typecheck, dependency drift, every workspace suite and the 8-file / 25-test CLI e2e suite (evidence: `verify-full-be5b987.log`); `check_markdown_text.ts` exited 0 on all edited Markdown; `validate_feature_file.ts odd/features` exited 0 with implementation-architecture achieved and testing-architecture partial; `xmllint --noout` accepted `architecture-boundaries.svg`; branch diff contains only the seven authorized documentation and ODD paths with zero `.opencode/` changes.
+- L5 — Close: 2026-12-20. Disposition: completed. All four specs S1–S4 are verified at implementation commit `be5b987`; this closure edit is the record-only commit; delivery proceeds on branch `docs/core/harden-agnostic-architecture-contracts` through one pull request against `origin/main` after the Careful review and proof handoff complete, without merging.
