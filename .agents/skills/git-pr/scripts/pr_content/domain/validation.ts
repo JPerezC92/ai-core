@@ -1,6 +1,7 @@
 /** Apply the publication rules to one supplied publication record. */
 
 import { parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
+import { conventionalTitleViolation, hasBreakingMark, MAX_TITLE_LENGTH } from "#scripts/pr_content/domain/naming.ts";
 import { publicationError } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
@@ -11,10 +12,7 @@ import type {
 	TestPlanItem,
 } from "#scripts/pr_content/domain/records.ts";
 
-/** Conventional title aligned with git-commit: at most 72 chars and optional `!` breaking mark. */
-const TITLE =
-	/^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9]+(?:-[a-z0-9]+)*\)(!)?: [a-z].*[^.]$/u;
-export const MAX_TITLE_LENGTH = 72;
+export { MAX_TITLE_LENGTH };
 export const HEAD_SHA_PATTERN = /^[0-9a-fA-F]{7,64}$/u;
 const BASE_REF = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/u;
 const FINDING_ID = /^F[1-9][0-9]*$/u;
@@ -152,8 +150,7 @@ export function validatePublication(publication: Publication): Publication | Pub
 	if (
 		publication.schemaVersion !== 2 ||
 		!plainText(publication.title) ||
-		publication.title.length > MAX_TITLE_LENGTH ||
-		!TITLE.test(publication.title)
+		conventionalTitleViolation(publication.title) !== undefined
 	)
 		return publicationError(
 			"INPUT_INVALID",
@@ -164,7 +161,7 @@ export function validatePublication(publication: Publication): Publication | Pub
 		(!plainText(publication.breakingChanges.description) || !plainText(publication.breakingChanges.migration))
 	)
 		return publicationError("INPUT_INVALID", "breaking changes require a description and a migration");
-	if ((TITLE.exec(publication.title)?.[1] === "!") !== (publication.breakingChanges !== undefined))
+	if (hasBreakingMark(publication.title) !== (publication.breakingChanges !== undefined))
 		return publicationError("INPUT_INVALID", "a breaking title mark and breakingChanges must be present together");
 	if (!validLines(publication.why, 2))
 		return publicationError("INPUT_INVALID", "one or two unique why paragraphs required");

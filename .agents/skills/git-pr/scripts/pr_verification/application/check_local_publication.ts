@@ -6,6 +6,7 @@ import type { Snapshot } from "#scripts/attribution_scan/domain/records.ts";
 import { validatePolicy, validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
 import { validateGeneratedBody } from "#scripts/pr_content/domain/body_format.ts";
 import { declaredDebtIds, debtEntries, parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
+import { branchNameViolation, conventionalTitleViolation } from "#scripts/pr_content/domain/naming.ts";
 import type { PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import { matchesHeadSha, validatePublication } from "#scripts/pr_content/domain/validation.ts";
@@ -70,6 +71,29 @@ export class CheckLocalPublication {
 				"HEAD_MISMATCH",
 				"local HEAD does not match review.headSha in the publication input",
 			);
+		}
+
+		if (inventory.branch === null) {
+			return new VerificationError(
+				"BRANCH_NAME_INVALID",
+				"a checked-out branch named type/scope/description is required",
+			);
+		}
+		const branchViolation = branchNameViolation(inventory.branch);
+		if (branchViolation !== undefined) {
+			return new VerificationError(
+				"BRANCH_NAME_INVALID",
+				`the current branch name ${JSON.stringify(inventory.branch)} ${branchViolation}`,
+			);
+		}
+		for (const subject of inventory.non_merge_subjects) {
+			const subjectViolation = conventionalTitleViolation(subject);
+			if (subjectViolation !== undefined) {
+				return new VerificationError(
+					"COMMIT_SUBJECT_INVALID",
+					`the commit subject ${JSON.stringify(subject)} ${subjectViolation}`,
+				);
+			}
 		}
 
 		if (publication.review !== undefined) {

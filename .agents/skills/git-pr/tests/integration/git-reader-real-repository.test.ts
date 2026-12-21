@@ -1,15 +1,17 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { GitBoundaryError, GitReader } from "#scripts/pr_verification/infrastructure/git_reader.ts";
 import {
+	commitFixtureTree,
 	createBinaryRenameRepository,
 	createCommittedRepository,
 	createMalformedTextRepository,
 	createModeOnlyBinaryRepository,
 	GIT_BINARY_PATH,
+	GIT_BRANCH_NAME,
 	GIT_CHANGED_BINARY_PATH,
 	GIT_MALFORMED_TEXT_PATH,
 	GIT_METACHARACTER_PATH,
@@ -20,6 +22,7 @@ import {
 	GIT_SIDE_EFFECT_NAME,
 	GIT_SOURCE_PATH,
 	limitRepositorySearch,
+	runFixtureGit,
 } from "#tests/support/git-repository-fixtures.ts";
 import type { GitRangeFixture, GitRepositoryFixture } from "#tests/support/git-repository-fixtures.ts";
 
@@ -53,6 +56,8 @@ describe("the Git reader against a real repository", () => {
 			expect(reader.resolveCommit("HEAD")).toBe(repository.head);
 			expect(reader.mergeBase(repository.base, repository.head)).toBe(repository.base);
 			expect(reader.listCommits(repository.base, repository.head)).toEqual([repository.head]);
+			expect(reader.currentBranch()).toBe(GIT_BRANCH_NAME);
+			expect(reader.listNonMergeSubjects(repository.base, repository.head)).toEqual([repository.message]);
 			expect(reader.readMessage(repository.head)).toBe(repository.message);
 			expect(reader.listChangedPaths(repository.base, repository.head)).toEqual(repository.changedPaths);
 			expect(reader.listDeletedPaths(repository.base, repository.head)).toEqual(repository.deletedPaths);
@@ -74,6 +79,67 @@ describe("the Git reader against a real repository", () => {
 			expect(reader.listChangedPaths(repository.base, repository.base)).toEqual([]);
 			expect(reader.listDeletedPaths(repository.base, repository.base)).toEqual([]);
 			expect(reader.listBinaryPaths(repository.base, repository.base)).toEqual([]);
+		});
+	});
+
+	describe("branch and non-merge commit subjects", () => {
+		it("lists only non-merge commit subjects in the range", () => {
+			const root = makeDirectory();
+			limitRepositorySearch(root);
+			const merged = createCommittedRepository(join(root, "merged"));
+
+			runFixtureGit(merged.directory, "checkout", "-q", "-b", "feat/git-pr/side-work");
+			writeFileSync(join(merged.directory, "src", "side.py"), "side = 1\n", "utf8");
+			runFixtureGit(merged.directory, "add", "src/side.py");
+			commitFixtureTree(merged.directory, "feat(git-pr): add side work");
+			runFixtureGit(
+				merged.directory,
+				"-c",
+				"user.name=Fixture",
+				"-c",
+				"user.email=fixture@example.invalid",
+				"-c",
+				"commit.gpgsign=false",
+				"commit",
+				"--quiet",
+				"--allow-empty",
+				"--allow-empty-message",
+				"--message",
+				"",
+			);
+
+			runFixtureGit(merged.directory, "checkout", "-q", GIT_BRANCH_NAME);
+			writeFileSync(join(merged.directory, "src", "main.py"), "main = 1\n", "utf8");
+			runFixtureGit(merged.directory, "add", "src/main.py");
+			commitFixtureTree(merged.directory, "fix(git-pr): prepare merge");
+
+			runFixtureGit(
+				merged.directory,
+				"-c",
+				"user.name=Fixture",
+				"-c",
+				"user.email=fixture@example.invalid",
+				"-c",
+				"commit.gpgsign=false",
+				"merge",
+				"--no-ff",
+				"--no-edit",
+				"-m",
+				"Merge side work",
+				"feat/git-pr/side-work",
+			);
+			const mergeHead = runFixtureGit(merged.directory, "rev-parse", "HEAD").trim();
+			const reader = new GitReader({ cwd: merged.directory });
+
+			expect(reader.currentBranch()).toBe(GIT_BRANCH_NAME);
+			expect(reader.listNonMergeSubjects(merged.base, mergeHead).sort()).toEqual(
+				[
+					"",
+					"feat(git-pr): add side work",
+					"feat(review): change source files",
+					"fix(git-pr): prepare merge",
+				].sort(),
+			);
 		});
 	});
 

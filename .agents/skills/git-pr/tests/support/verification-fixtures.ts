@@ -132,22 +132,27 @@ export function makeLocalInventory(
 		prNumber?: number | null;
 		headSha?: string;
 		base?: string;
+		branch?: string | null;
+		nonMergeSubjects?: readonly string[];
 		commitMessage?: string;
 		filePath?: string;
 		fileContent?: string;
 	} = {},
 ): LocalInventory {
 	const headSha = overrides.headSha ?? FIXTURE_HEAD_SHA;
+	const commitMessage = overrides.commitMessage ?? "feat(review): prepare publication";
 	return {
 		schema: 1,
 		pr_number: overrides.prNumber ?? null,
 		head_sha: headSha,
 		base: overrides.base ?? "origin/main",
+		branch: overrides.branch === undefined ? "feat/review/prepare-publication" : overrides.branch,
+		non_merge_subjects: overrides.nonMergeSubjects ?? [commitMessage.split("\n")[0] ?? ""],
 		commit_messages: [
 			{
 				surface: "commit-message",
 				source: headSha,
-				content: overrides.commitMessage ?? "feat(review): prepare publication",
+				content: commitMessage,
 			},
 		],
 		changed_files: [

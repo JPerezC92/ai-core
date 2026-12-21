@@ -160,7 +160,7 @@ Rules:
 
 Every authored field is read by people who may never have used the project, now or after a private repository becomes public. Write for that stranger:
 
-- State the problem, the change and the observed contrast in plain sentences in the project's language.
+- State the problem, the change and the observed contrast in plain sentences in standard English by default, unless the destination project's `AGENTS.md` or equivalent project instructions declare another default language.
 - Name things by what they do, not by internal shorthand: no task or spec keys, no bare finding codes, no internal role labels, no CI run or job identifiers and no raw commit SHAs.
 - Leave out local machine, user, folder or account names and raw file-path dumps; GitHub already shows changed files in the diff.
 - Describe each finding by its human `summary` and outcome, and each check by its `label`, `method` and `result` in prose.

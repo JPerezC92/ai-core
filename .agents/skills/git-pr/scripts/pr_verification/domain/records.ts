@@ -8,6 +8,8 @@ export interface LocalInventory {
 	readonly pr_number: number | null;
 	readonly head_sha: string;
 	readonly base: string;
+	readonly branch: string | null;
+	readonly non_merge_subjects: readonly string[];
 	readonly commit_messages: readonly Artifact[];
 	readonly changed_files: readonly ChangedFile[];
 }
