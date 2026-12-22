@@ -164,18 +164,6 @@
         }
       },
       "unit": "development"
-    },
-    ".opencode/mcp/": {
-      "mode": "raw",
-      "unit": "baseline",
-      "editors": {
-        "opencode": {
-          "destination": ".opencode/mcp/"
-        },
-        "cursor": {
-          "omitted": true
-        }
-      }
     }
   }
 }

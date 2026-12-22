@@ -12,7 +12,7 @@
  *      skipped rather than verified.
  *
  * Both npm-published registrations must be present, launch through the
- * manifest-pinned `fnm exec --using=<version> node .opencode/mcp/launch-npx-cli.mjs …`
+ * manifest-pinned `fnm exec --using=<version> node .aicore/core/tooling/mcp/launch-npx-cli.mjs …`
  * form and complete the exchange. Launching goes through `cross-spawn`, which
  * is the resolution the editor performs: on Windows a plain `spawn` cannot
  * execute the `npx.cmd` shim, so launching with a stricter mechanism than the
@@ -34,7 +34,7 @@ import crossSpawn from "cross-spawn";
 
 const DEFAULT_CONFIG_PATH = ".opencode/opencode.jsonc";
 const DEFAULT_MANIFEST_NAME = "package.json";
-const LAUNCHER_SCRIPT_PATH = ".opencode/mcp/launch-npx-cli.mjs";
+const LAUNCHER_SCRIPT_PATH = ".aicore/core/tooling/mcp/launch-npx-cli.mjs";
 const REQUIRED_SERVERS = ["chrome-devtools", "memories"];
 const HANDSHAKE_TIMEOUT_MS = 120_000;
 
