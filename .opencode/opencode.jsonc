@@ -339,12 +339,12 @@
   },
   "mcp": {
     "servers": {
-      // Every npm-published server registers the plain executable and its
-      // arguments. The editor resolves a platform shim itself: on Windows an
-      // `npx` on PATH is a `.cmd` shim that a plain spawn cannot execute, and
-      // OpenCode launches local processes through `cross-spawn`, which routes
-      // that shim through the command processor. A `cmd /c` prefix is
-      // Windows-only and fails on Linux, where `cmd` does not exist.
+      // Every local server names its executable and arguments without a
+      // platform shell prefix. Chrome DevTools and Memories run npm's
+      // `npx-cli.js` through the Node selected by `fnm`, using the shared
+      // launcher at `.opencode/mcp/launch-npx-cli.mjs`; the launcher only
+      // selects npm's path for Windows or Linux because `fnm exec` cannot
+      // spawn the Windows `.cmd` shim. Launch OpenCode from the checkout root.
       "chrome-devtools": {
         "type": "local",
         "command": [
@@ -352,9 +352,7 @@
           "exec",
           "--using=24.24.0",
           "node",
-          "-e",
-          "const{dirname,join}=require('node:path'),{spawn}=require('node:child_process'),base=dirname(process.execPath),cli=process.platform==='win32'?join(base,'node_modules/npm/bin/npx-cli.js'):join(base,'../lib/node_modules/npm/bin/npx-cli.js'),child=spawn(process.execPath,[cli,...process.argv.slice(1)],{stdio:'inherit'});for(const s of['SIGINT','SIGTERM','SIGHUP'])process.on(s,()=>child.kill(s));child.on('exit',(code,signal)=>process.exit(code??(signal?1:0)));",
-          "--",
+          ".opencode/mcp/launch-npx-cli.mjs",
           "-y",
           "chrome-devtools-mcp@1.12.0",
           "--no-usage-statistics",
@@ -371,9 +369,7 @@
           "exec",
           "--using=24.24.0",
           "node",
-          "-e",
-          "const{dirname,join}=require('node:path'),{spawn}=require('node:child_process'),base=dirname(process.execPath),cli=process.platform==='win32'?join(base,'node_modules/npm/bin/npx-cli.js'):join(base,'../lib/node_modules/npm/bin/npx-cli.js'),child=spawn(process.execPath,[cli,...process.argv.slice(1)],{stdio:'inherit'});for(const s of['SIGINT','SIGTERM','SIGHUP'])process.on(s,()=>child.kill(s));child.on('exit',(code,signal)=>process.exit(code??(signal?1:0)));",
-          "--",
+          ".opencode/mcp/launch-npx-cli.mjs",
           "-y",
           "@memories.sh/cli@0.7.9",
           "serve"

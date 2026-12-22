@@ -12,7 +12,7 @@
  *      skipped rather than verified.
  *
  * Both npm-published registrations must be present, launch through the
- * manifest-pinned `fnm exec --using=<version> node -e <npx-cli launcher> -- …`
+ * manifest-pinned `fnm exec --using=<version> node .opencode/mcp/launch-npx-cli.mjs …`
  * form and complete the exchange. Launching goes through `cross-spawn`, which
  * is the resolution the editor performs: on Windows a plain `spawn` cannot
  * execute the `npx.cmd` shim, so launching with a stricter mechanism than the
@@ -27,13 +27,14 @@
  * Usage: node scripts/verify-mcp-launch.mjs [--config <path>] [--manifest <path>]
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 
 import crossSpawn from "cross-spawn";
 
 const DEFAULT_CONFIG_PATH = ".opencode/opencode.jsonc";
 const DEFAULT_MANIFEST_NAME = "package.json";
+const LAUNCHER_SCRIPT_PATH = ".opencode/mcp/launch-npx-cli.mjs";
 const REQUIRED_SERVERS = ["chrome-devtools", "memories"];
 const HANDSHAKE_TIMEOUT_MS = 120_000;
 
@@ -113,25 +114,21 @@ function isFnmExecutable(executable) {
 	return executable === "fnm" || executable === "fnm.exe";
 }
 
-/**
- * Recognize the inline launcher that selects npm's npx-cli.js for the Node
- * version fnm chose. `fnm exec` cannot spawn a Windows `.cmd` shim, so the
- * command runs Node directly and resolves the npm CLI inside that install.
- */
-function isNpxCliLauncher(code) {
-	return typeof code === "string" && code.includes("npx-cli.js") && code.includes("process.platform");
+/** Derive the project root from the config path; `.opencode/` is the config directory. */
+function projectRootFor(configPath) {
+	const configDirectory = dirname(configPath);
+	const root = basename(configDirectory) === ".opencode" ? dirname(configDirectory) : configDirectory;
+	return resolve(root);
 }
 
 /**
  * Derive the manifest path from the config path unless `--manifest` names one.
  * A tracked `.opencode/opencode.jsonc` resolves to the package beside it.
  */
-function manifestPathFor(configPath, argv) {
+function manifestPathFor(argv, projectRoot) {
 	const explicit = optionValue(argv, "--manifest");
 	if (explicit !== undefined) return explicit;
-	const configDirectory = dirname(configPath);
-	const root = basename(configDirectory) === ".opencode" ? dirname(configDirectory) : configDirectory;
-	return resolve(root, DEFAULT_MANIFEST_NAME);
+	return resolve(projectRoot, DEFAULT_MANIFEST_NAME);
 }
 
 /** Read the exact Node.js version the root manifest requires. */
@@ -154,7 +151,7 @@ function readManifestVersion(path) {
  * Problems are returned rather than thrown so one report names every
  * registration that fails.
  */
-function inspectLaunch(command, manifestVersion) {
+function inspectLaunch(command, manifestVersion, projectRoot) {
 	const launcher = executableName(command[0]);
 	if (SHELL_EXECUTABLES.has(launcher)) {
 		return {
@@ -214,11 +211,10 @@ function inspectLaunch(command, manifestVersion) {
 		};
 	}
 	if (executable === "node" || executable === "node.exe") {
-		const evalFlag = command[index + 1];
-		const code = command[index + 2];
-		const separator = command[index + 3];
-		const rest = command.slice(index + 4);
-		if (evalFlag === "-e" && isNpxCliLauncher(code) && separator === "--" && rest.length > 0) {
+		const scriptPath = command[index + 1];
+		const rest = command.slice(index + 2);
+		const scriptExists = typeof scriptPath === "string" && existsSync(resolve(projectRoot, scriptPath));
+		if (scriptPath === LAUNCHER_SCRIPT_PATH && scriptExists && rest.length > 0) {
 			return {
 				kind: "npx",
 				executable: "node",
@@ -226,6 +222,13 @@ function inspectLaunch(command, manifestVersion) {
 				fnmPrefixed: true,
 				problems,
 			};
+		}
+		if (scriptPath !== LAUNCHER_SCRIPT_PATH) {
+			problems.push(`fnm exec node must run ${LAUNCHER_SCRIPT_PATH}`);
+		} else if (!scriptExists) {
+			problems.push(`launcher script is missing: ${LAUNCHER_SCRIPT_PATH}`);
+		} else if (rest.length === 0) {
+			problems.push("launcher script has no npm arguments");
 		}
 		return {
 			kind: "other",
@@ -282,7 +285,7 @@ function terminateProcessTree(child) {
 }
 
 /** Complete one MCP `initialize` exchange with one configured registration. */
-function handshake(server) {
+function handshake(server, projectRoot) {
 	return new Promise((resolve) => {
 		const [command, ...args] = server.command;
 		let settled = false;
@@ -297,6 +300,7 @@ function handshake(server) {
 		};
 		const child = crossSpawn(command, args, {
 			stdio: ["pipe", "pipe", "pipe"],
+			cwd: projectRoot,
 			env: { ...process.env, ...server.environment },
 			detached: process.platform !== "win32",
 		});
@@ -390,7 +394,8 @@ function configPath(argv) {
 
 async function main(argv) {
 	const path = configPath(argv);
-	const manifestPath = manifestPathFor(path, argv);
+	const projectRoot = projectRootFor(path);
+	const manifestPath = manifestPathFor(argv, projectRoot);
 	const manifestVersion = readManifestVersion(manifestPath);
 	const config = parseJsonc(readFileSync(path, "utf8"));
 	const servers = Object.entries(config?.mcp?.servers ?? {});
@@ -437,7 +442,7 @@ async function main(argv) {
 		if (server.disabled === true || server.enabled === false) continue;
 		if (!Array.isArray(server.command) || server.command.length === 0) continue;
 
-		const launch = inspectLaunch(server.command, manifestVersion);
+		const launch = inspectLaunch(server.command, manifestVersion, projectRoot);
 		const executable = launch.executable || executableName(server.command[0]);
 		for (const problem of launch.problems) {
 			violations.push({ name, command: server.command, executable, reason: problem });
@@ -450,7 +455,7 @@ async function main(argv) {
 				name,
 				command: server.command,
 				executable,
-				reason: `required registration must launch through fnm exec --using=${manifestVersion} node -e <npx-cli launcher> -- …`,
+				reason: `required registration must launch through fnm exec --using=${manifestVersion} node ${LAUNCHER_SCRIPT_PATH} …`,
 			});
 		}
 		if (launch.kind === "shell") continue;
@@ -464,7 +469,7 @@ async function main(argv) {
 		}
 
 		mustVerify.add(name);
-		const outcome = await handshake(server);
+		const outcome = await handshake(server, projectRoot);
 		if (outcome.kind === "verified") {
 			verified.push({
 				name,

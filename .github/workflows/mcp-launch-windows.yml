@@ -70,7 +70,7 @@ jobs:
       - name: Verify every npm-published MCP registration starts
         run: node scripts/verify-mcp-launch.mjs
 
-      - name: Verify the same registrations from a subdirectory
+      - name: Verify the registrations with the check run from a subdirectory
         shell: bash
         run: |
           cd docs
@@ -122,7 +122,7 @@ jobs:
       - name: Verify every npm-published MCP registration starts
         run: node scripts/verify-mcp-launch.mjs
 
-      - name: Verify the same registrations from a subdirectory
+      - name: Verify the registrations with the check run from a subdirectory
         shell: bash
         run: |
           cd docs
