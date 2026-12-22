@@ -347,15 +347,41 @@
       // Windows-only and fails on Linux, where `cmd` does not exist.
       "chrome-devtools": {
         "type": "local",
-        "command": ["npx", "-y", "chrome-devtools-mcp@1.12.0", "--no-usage-statistics", "--no-performance-crux"],
+        "command": [
+          "fnm",
+          "exec",
+          "--using=24.24.0",
+          "node",
+          "--input-type=module",
+          "-e",
+          "{file:../.aicore/core/tooling/mcp/launch-npx-cli.mjs}",
+          "--",
+          "-y",
+          "chrome-devtools-mcp@1.12.0",
+          "--no-usage-statistics",
+          "--no-performance-crux"
+        ],
         "environment": {
           "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
         }
       },
       "memories": {
         "type": "local",
-        "command": ["npx", "-y", "@memories.sh/cli@0.7.9", "serve"],
+        "command": [
+          "fnm",
+          "exec",
+          "--using=24.24.0",
+          "node",
+          "--input-type=module",
+          "-e",
+          "{file:../.aicore/core/tooling/mcp/launch-npx-cli.mjs}",
+          "--",
+          "-y",
+          "@memories.sh/cli@0.7.9",
+          "serve"
+        ],
         "environment": {
+          "SHARP_IGNORE_GLOBAL_LIBVIPS": "1",
           "MEMORIES_SKIP_POSTINSTALL": "1"
         }
       },
