@@ -22,14 +22,14 @@ that duplicate a canonical file, or with no verification command as **not adopte
 
 ## What is here
 
-| File                        | Role                                                                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `editorconfig`              | The canonical whitespace and indentation contract. Inert by design: a copy becomes the project's operational `.editorconfig`.                   |
-| `biome.base.json`           | The canonical formatter configuration, consumed through Biome's native `extends`.                                                               |
-| `oxlint.base.json`          | The canonical lint configuration, consumed through Oxlint's native `extends`.                                                                   |
-| `tsconfig.base.json`        | The language-level TypeScript compiler standards.                                                                                               |
-| `tsconfig.node-direct.json` | The direct-execution TypeScript profile, which extends the baseline above.                                                                      |
-| `mcp/launch-npx-cli.mjs`    | Shared npm CLI launcher for the Chrome DevTools and Memories MCP registrations; a runtime helper, not a formatter, linter or compiler standard. |
+| File                        | Role                                                                                                                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editorconfig`              | The canonical whitespace and indentation contract. Inert by design: a copy becomes the project's operational `.editorconfig`.                                                            |
+| `biome.base.json`           | The canonical formatter configuration, consumed through Biome's native `extends`.                                                                                                        |
+| `oxlint.base.json`          | The canonical lint configuration, consumed through Oxlint's native `extends`.                                                                                                            |
+| `tsconfig.base.json`        | The language-level TypeScript compiler standards.                                                                                                                                        |
+| `tsconfig.node-direct.json` | The direct-execution TypeScript profile, which extends the baseline above.                                                                                                               |
+| `mcp/launch-npx-cli.mjs`    | Shared npm CLI launcher for the Chrome DevTools and Memories MCP registrations, referenced by OpenCode via `{file:...}`; a runtime helper, not a formatter, linter or compiler standard. |
 
 A file's own contents are the normative statement of its rules. This document does not restate them, and a project must not copy them: the values live in exactly one file each.
 
