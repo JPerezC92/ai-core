@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, normalize, parse, sep } from "node:path";
 import { TextDecoder } from "node:util";
+import { isMarkdownName } from "#scripts/references/order.ts";
 import { pathSegments } from "#scripts/references/segments.ts";
 import type { FeatureSource } from "#scripts/feature_validation/domain/ports.ts";
 
@@ -32,9 +33,8 @@ export class FilesystemFeatureSource implements FeatureSource {
 
 	discover(target: string): string[] {
 		if (isDirectory(target)) {
-			const caseInsensitive = process.platform === "win32";
 			return readdirSync(target)
-				.filter((name) => (caseInsensitive ? name.toLowerCase().endsWith(".md") : name.endsWith(".md")))
+				.filter(isMarkdownName)
 				.map((name) => normalizeReference(join(target, name)));
 		}
 		return [normalizeReference(target)];

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
 import type { AttributionPolicy } from "#scripts/attribution_scan/domain/records.ts";
-import { InputOutputFailure, readText } from "#scripts/pr_content/infrastructure/filesystem.ts";
+import { InputOutputFailure, readText } from "#scripts/text_input.ts";
 
 const policyDocumentSchema = z.object({
 	schema: z.number(),

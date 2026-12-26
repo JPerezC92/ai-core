@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
 import { readAttributionPolicy } from "#scripts/attribution_scan/infrastructure/adapters/policy_document.ts";
-import { InputOutputFailure } from "#scripts/pr_content/infrastructure/filesystem.ts";
+import { InputOutputFailure } from "#scripts/text_input.ts";
 import { makeAttributionPolicy, makeAttributionPolicyDocument } from "#tests/support/verification-fixtures.ts";
 
 const temporaryDirectories: string[] = [];

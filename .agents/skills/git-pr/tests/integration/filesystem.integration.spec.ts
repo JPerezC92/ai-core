@@ -4,12 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Publication, PublicationError } from "#scripts/pr_content/domain/records.ts";
-import {
-	InputOutputFailure,
-	readPublicationInput,
-	readText,
-	writeArtifactAtomically,
-} from "#scripts/pr_content/infrastructure/filesystem.ts";
+import { readPublicationInput, writeArtifactAtomically } from "#scripts/pr_content/infrastructure/filesystem.ts";
+import { InputOutputFailure, readText } from "#scripts/text_input.ts";
 import {
 	makeCreationDocument,
 	makeReviewDocument,

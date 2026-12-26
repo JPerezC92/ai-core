@@ -9,13 +9,7 @@ import { RenderPublication } from "#scripts/pr_content/application/render_public
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
 import type { AtomicArtifactWriter, PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
-import {
-	InputOutputFailure,
-	readPublicationInput,
-	readStdinText,
-	readText,
-	writeArtifactAtomically,
-} from "#scripts/pr_content/infrastructure/filesystem.ts";
+import { readPublicationInput, writeArtifactAtomically } from "#scripts/pr_content/infrastructure/filesystem.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
 import { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
 import { VerifyPersistedPublication } from "#scripts/pr_verification/application/verify_persisted_publication.ts";
@@ -32,6 +26,7 @@ import type {
 } from "#scripts/pr_verification/domain/records.ts";
 import { decodePersistedCapture } from "#scripts/pr_verification/infrastructure/adapters/pr_capture.ts";
 import { GitBoundaryError, GitReader } from "#scripts/pr_verification/infrastructure/git_reader.ts";
+import { InputOutputFailure, readStdinText, readText } from "#scripts/text_input.ts";
 
 const PROGRAM_NAME = "pr_publication.ts";
 const COMMAND_NAMES = ["render", "check-local", "verify"] as const;
