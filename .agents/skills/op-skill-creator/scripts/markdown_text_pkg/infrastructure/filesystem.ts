@@ -13,6 +13,7 @@ import type {
 } from "#scripts/markdown_text_pkg/domain/models.ts";
 import { CODE_INPUT, CODE_IO, CODE_POLICY, isDomainError } from "#scripts/markdown_text_pkg/domain/models.ts";
 import type { FilePort, PolicyPort } from "#scripts/markdown_text_pkg/domain/ports.ts";
+import type { JsonObject } from "#scripts/markdown_text_pkg/infrastructure/policy_document.ts";
 import { decodeEditorEntries, parsePolicy } from "#scripts/markdown_text_pkg/infrastructure/policy_document.ts";
 
 const EXCLUDED_DIRECTORY_NAMES = new Set([
@@ -133,7 +134,7 @@ export function firstDuplicateJsonKey(text: string): string | undefined {
 	return undefined;
 }
 
-function decodeJsonObject(text: string, code: string, label: string): Record<string, unknown> | DomainError {
+function decodeJsonObject(text: string, code: string, label: string): JsonObject | DomainError {
 	const duplicate = firstDuplicateJsonKey(text);
 	if (duplicate !== undefined) {
 		return failure(code, `invalid ${label} JSON: duplicate key ${duplicate}`);
@@ -147,7 +148,7 @@ function decodeJsonObject(text: string, code: string, label: string): Record<str
 	if (typeof decoded !== "object" || decoded === null || Array.isArray(decoded)) {
 		return failure(code, `${label} JSON root must be an object`);
 	}
-	return decoded as Record<string, unknown>;
+	return { fields: decoded as Record<string, unknown> };
 }
 
 export class PolicyLoader implements PolicyPort {
@@ -162,7 +163,7 @@ export class PolicyLoader implements PolicyPort {
 		if (text === undefined) return failure(CODE_POLICY, `policy is not valid UTF-8: ${display}`);
 		const decoded = decodeJsonObject(text, CODE_POLICY, "policy");
 		if (isDomainError(decoded)) return decoded;
-		return parsePolicy(decoded);
+		return parsePolicy(decoded.fields);
 	}
 }
 
@@ -209,10 +210,10 @@ export class MarkdownFilesystem implements FilePort {
 	/** Load editor settings JSON without following symlinks. */
 	loadEditorEntries(path: string, projection: EditorProjection): Record<string, EditorEntry> | DomainError {
 		const settings = this.#loadJsonObject(path);
-		return isDomainError(settings) ? settings : decodeEditorEntries(settings, projection);
+		return isDomainError(settings) ? settings : decodeEditorEntries(settings.fields, projection);
 	}
 
-	#loadJsonObject(path: string): Record<string, unknown> | DomainError {
+	#loadJsonObject(path: string): JsonObject | DomainError {
 		const display = posixDisplay(path);
 		const inspected = inspectRegularFile(path, display, CODE_INPUT, "editor");
 		if (typeof inspected !== "string") return inspected;

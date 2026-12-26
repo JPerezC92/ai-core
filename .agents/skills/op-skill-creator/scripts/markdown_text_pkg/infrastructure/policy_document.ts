@@ -32,14 +32,24 @@ const EDITOR_KEYS = ["scope", "setting_key", "overrides"];
 const OVERRIDE_KEYS = ["codepoint", "hex", "gremlins_key", "severity", "description"];
 const RULE_SEVERITIES = [SEVERITY.error, SEVERITY.warning] as const;
 
+/**
+ * A decoded JSON object. Its keys belong to the document's author, so they stay
+ * behind `fields`: a bare record holding `code` and `message` would be taken for
+ * a returned failure.
+ */
+export interface JsonObject {
+	readonly fields: Record<string, unknown>;
+}
+
 function isError(value: unknown): value is DomainError {
 	return typeof value === "object" && value !== null && "code" in value && "message" in value;
 }
 
 /** Validate a decoded JSON document against schema v1 and return a Policy. */
 export function parsePolicy(data: unknown): Policy | DomainError {
-	const root = requireObject(data, "policy root");
-	if (isError(root)) return root;
+	const object = requireObject(data, "policy root");
+	if (isError(object)) return object;
+	const root = object.fields;
 	const keysError = requireExactKeys(root, ROOT_KEYS, "policy root");
 	if (keysError !== undefined) return keysError;
 
@@ -109,8 +119,9 @@ function decodeEditorEntry(value: unknown): EditorEntry {
 }
 
 function parseDecoding(value: unknown): Decoding | DomainError {
-	const payload = requireObject(value, "decoding");
-	if (isError(payload)) return payload;
+	const object = requireObject(value, "decoding");
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, DECODING_KEYS, "decoding");
 	if (keysError !== undefined) return keysError;
 
@@ -124,8 +135,9 @@ function parseDecoding(value: unknown): Decoding | DomainError {
 }
 
 function parseInvalidSequence(value: unknown): InvalidSequence | DomainError {
-	const payload = requireObject(value, "decoding.invalid_sequence");
-	if (isError(payload)) return payload;
+	const object = requireObject(value, "decoding.invalid_sequence");
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, INVALID_SEQUENCE_KEYS, "decoding.invalid_sequence");
 	if (keysError !== undefined) return keysError;
 
@@ -163,8 +175,9 @@ function parseRules(value: unknown, invalidSequenceId: string): Rule[] | DomainE
 
 function parseRule(value: unknown, index: number): Rule | DomainError {
 	const label = `rules[${index}]`;
-	const payload = requireObject(value, label);
-	if (isError(payload)) return payload;
+	const object = requireObject(value, label);
+	if (isError(object)) return object;
+	const payload = object.fields;
 
 	const hasCodepoints = Object.hasOwn(payload, "codepoints");
 	const hasRanges = Object.hasOwn(payload, "ranges");
@@ -211,8 +224,9 @@ function parseCodepoints(value: unknown, label: string): CodepointSpec[] | Domai
 }
 
 function parseCodepointItem(value: unknown, label: string): CodepointSpec | DomainError {
-	const payload = requireObject(value, label);
-	if (isError(payload)) return payload;
+	const object = requireObject(value, label);
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, CODEPOINT_KEYS, label);
 	if (keysError !== undefined) return keysError;
 
@@ -238,8 +252,9 @@ function parseRanges(value: unknown, label: string): RangeSpec[] | DomainError {
 }
 
 function parseRangeItem(value: unknown, label: string): RangeSpec | DomainError {
-	const payload = requireObject(value, label);
-	if (isError(payload)) return payload;
+	const object = requireObject(value, label);
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, RANGE_KEYS, label);
 	if (keysError !== undefined) return keysError;
 
@@ -265,8 +280,9 @@ function parseRangeItem(value: unknown, label: string): RangeSpec | DomainError 
 }
 
 function parseEditorProjection(value: unknown): EditorProjection | DomainError {
-	const payload = requireObject(value, "editor_projection");
-	if (isError(payload)) return payload;
+	const object = requireObject(value, "editor_projection");
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, EDITOR_KEYS, "editor_projection");
 	if (keysError !== undefined) return keysError;
 
@@ -302,8 +318,9 @@ function parseEditorProjection(value: unknown): EditorProjection | DomainError {
 
 function parseOverride(value: unknown, index: number): EditorOverride | DomainError {
 	const label = `editor_projection.overrides[${index}]`;
-	const payload = requireObject(value, label);
-	if (isError(payload)) return payload;
+	const object = requireObject(value, label);
+	if (isError(object)) return object;
+	const payload = object.fields;
 	const keysError = requireExactKeys(payload, OVERRIDE_KEYS, label);
 	if (keysError !== undefined) return keysError;
 
@@ -330,11 +347,11 @@ function parseOverride(value: unknown, index: number): EditorOverride | DomainEr
 	return { codepoint, hex, gremlinsKey, severity, description };
 }
 
-function requireObject(value: unknown, label: string): Record<string, unknown> | DomainError {
+function requireObject(value: unknown, label: string): JsonObject | DomainError {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		return { code: CODE_POLICY, message: `${label} must be an object` };
 	}
-	return value as Record<string, unknown>;
+	return { fields: value as Record<string, unknown> };
 }
 
 function requireExactKeys(

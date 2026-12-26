@@ -76,6 +76,20 @@ describe("checker CLI", () => {
 		expect(result.stderr).toContain("policy: unsupported policy version: 2");
 	});
 
+	// Bug: this policy ended in a TypeError with exit 1, the content-error status.
+	it("exits 2 without a stack trace when the policy holds only code and message keys", () => {
+		const root = temporaryRoot();
+		const policy = writePolicy(root, { code: 1, message: 2 });
+		const document = writeMarkdown(root, "clean.md", "plain\n");
+
+		const result = run(["--policy", policy, document]);
+
+		expect(result.status).toBe(2);
+		expect(result.stderr).toBe(
+			"policy: policy root: missing decoding, default_classification, editor_projection, id, rules, version; unknown code, message\n",
+		);
+	});
+
 	it("exits 2 when --policy is missing", () => {
 		const result = run(["some.md"]);
 		expect(result.status).toBe(2);
