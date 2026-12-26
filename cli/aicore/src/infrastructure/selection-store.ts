@@ -29,8 +29,11 @@ export class CorruptSelectionError extends Error {
 	}
 }
 
+/** The selection file's only accepted schema version. */
+const SELECTION_VERSION = 1;
+
 type StoredDocument = {
-	readonly version: 1;
+	readonly version: typeof SELECTION_VERSION;
 	readonly target: string;
 	readonly editor: string;
 };
@@ -88,7 +91,7 @@ export class LocalJsonSelectionStore implements SelectionStore {
 			throw new CorruptSelectionError(`operator selection file is not a JSON object: ${this.#path}.`);
 		}
 		const document = parsed as Record<string, unknown>;
-		if (document["version"] !== 1) {
+		if (document["version"] !== SELECTION_VERSION) {
 			throw new CorruptSelectionError(
 				`operator selection file has an unsupported version (${String(document["version"])}): ` +
 					`${this.#path}. Delete the file to start fresh.`,
@@ -100,7 +103,7 @@ export class LocalJsonSelectionStore implements SelectionStore {
 
 	async write(selection: SavedSelection): Promise<void> {
 		const document: StoredDocument = {
-			version: 1,
+			version: SELECTION_VERSION,
 			target: selection.target,
 			editor: selection.editor,
 		};

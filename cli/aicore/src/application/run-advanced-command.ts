@@ -13,9 +13,10 @@
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
-import { EDITOR_PROFILES, isEditorProfile } from "#domain/synchronization/editor-profile.ts";
-import { failed, invalid, type OperationOutcome } from "#domain/synchronization/failures.ts";
-import { resolveUnits } from "#domain/rules/invocation.ts";
+import { succeed, type Result } from "#domain/failures.ts";
+import type { CommandName } from "#domain/synchronization/constants.ts";
+import type { OperationOutcome } from "#domain/synchronization/failures.ts";
+import { resolveEditor, resolveUnits } from "#domain/rules/selection.ts";
 
 /** The operations one advanced command can dispatch to. */
 export type AdvancedCommandDependencies = {
@@ -25,7 +26,7 @@ export type AdvancedCommandDependencies = {
 
 /** What one advanced command was asked to do, and the arguments it was given. */
 export type AdvancedRequest = {
-	readonly command: "check" | "apply" | "init";
+	readonly command: CommandName;
 	/** The typed request the command runs once its arguments are accepted. */
 	readonly request: SynchronizationRequest;
 	/** The editor the operator named, before the profile contract is applied. */
@@ -41,14 +42,17 @@ export class RunAdvancedCommand {
 		this.#operations = operations;
 	}
 
-	async execute(request: AdvancedRequest): Promise<OperationOutcome> {
+	async execute(request: AdvancedRequest): Promise<Result<OperationOutcome>> {
 		const units = resolveUnits(request.requestedUnits);
 		if (!units.ok) {
-			return failed(invalid(units.failure.message));
+			return units;
 		}
-		const rejected = validateEditor(request);
-		if (rejected !== null) {
-			return rejected;
+		// An editor the profiles do not implement is refused before anything is touched.
+		if (request.requestedEditor !== undefined) {
+			const editor = resolveEditor(request.requestedEditor);
+			if (!editor.ok) {
+				return editor;
+			}
 		}
 
 		const typed: SynchronizationRequest =
@@ -56,33 +60,18 @@ export class RunAdvancedCommand {
 
 		switch (request.command) {
 			case "check":
-				return this.#operations.check.execute(typed);
+				return succeed(await this.#operations.check.execute(typed));
 			case "apply":
 			case "init":
-				return this.#operations.synchronize.execute({
-					bindingsPath: typed.bindingsPath,
-					sourceRoot: typed.sourceRoot,
-					destinationRoot: typed.destinationRoot,
-					editor: typed.editor,
-					...(typed.units === undefined ? {} : { units: typed.units }),
-				});
+				return succeed(
+					await this.#operations.synchronize.execute({
+						bindingsPath: typed.bindingsPath,
+						sourceRoot: typed.sourceRoot,
+						destinationRoot: typed.destinationRoot,
+						editor: typed.editor,
+						...(typed.units === undefined ? {} : { units: typed.units }),
+					}),
+				);
 		}
 	}
-}
-
-/**
- * Validate the editor argument before a command starts.
- *
- * An editor the profiles do not implement is an argument error: it is reported
- * as invalid input and touches nothing. The unit selection is validated by the
- * domain rule that owns it.
- */
-function validateEditor(request: AdvancedRequest): OperationOutcome | null {
-	const editor = request.requestedEditor;
-	if (editor !== undefined && !isEditorProfile(editor)) {
-		return failed(
-			invalid(`argument --editor: unknown editor '${editor}' (supported: ${EDITOR_PROFILES.join(", ")})`),
-		);
-	}
-	return null;
 }

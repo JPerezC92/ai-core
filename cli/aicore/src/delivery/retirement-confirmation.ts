@@ -9,7 +9,7 @@
 
 import { createInterface } from "node:readline/promises";
 
-import type { RetirementConfirmer } from "#application/synchronization/confirm-retirements.ts";
+import type { RetirementConfirmer } from "#domain/ports/retirement-confirmer.ts";
 
 export class ConsoleRetirementConfirmer implements RetirementConfirmer {
 	readonly #interactive: boolean;

@@ -20,6 +20,9 @@ const MCP_KEY = "mcp";
 const QMD_SERVER_KEY = "qmd";
 const SERVERS_KEY = "servers";
 
+/** Opens the object that lets the JSONC reader parse a bare `mcp` value. */
+const MCP_WRAPPER_PREFIX = `{"${MCP_KEY}":`;
+
 /** One span replacement; a zero-width span inserts its text. */
 type Edit = {
 	readonly start: number;
@@ -66,11 +69,19 @@ export function mergeTopLevel(
 			);
 			continue;
 		}
-		if (
-			member.key === MCP_KEY &&
-			mergeMcpServers(sourceText, member, destinationText, existing, edits, projectName, omitMcpServers)
-		) {
-			continue;
+		if (member.key === MCP_KEY) {
+			const serverEdits = mcpServerEdits(
+				sourceText,
+				member,
+				destinationText,
+				existing,
+				projectName,
+				omitMcpServers,
+			);
+			if (serverEdits !== null) {
+				edits.push(...serverEdits);
+				continue;
+			}
 		}
 		edits.push({
 			start: existing.valueStart,
@@ -131,7 +142,7 @@ export function isMerged(
 		const effective =
 			key === MCP_KEY && sourceMember !== undefined
 				? parseJsoncObject(
-						`{"mcp":${effectiveMcpValueText(sourceText, sourceMember, projectName, omitMcpServers)}}`,
+						`${MCP_WRAPPER_PREFIX}${effectiveMcpValueText(sourceText, sourceMember, projectName, omitMcpServers)}}`,
 					)
 				: null;
 		const expected =
@@ -149,20 +160,21 @@ export function isMerged(
 	return true;
 }
 
-function mergeMcpServers(
+/** The edits that merge `mcp.servers` by name, or `null` when a side holds no servers object. */
+function mcpServerEdits(
 	sourceText: string,
 	sourceSpan: JsoncMember,
 	destinationText: string,
 	destinationSpan: JsoncMember,
-	edits: Edit[],
 	projectName: string,
 	omitMcpServers: ReadonlySet<string>,
-): boolean {
+): readonly Edit[] | null {
 	const sourceServers = serversObject(sourceSpan);
 	const destinationServers = serversObject(destinationSpan);
 	if (sourceServers === null || destinationServers === null) {
-		return false;
+		return null;
 	}
+	const edits: Edit[] = [];
 	const destinationMembers = membersByKey(destinationServers.members);
 	const inserted: string[] = [];
 	for (const member of sourceServers.members) {
@@ -194,7 +206,7 @@ function mergeMcpServers(
 		const closeIndex = destinationServers.closeIndex;
 		edits.push({ start: closeIndex, end: closeIndex, text: `${separator}\n${body}\n${closeIndent}` });
 	}
-	return true;
+	return edits;
 }
 
 /** Return the `servers` object body nested under an `mcp` value, if any. */
@@ -343,9 +355,9 @@ function effectiveMcpValueText(
 	if (omitMcpServers.size === 0) {
 		return valueText;
 	}
-	const wrapper = `{"mcp":${valueText}}`;
+	const wrapper = `${MCP_WRAPPER_PREFIX}${valueText}}`;
 	const parsed = parseJsoncObject(wrapper);
-	const mcp = parsed?.value["mcp"];
+	const mcp = parsed?.value[MCP_KEY];
 	if (parsed === null || !isMapping(mcp) || !isMapping(mcp[SERVERS_KEY])) {
 		return valueText;
 	}
@@ -357,8 +369,8 @@ function effectiveMcpValueText(
 	const kept = serverEntry.members.members
 		.filter((entry) => !omitMcpServers.has(entry.key))
 		.map((entry) => wrapper.slice(entry.memberStart, entry.valueEnd));
-	const start = serverEntry.valueStart - '{"mcp":'.length;
-	const end = serverEntry.valueEnd - '{"mcp":'.length;
+	const start = serverEntry.valueStart - MCP_WRAPPER_PREFIX.length;
+	const end = serverEntry.valueEnd - MCP_WRAPPER_PREFIX.length;
 	return `${valueText.slice(0, start)}{${kept.join(",")}}${valueText.slice(end)}`;
 }
 

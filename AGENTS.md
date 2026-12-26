@@ -11,6 +11,19 @@ This repository is **AICore** — a reusable, agnostic orchestration core distri
 - **Accepted debt register:** `docs/debt.md`. The entry format, allocation rules and retirement procedure are owned by `.aicore/core/knowledge/debt-policy.md`; this project's register holds its entries and its next-ID counter.
 - **Escalation routing:** no organizational routing bindings, application assignment rows or executed-route records are defined here. The policy is `.aicore/core/knowledge/escalation-policy.md`.
 
+### Architecture complexity levels
+
+Each package records its `C11` level from `.aicore/core/architecture/implementation/architecture.md`.
+
+| Package                            | Level | Reason                                                  |
+| ---------------------------------- | ----- | ------------------------------------------------------- |
+| `cli/aicore`                       | L3    | Full layers and `execute()` operations.                 |
+| `.agents/skills/git-pr`            | L3    | Full layers and `execute()` operations.                 |
+| `.agents/skills/incident-workflow` | L3    | Full layers and `execute()` operations.                 |
+| `.agents/skills/odd-workflow`      | L3    | Full layers and `execute()` operations.                 |
+| `.agents/skills/op-model`          | L2    | One operation: the marginal case takes the lower level. |
+| `.agents/skills/op-skill-creator`  | L2    | One operation: the marginal case takes the lower level. |
+
 ### Git base binding
 
 - The protected upstream base is `origin/main`: remote `origin`, branch `main`. Herald 📯 (Release Manager) reads these values from here; they are this project's binding, not a shared default.

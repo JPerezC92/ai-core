@@ -2,11 +2,11 @@
  * Infrastructure: the persisted bindings document.
  *
  * The adapter reads the file, hands the YAML text to the document reader, and
- * asks the domain's schema rule whether it is a valid document. Nothing here
- * decides what a valid document is.
+ * hands the parsed data to the document mapping, which answers `null` for a
+ * malformed one.
  */
 
-import { bindingsRecord, parseBindingsDocument } from "#domain/synchronization/bindings.ts";
+import { bindingsRecord, parseBindingsDocument } from "#infrastructure/adapters/bindings-document.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import type { BindingsStore } from "#domain/synchronization/ports.ts";
 

@@ -11,8 +11,11 @@
 
 import { type SynchronizationFailure, invalid } from "./failures.ts";
 
+/** The one editor whose project configuration references a local secret. */
+export const OPENCODE_EDITOR = "opencode";
+
 /** The editors a destination can be enrolled for. */
-export const EDITOR_PROFILES = ["opencode", "cursor"] as const;
+export const EDITOR_PROFILES = [OPENCODE_EDITOR, "cursor"] as const;
 
 /** One editor profile. */
 export type EditorProfile = (typeof EDITOR_PROFILES)[number];
@@ -23,7 +26,7 @@ export type EditorProfile = (typeof EDITOR_PROFILES)[number];
  * It is the only profile that existed before editor profiles were introduced,
  * so an enrollment that predates them keeps its meaning.
  */
-export const DEFAULT_EDITOR_PROFILE: EditorProfile = "opencode";
+export const DEFAULT_EDITOR_PROFILE: EditorProfile = OPENCODE_EDITOR;
 
 /**
  * The framing a delivered source receives on its way to one editor.

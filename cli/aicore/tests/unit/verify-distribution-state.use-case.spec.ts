@@ -8,8 +8,9 @@
 
 import { describe, expect, test } from "vitest";
 
+import { ReadClearanceModes } from "#application/synchronization/clearance-modes.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
+import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import type { BindingsStore, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
 
@@ -59,7 +60,9 @@ function verify(harness: Harness) {
 		enumerateFilesUnder: async () => [],
 	} as unknown as FilesystemLayout;
 
-	return new VerifyDestinations({ bindings, clearance, layout }).execute({
+	const clearanceModes = new ReadClearanceModes({ clearance, layout });
+
+	return new VerifyDestinations({ bindings, clearanceModes, layout }).execute({
 		sourceRoot: SOURCE_ROOT,
 		destinationRoot: DESTINATION_ROOT,
 		bindingsPath: BINDINGS_PATH,

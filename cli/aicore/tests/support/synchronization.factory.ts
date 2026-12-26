@@ -12,7 +12,7 @@
 
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
+import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import { CLEARANCE_SCHEMA, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import type { ClearanceLoad } from "#domain/synchronization/ports.ts";
 

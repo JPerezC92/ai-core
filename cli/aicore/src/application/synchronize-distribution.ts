@@ -8,16 +8,15 @@
  * records the desired set as the new inventory. No content is interpreted.
  */
 
-import { isExcludedSource, protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
+import { protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import { omitMcpServersOf, withinSelectedUnits } from "#domain/synchronization/clearance.ts";
+import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
 import { renderCollisionReport } from "#domain/synchronization/collision-report.ts";
 import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
 import type { EditorProfile } from "#domain/synchronization/editor-profile.ts";
 import { effectiveEditor, editorMismatch } from "#domain/synchronization/editor-profile.ts";
 import type {
 	BindingsStore,
-	ClearanceStore,
 	DestinationFiles,
 	FilesystemLayout,
 	PlannedMutation,
@@ -27,23 +26,22 @@ import type {
 	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
-import { invalidClearance, readClearanceModes } from "./synchronization/clearance-modes.ts";
+import { invalidClearance, type ReadClearanceModes } from "./synchronization/clearance-modes.ts";
+import type { EnsureOpenCodeSecrets } from "./synchronization/ensure-open-code-secrets.ts";
+import type { PlanOpenCodeSecrets } from "./synchronization/plan-open-code-secrets.ts";
 import {
-	ensureOpenCodeSecrets,
-	planOpenCodeSecretWrites,
-	prepareOpenCodeSecrets,
-} from "./synchronization/open-code-secrets.ts";
-import {
+	CLEARANCE_FILENAME,
 	COLLISION_LIST_THRESHOLD,
 	type BindingMode,
 	type DistributionUnit,
 	MODE_MERGE,
 	SELECTABLE_UNITS,
 } from "#domain/synchronization/constants.ts";
+import { desiredDistribution } from "#domain/synchronization/desired-distribution.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
 import { type DistributionPlan, PlanDistribution } from "./synchronization/plan-distribution.ts";
 import { ConfirmRetirements } from "./synchronization/confirm-retirements.ts";
-import type { AdoptionConfirmer } from "./synchronization/confirm-adoption.ts";
+import type { AdoptionConfirmer } from "#domain/ports/adoption-confirmer.ts";
 
 /** What one synchronization run is asked to do. */
 export type SynchronizeDistributionRequest = {
@@ -59,7 +57,9 @@ export type SynchronizeDistributionRequest = {
 /** Collaborators the run needs. */
 export type SynchronizeDistributionDependencies = {
 	readonly bindings: BindingsStore;
-	readonly clearance: ClearanceStore;
+	readonly clearanceModes: ReadClearanceModes;
+	readonly planSecrets: PlanOpenCodeSecrets;
+	readonly ensureSecrets: EnsureOpenCodeSecrets;
 	readonly destinations: DestinationFiles;
 	readonly layout: FilesystemLayout;
 	readonly guard: WriteTargetGuard;
@@ -79,7 +79,9 @@ export class SynchronizeDistribution {
 	async execute(request: SynchronizeDistributionRequest): Promise<OperationOutcome> {
 		const {
 			bindings,
-			clearance: store,
+			clearanceModes,
+			planSecrets,
+			ensureSecrets,
 			destinations,
 			layout,
 			guard,
@@ -112,14 +114,13 @@ export class SynchronizeDistribution {
 			return failed(protectedExclusion);
 		}
 
-		const clearance = await readClearanceModes(store, layout, request.sourceRoot, editor);
+		const clearance = await clearanceModes.execute(request.sourceRoot, editor);
+		const clearancePath = layout.join(request.sourceRoot, CLEARANCE_FILENAME);
 		if (!clearance.exists) {
-			return failed(
-				drift(`missing clearance file: ${layout.join(request.sourceRoot, "distribution-clearance.json")}`),
-			);
+			return failed(drift(`missing clearance file: ${clearancePath}`));
 		}
 		if (clearance.entries === null) {
-			return failed(invalidClearance(layout.join(request.sourceRoot, "distribution-clearance.json"), clearance));
+			return failed(invalidClearance(clearancePath, clearance));
 		}
 
 		// Every path whose contents this run reads is cleared before it is read.
@@ -144,13 +145,12 @@ export class SynchronizeDistribution {
 		}
 
 		let desired: DesiredEntry[] = [];
-		for (const [source, destination] of clearance.destinations) {
-			if (isExcludedSource(source, document.exclude)) {
-				continue;
-			}
-			if (!withinSelectedUnits(source, clearance.entries, units)) {
-				continue;
-			}
+		for (const [source, destination] of desiredDistribution(
+			clearance.destinations,
+			clearance.entries,
+			document.exclude,
+			units,
+		)) {
 			const mode = clearance.modes.get(source);
 			if (mode === undefined) {
 				continue;
@@ -246,26 +246,22 @@ export class SynchronizeDistribution {
 				path: layout.join(request.destinationRoot, deletion),
 			})),
 		];
-		const preparation = await prepareOpenCodeSecrets(editor, request.destinationRoot, payload, layout);
-		if (preparation.readsIgnore) {
-			const ignoreRefusal = await guard.refuse({
+		const secrets = await planSecrets.execute({
+			editor,
+			destinationRoot: request.destinationRoot,
+			payload,
+			preflight: {
 				command: "apply",
 				sourceRoot: request.sourceRoot,
 				destinationRoot: request.destinationRoot,
 				bindingsPath: request.bindingsPath,
 				document,
 				modes: clearance.modes,
-				phase: "read",
-				readPaths: [{ path: preparation.paths.gitignore, owner: "secret" }],
-			});
-			if (ignoreRefusal !== null) {
-				return failed(ignoreRefusal);
-			}
-		}
-		const secretMutations = await planOpenCodeSecretWrites(editor, preparation, payload, {
-			destinations,
-			layout,
+			},
 		});
+		if (!secrets.ok) {
+			return failed(secrets.failure);
+		}
 
 		// Every write and deletion this run would perform is refused before the
 		// first one when a target is unsafe: a link, a non-regular file, a path
@@ -281,7 +277,7 @@ export class SynchronizeDistribution {
 				kind: "file-delete" as const,
 				owner: "payload" as const,
 			})),
-			...secretMutations,
+			...secrets.mutations,
 		];
 		const refusal = await guard.refuse({
 			command: "apply",
@@ -313,7 +309,7 @@ export class SynchronizeDistribution {
 		for (const deletion of planned.deletions) {
 			await destinations.remove(layout.join(request.destinationRoot, deletion));
 		}
-		await ensureOpenCodeSecrets(editor, request.destinationRoot, { destinations, layout });
+		await ensureSecrets.execute(editor, request.destinationRoot);
 
 		const pinned: BindingsDocument = {
 			...document,

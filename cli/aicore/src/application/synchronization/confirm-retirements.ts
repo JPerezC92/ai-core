@@ -7,10 +7,7 @@
  * to retire never asks.
  */
 
-/** Asks one question and returns the user's answer. */
-export type RetirementConfirmer = {
-	confirm(paths: readonly string[]): Promise<boolean>;
-};
+import type { RetirementConfirmer } from "#domain/ports/retirement-confirmer.ts";
 
 /** The run's next step after asking. */
 export type RetirementDecision =

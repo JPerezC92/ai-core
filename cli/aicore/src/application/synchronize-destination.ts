@@ -19,8 +19,13 @@ import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 import type { SelectionStore } from "#domain/ports/selection-store.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
-import { resolveEditor, resolveUnits } from "#domain/rules/invocation.ts";
-import { resolveDestinationEditor, resolveDestinationPath, selectionToSave } from "#domain/rules/selection.ts";
+import {
+	resolveDestinationEditor,
+	resolveDestinationPath,
+	resolveEditor,
+	resolveUnits,
+	selectionToSave,
+} from "#domain/rules/selection.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
 
 export type SynchronizeRequest = {
@@ -71,14 +76,18 @@ export class SynchronizeDestination {
 		const destination = files.resolve(destinationResult.value);
 
 		if (!(await files.isDirectory(destination))) {
-			return fail("invalid-destination", `destination is not a directory: ${destination}. Nothing was written.`);
+			return fail({
+				code: "invalid-destination",
+				message: `destination is not a directory: ${destination}. Nothing was written.`,
+			});
 		}
 		if (files.isInside(checkoutRoot, destination)) {
-			return fail(
-				"invalid-destination",
-				`destination is inside the AICore checkout: ${destination}. ` +
+			return fail({
+				code: "invalid-destination",
+				message:
+					`destination is inside the AICore checkout: ${destination}. ` +
 					"The source tree is read-only to synchronization; choose a separate project.",
-			);
+			});
 		}
 
 		const bindingsPath = `${destination}/${BINDINGS_RELATIVE_PATH}`;

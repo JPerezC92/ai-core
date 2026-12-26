@@ -3,9 +3,8 @@
  *
  * Two behavioral concerns, one per group: the operation routes an accepted
  * command to the operation that performs it and returns that operation's domain
- * result unchanged, and it owns the argument-validity policy — the revision
- * syntax, an editor the profiles do not implement, and a flag only `init`
- * accepts — refusing each before anything is dispatched (contract T2, C5).
+ * result, and it refuses an editor the profiles do not implement before anything
+ * is dispatched (contract T2, C5).
  */
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -47,7 +46,7 @@ describe("command routing", () => {
 				requestedEditor: "opencode",
 				requestedUnits: [],
 			}),
-		).resolves.toBe(outcome);
+		).resolves.toStrictEqual({ ok: true, value: outcome });
 		expect(operations.check.execute).toHaveBeenCalledTimes(1);
 		expect(operations.synchronize.execute).not.toHaveBeenCalled();
 
@@ -59,7 +58,7 @@ describe("command routing", () => {
 					requestedEditor: "opencode",
 					requestedUnits: [],
 				}),
-			).resolves.toBe(outcome);
+			).resolves.toStrictEqual({ ok: true, value: outcome });
 		}
 		expect(operations.synchronize.execute).toHaveBeenCalledTimes(2);
 		expect(operations.synchronize.execute).toHaveBeenCalledWith(makeSynchronizationRequest());
@@ -84,8 +83,9 @@ describe("argument-validity policy", () => {
 		expect(outcome).toStrictEqual({
 			ok: false,
 			failure: {
-				code: "invalid",
-				message: "argument --editor: unknown editor 'vim' (supported: opencode, cursor)",
+				code: "unsupported-editor",
+				editor: "vim",
+				message: 'unknown editor "vim". Supported: opencode, cursor.',
 			},
 		});
 		expectNoDispatch(operations);

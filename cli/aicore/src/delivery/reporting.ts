@@ -6,30 +6,14 @@
  * (contract C6, scripts-shape P2).
  */
 
+import { EXIT_DRIFT, EXIT_OK } from "#delivery/exit-status.ts";
 import {
 	reportOutcome,
 	synchronizationNotCurrent,
 	type SynchronizationReport,
 } from "#delivery/synchronization-report.ts";
-import type { Failure } from "#domain/failures.ts";
 import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
-
-/** Process exit statuses, matching the published exit contract. */
-export const EXIT_OK = 0;
-export const EXIT_DRIFT = 1;
-export const EXIT_INVALID = 2;
-
-const EXIT_BY_FAILURE = {
-	"unavailable-configuration": EXIT_INVALID,
-	"unsupported-editor": EXIT_INVALID,
-	"unknown-editor": EXIT_INVALID,
-	"invalid-destination": EXIT_INVALID,
-} as const;
-
-export function exitStatusForFailure(failure: Failure): number {
-	return EXIT_BY_FAILURE[failure.code];
-}
 
 /** Render one reported result as the lines the operator reads. */
 export function renderReport(report: SynchronizationReport): {

@@ -26,8 +26,3 @@ export const LOCAL_CONFIG_RELATIVE_PATH = ".aicore/local.json";
 
 /** Overrides where the operator-local selection file lives. */
 export const LOCAL_CONFIG_OVERRIDE_ENV_VAR = "AICORE_LOCAL_CONFIG";
-
-/** Commands the engine exposes and the wrapper forwards unchanged. */
-export const ADVANCED_COMMANDS = ["check", "apply", "init"] as const;
-
-export type AdvancedCommand = (typeof ADVANCED_COMMANDS)[number];

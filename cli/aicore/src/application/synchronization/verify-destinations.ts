@@ -7,20 +7,25 @@
  * content and never writes.
  */
 
-import { isExcludedSource, protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";
-import { withinSelectedUnits } from "#domain/synchronization/clearance.ts";
-import { BASELINE_UNIT, type DistributionUnit, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
+import { protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";
+import {
+	BASELINE_UNIT,
+	CLEARANCE_FILENAME,
+	type DistributionUnit,
+	SELECTABLE_UNITS,
+} from "#domain/synchronization/constants.ts";
+import { desiredDistribution } from "#domain/synchronization/desired-distribution.ts";
 import { editorMismatch, effectiveEditor } from "#domain/synchronization/editor-profile.ts";
 import { drift, failed, invalid, succeeded, type OperationOutcome } from "#domain/synchronization/failures.ts";
-import type { BindingsStore, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
+import type { BindingsStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
 
-import { invalidClearance, readClearanceModes } from "./clearance-modes.ts";
+import { invalidClearance, type ReadClearanceModes } from "./clearance-modes.ts";
 import type { SynchronizationRequest } from "./requests.ts";
 
 /** Collaborators the verification needs. */
 export type VerifyDestinationsDependencies = {
 	readonly bindings: BindingsStore;
-	readonly clearance: ClearanceStore;
+	readonly clearanceModes: ReadClearanceModes;
 	readonly layout: FilesystemLayout;
 };
 
@@ -32,7 +37,7 @@ export class VerifyDestinations {
 	}
 
 	async execute(request: SynchronizationRequest): Promise<OperationOutcome> {
-		const { bindings, clearance: store, layout } = this.#dependencies;
+		const { bindings, clearanceModes, layout } = this.#dependencies;
 
 		const loaded = await bindings.load(request.bindingsPath);
 		if (loaded === null) {
@@ -53,8 +58,8 @@ export class VerifyDestinations {
 		const document = withOptOuts(loaded);
 		const units = request.units ?? loaded.units;
 
-		const clearance = await readClearanceModes(store, layout, request.sourceRoot, editor);
-		const clearancePath = layout.join(request.sourceRoot, "distribution-clearance.json");
+		const clearance = await clearanceModes.execute(request.sourceRoot, editor);
+		const clearancePath = layout.join(request.sourceRoot, CLEARANCE_FILENAME);
 		if (!clearance.exists) {
 			return failed(drift(`missing clearance file: ${clearancePath}`));
 		}
@@ -62,16 +67,11 @@ export class VerifyDestinations {
 			return failed(invalidClearance(clearancePath, clearance));
 		}
 
-		const desired = new Set<string>();
-		for (const [source, destination] of clearance.destinations) {
-			if (isExcludedSource(source, document.exclude)) {
-				continue;
-			}
-			if (!withinSelectedUnits(source, clearance.entries, units)) {
-				continue;
-			}
-			desired.add(destination);
-		}
+		const desired = new Set(
+			desiredDistribution(clearance.destinations, clearance.entries, document.exclude, units).map(
+				([, destination]) => destination,
+			),
+		);
 
 		for (const destination of desired) {
 			const path = layout.join(request.destinationRoot, destination);
