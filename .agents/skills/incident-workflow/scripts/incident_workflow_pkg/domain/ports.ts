@@ -10,6 +10,8 @@ export interface CloseOutSnapshot {
 	readonly workingAnalysisFiles: string[];
 	readonly analysisContents: Record<string, string>;
 	readonly responseDraftPresent: boolean;
+	readonly responseDraftPublicPayload: string | null;
+	readonly userPlacementRequest: string | null;
 	readonly screenshotsDirPresent: boolean;
 	readonly validationsDirPresent: boolean;
 	readonly missingImagePaths: string[];

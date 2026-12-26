@@ -1,4 +1,5 @@
 import { readCitedPaths, routeInsideTicket } from "#scripts/incident_workflow_pkg/domain/citations.ts";
+import { extractPublicPayload, readUserPlacementRequest } from "#scripts/incident_workflow_pkg/domain/close-out.ts";
 import type { CloseOutSnapshot, TicketFiles } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 import { REQUIRED_ANALYSIS_FILES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
 import {
@@ -33,6 +34,10 @@ export class ReadTicketSet {
 			.sort();
 		const ticketContent = ticketFileNames.length === 1 ? files.readText(ticketDir, ticketFileNames[0]!) : null;
 		const citedPaths = ticketContent === null ? [] : readCitedPaths(ticketContent);
+		const responseDraftPresent = files.isFile(ticketDir, TICKET_LAYOUT.responseDraft);
+		const responseDraftContent = responseDraftPresent
+			? files.readText(ticketDir, TICKET_LAYOUT.responseDraft)
+			: null;
 		return {
 			ticketFileNames,
 			ticketContent,
@@ -40,7 +45,10 @@ export class ReadTicketSet {
 			workingAnalysisFiles,
 			analysisContents,
 			...this.#classifyCitations(ticketDir, citedPaths),
-			responseDraftPresent: files.isFile(ticketDir, TICKET_LAYOUT.responseDraft),
+			responseDraftPresent,
+			responseDraftPublicPayload:
+				responseDraftContent === null ? null : extractPublicPayload(responseDraftContent),
+			userPlacementRequest: responseDraftContent === null ? null : readUserPlacementRequest(responseDraftContent),
 			screenshotsDirPresent: files.isDirectory(ticketDir, TICKET_LAYOUT.screenshots),
 			validationsDirPresent: files.isDirectory(ticketDir, TICKET_LAYOUT.validations),
 			leftoverDownloadFiles: files.listFilesUnder(ticketDir, TICKET_LAYOUT.downloads).sort(),

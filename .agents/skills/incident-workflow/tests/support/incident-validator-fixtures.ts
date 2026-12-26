@@ -71,6 +71,8 @@ export function makeSnapshot(overrides: Partial<CloseOutSnapshot> = {}): CloseOu
 			"state.md": "---\n---\n",
 		},
 		responseDraftPresent: true,
+		responseDraftPublicPayload: "",
+		userPlacementRequest: null,
 		screenshotsDirPresent: true,
 		validationsDirPresent: true,
 		missingImagePaths: [],

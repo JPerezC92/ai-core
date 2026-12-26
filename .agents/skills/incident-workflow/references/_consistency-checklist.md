@@ -70,6 +70,7 @@ Run every command from the project root. The validator enforces only the mechani
 - Exactly one `ticket_<id>.md` record exists — zero or multiple is a halt. _(delegated)_
 - Working set complete and exact: `analysis/state.md`, `01-identify.md`, `02-investigate.md`, `03-synthesize.md` — nothing missing, nothing unexpected; `Phase: synthesize`. _(delegated)_
 - `response-draft.md` and the `screenshots/` and `validations/` directories are present. _(delegated)_
+- Every image (`<img>`, Markdown or `{{imageN}}`) and its caption in `response-draft.md`'s `## Public payload` sits at the end after all prose and any collapsible block; an image or caption earlier than the end fails unless `## Internal-only metadata` records `User placement request: <texto>` with text. HTML comments are ignored and other sections are not read. _(delegated for PRE-CLOSE-12; analysis for whether the recorded request reflects the user's explicit words)_
 - Every machine-addressable `path:` recorded in the ticket record is spelled ticket-folder-relative (`screenshots/response-N/<filename>`) and resolves inside the ticket folder to an existing file; repo-relative spellings and `downloads/` paths fail. _(delegated)_
 - Identification/register consistency holds for the cited `P-NNN`. _(delegated)_
 - The mode is read-only: no ticket file is created, edited, renamed, or deleted. _(delegated — non-mutation)_
@@ -109,4 +110,4 @@ Run every command from the project root. The validator enforces only the mechani
 
 ## Loop rule
 
-The validator enforces only the mechanical/repetitive subset (field presence, fraction/enum parse, section/label presence, unfilled tokens, kill-switch caps, cited-`P-NNN`/lifecycle consistency, pre-close readiness, and close-out file presence). Every value that must match evidence — SLA, discriminator evidence, verdict rationale, counters, naming, folder contents, and step context — is verified by the analysis pass against this checklist; a value is never invented to satisfy a check.
+The validator enforces only the mechanical/repetitive subset (field presence, fraction/enum parse, section/label presence, unfilled tokens, kill-switch caps, cited-`P-NNN`/lifecycle consistency, pre-close readiness, image placement, and close-out file presence). Every value that must match evidence — SLA, discriminator evidence, verdict rationale, counters, naming, folder contents, and step context — is verified by the analysis pass against this checklist; a value is never invented to satisfy a check.
