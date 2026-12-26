@@ -21,6 +21,7 @@ const runtimeFiles = [
 	"scripts/text/decimal_digits.ts",
 	"scripts/text/quoted_value.ts",
 	"scripts/references/order.ts",
+	"scripts/references/filesystem.ts",
 	"scripts/references/segments.ts",
 	"scripts/feature_file_validation/application/validate_feature_files.ts",
 	"scripts/feature_file_validation/infrastructure/filesystem.ts",
