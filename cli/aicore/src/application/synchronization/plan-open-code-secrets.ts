@@ -16,10 +16,10 @@ import type {
 	FilesystemLayout,
 	PlannedMutation,
 	PlannedPayload,
-	WriteTargetGuard,
-	WriteTargetRequest,
 } from "#domain/synchronization/ports.ts";
 import { projectedPayloadText } from "#domain/synchronization/write-targets.ts";
+
+import type { RefuseUnsafeTargets, WriteTargetRequest } from "./refuse-unsafe-targets.ts";
 
 export type OpenCodeSecretsPlanRequest = {
 	readonly editor: EditorProfile;
@@ -36,7 +36,7 @@ export type OpenCodeSecretsPlan =
 export type PlanOpenCodeSecretsDependencies = {
 	readonly destinations: DestinationFiles;
 	readonly layout: FilesystemLayout;
-	readonly guard: WriteTargetGuard;
+	readonly guard: RefuseUnsafeTargets;
 };
 
 export class PlanOpenCodeSecrets {
@@ -61,7 +61,7 @@ export class PlanOpenCodeSecrets {
 		const gitignorePath = layout.join(destinationRoot, OPENCODE_SECRETS_PATHS.gitignore);
 		let gitignore = projectedPayloadText(gitignorePath, payload);
 		if (gitignore === undefined) {
-			const refusal = await guard.refuse({
+			const refusal = await guard.execute({
 				...preflight,
 				phase: "read",
 				readPaths: [{ path: gitignorePath, owner: "secret" }],

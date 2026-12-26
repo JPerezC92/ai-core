@@ -19,6 +19,7 @@ import type { SynchronizeOutcome } from "#domain/outcomes.ts";
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 import type { SelectionStore } from "#domain/ports/selection-store.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
+import { isWithin } from "#domain/synchronization/write-targets.ts";
 import {
 	resolveDestinationEditor,
 	resolveDestinationPath,
@@ -81,7 +82,7 @@ export class SynchronizeDestination {
 				message: `destination is not a directory: ${destination}. Nothing was written.`,
 			});
 		}
-		if (files.isInside(checkoutRoot, destination)) {
+		if (isWithin(destination, checkoutRoot)) {
 			return fail({
 				code: "invalid-destination",
 				message:

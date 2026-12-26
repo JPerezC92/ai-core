@@ -100,21 +100,15 @@ export function makeOperations(): OperationDoubles {
 
 /** A filesystem double describing an imaginary destination. */
 export function makeFilesystem(
-	options: {
-		readonly directories?: readonly string[];
-		readonly files?: readonly string[];
-		readonly insideCheckout?: readonly string[];
-	} = {},
+	options: { readonly directories?: readonly string[]; readonly files?: readonly string[] } = {},
 ): MockProxy<FilesystemProbe> {
 	const directories = options.directories ?? [];
 	const files = options.files ?? [];
-	const insideCheckout = options.insideCheckout ?? [];
 
 	const probe = mock<FilesystemProbe>();
 	probe.resolve.mockImplementation((path) => path);
 	probe.isDirectory.mockImplementation(async (path) => directories.includes(path));
 	probe.isFile.mockImplementation(async (path) => files.includes(path));
-	probe.isInside.mockImplementation((_root, path) => insideCheckout.includes(path));
 	return probe;
 }
 

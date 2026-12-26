@@ -4,12 +4,10 @@
  * The persisted document is the destination's own state, so it is written by the
  * real adapter to a real file and read back through the real reader. One group
  * covers the destination's declared opt-outs: written, read back as the same
- * list, and omitted entirely when the destination declares none, with an entry
- * that is not a canonical safe relative path rejected as malformed. The other
- * group covers the document's schema: the fields a saved document carries, the
- * malformed shapes the schema rule refuses, the persisted path rule, and a
- * persisted `raw` declaration that fails closed when the source record is not
- * raw (contract T4).
+ * list, and omitted entirely when the destination declares none. The other
+ * group covers the document's schema: the fields a saved document carries,
+ * another schema label, and a persisted `raw` declaration that conflicts with a
+ * source record that is not raw (contract T4).
  *
  * The application-level consequences of an opt-out — a binding dropped, a
  * destination listed in `pending`, a revoked entry restored — belong to the
@@ -20,8 +18,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { bindingModeConflict } from "#domain/synchronization/bindings.ts";
-import { type BindingMode, MODE_MERGE, MODE_RAW, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
+import { admitBindings, bindingModeConflict } from "#domain/synchronization/bindings.ts";
+import { type BindingMode, MODE_MERGE, MODE_RAW } from "#domain/synchronization/constants.ts";
 import { YamlBindingsStore } from "#infrastructure/synchronization/bindings-store.ts";
 import { createTemporaryRoot, disposeTemporaryRoot } from "#support/disposable-root.ts";
 import { makeBindingsDocument } from "#support/synchronization.factory.ts";
@@ -72,21 +70,6 @@ describe("the exclusion declaration", () => {
 		await new YamlBindingsStore().save(bindingsPath, documentWithExclusions([]));
 		expect(await readFile(bindingsPath, "utf8")).not.toMatch(/exclude/u);
 	});
-
-	it("rejects an unsafe entry as malformed, and reads an absent key as no opt-outs", async () => {
-		for (const entry of ["../escape", "/absolute/path", ".agents\\skills\\op-model\\"]) {
-			const text = ["schema: 1", "exclude:", `- ${entry}`, "bindings: []", ""].join("\n");
-			await writeFile(bindingsPath, text, "utf8");
-			expect(await new YamlBindingsStore().load(bindingsPath), entry).toBeNull();
-		}
-
-		// A document that declares no `exclude` key has declared no opt-outs, and an
-		// unknown key elsewhere is still ignored rather than read as one.
-		const absent = ["schema: 1", "unknown_key: ignored", "bindings: []", ""].join("\n");
-		await writeFile(bindingsPath, absent, "utf8");
-		const loaded = await new YamlBindingsStore().load(bindingsPath);
-		expect(loaded?.exclude).toEqual([]);
-	});
 });
 
 /**
@@ -133,9 +116,9 @@ describe("the persisted document's schema", () => {
 		// Reading the file back yields the document it was written from.
 		expect(await new YamlBindingsStore().load(bindingsPath)).toEqual({
 			editor: "opencode",
-			exclude: [],
-			units: [...SELECTABLE_UNITS],
-			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], declaredMode: "raw" }],
+			exclude: undefined,
+			units: undefined,
+			bindings: [{ source: AGENT_SOURCE, destinations: [AGENT_SOURCE], mode: undefined }],
 		});
 	});
 
@@ -144,24 +127,11 @@ describe("the persisted document's schema", () => {
 		expect(await new YamlBindingsStore().load(bindingsPath)).toBeNull();
 	});
 
-	it("refuses a persisted path that is not a canonical safe relative POSIX path", async () => {
-		const unsafe = [
-			bindingsText({ source: "../escape.md" }),
-			bindingsText({ source: "C:/absolute.md" }),
-			bindingsText({ destination: "/absolute.md" }),
-			bindingsText({ source: ".opencode\\agents\\herald.md" }),
-		];
-		for (const text of unsafe) {
-			await writeFile(bindingsPath, text, "utf8");
-			expect(await new YamlBindingsStore().load(bindingsPath), text).toBeNull();
-		}
-	});
-
 	it("fails closed when a persisted raw declaration's source record is not raw", async () => {
 		await writeFile(bindingsPath, bindingsText({ mode: "raw" }), "utf8");
 
 		const loaded = await new YamlBindingsStore().load(bindingsPath);
-		const entry = loaded?.bindings[0];
+		const entry = loaded === null ? undefined : admitBindings(loaded)?.bindings[0];
 		expect(entry?.declaredMode).toBe("raw");
 		if (entry === undefined) {
 			throw new Error("the persisted raw declaration did not read back");

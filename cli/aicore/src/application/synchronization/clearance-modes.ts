@@ -11,6 +11,7 @@
 
 import type { BindingMode } from "#domain/synchronization/constants.ts";
 import { type ClearanceEntry, expandClearance } from "#domain/synchronization/clearance.ts";
+import { admitClearance } from "#domain/synchronization/clearance-declaration.ts";
 import type { PathInspection } from "#domain/ports/path-inspection.ts";
 import type { EditorProfile, DeliveryFormat } from "#domain/synchronization/editor-profile.ts";
 import { type SynchronizationFailure, invalid } from "#domain/synchronization/failures.ts";
@@ -46,28 +47,30 @@ export class ReadClearanceModes {
 	async execute(sourceRoot: string, editor: EditorProfile): Promise<ClearanceModes> {
 		const { clearance, layout } = this.#dependencies;
 		const loaded = await clearance.load(sourceRoot);
-		if (loaded.entries === null) {
+		const admitted = loaded.declarations === null ? null : admitClearance(loaded.declarations);
+		if (admitted === null || !admitted.ok) {
 			return {
 				modes: new Map<string, BindingMode>(),
 				destinations: new Map<string, string>(),
 				formats: new Map<string, DeliveryFormat>(),
 				entries: null,
 				exists: loaded.exists,
-				reason: loaded.reason,
+				reason: admitted === null ? loaded.reason : admitted.reason,
 			};
 		}
+		const { entries } = admitted;
 		const enumerated = new Map<string, readonly string[]>();
-		for (const key of loaded.entries.keys()) {
+		for (const key of entries.keys()) {
 			if (key.endsWith("/")) {
 				enumerated.set(key, await layout.enumerateFilesUnder(layout.join(sourceRoot, key.slice(0, -1))));
 			}
 		}
-		const expansion = expandClearance(loaded.entries, enumerated, editor);
+		const expansion = expandClearance(entries, enumerated, editor);
 		return {
 			modes: expansion.modes,
 			destinations: expansion.destinations,
 			formats: expansion.formats,
-			entries: loaded.entries,
+			entries,
 			exists: loaded.exists,
 			reason: null,
 		};

@@ -8,7 +8,7 @@
  * records the desired set as the new inventory. No content is interpreted.
  */
 
-import { protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
+import { admitBindings, protectedExclusionFailure } from "#domain/synchronization/bindings.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { omitMcpServersOf } from "#domain/synchronization/clearance.ts";
 import { renderCollisionReport } from "#domain/synchronization/collision-report.ts";
@@ -23,10 +23,10 @@ import type {
 	PlannedPayload,
 	PlannedRead,
 	SyncReportWriter,
-	WriteTargetGuard,
 } from "#domain/synchronization/ports.ts";
 
 import { invalidClearance, type ReadClearanceModes } from "./synchronization/clearance-modes.ts";
+import type { RefuseUnsafeTargets } from "./synchronization/refuse-unsafe-targets.ts";
 import type { EnsureOpenCodeSecrets } from "./synchronization/ensure-open-code-secrets.ts";
 import type { PlanOpenCodeSecrets } from "./synchronization/plan-open-code-secrets.ts";
 import {
@@ -62,7 +62,7 @@ export type SynchronizeDistributionDependencies = {
 	readonly ensureSecrets: EnsureOpenCodeSecrets;
 	readonly destinations: DestinationFiles;
 	readonly layout: FilesystemLayout;
-	readonly guard: WriteTargetGuard;
+	readonly guard: RefuseUnsafeTargets;
 	readonly plan: PlanDistribution;
 	readonly confirm: ConfirmRetirements;
 	readonly adoption: AdoptionConfirmer;
@@ -91,7 +91,8 @@ export class SynchronizeDistribution {
 			report,
 		} = this.#dependencies;
 
-		const loaded = await bindings.load(request.bindingsPath);
+		const declared = await bindings.load(request.bindingsPath);
+		const loaded = declared === null ? null : admitBindings(declared);
 		if (loaded === null && (await layout.exists(request.bindingsPath))) {
 			return failed(invalid(`invalid bindings: ${request.bindingsPath}`));
 		}
@@ -130,7 +131,7 @@ export class SynchronizeDistribution {
 				owner: "payload" as const,
 			})),
 		);
-		const readRefusal = await guard.refuse({
+		const readRefusal = await guard.execute({
 			command: "apply",
 			sourceRoot: request.sourceRoot,
 			destinationRoot: request.destinationRoot,
@@ -279,7 +280,7 @@ export class SynchronizeDistribution {
 			})),
 			...secrets.mutations,
 		];
-		const refusal = await guard.refuse({
+		const refusal = await guard.execute({
 			command: "apply",
 			sourceRoot: request.sourceRoot,
 			destinationRoot: request.destinationRoot,

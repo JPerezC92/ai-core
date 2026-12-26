@@ -72,22 +72,32 @@ describe("pre-write refusals", () => {
 		expectNoOperationRun(operations);
 	});
 
-	test("a destination inside the checkout is refused", async () => {
+	// Source: the rule that the AICore checkout is read-only to synchronization.
+	test.each([CHECKOUT_ROOT, `${CHECKOUT_ROOT}/nested/project`])(
+		"a destination at or inside the checkout is refused: %s",
+		async (destination) => {
+			const operations = makeOperations();
+			const result = await operation({
+				operations,
+				files: makeFilesystem({ directories: [destination] }),
+			}).execute({ target: destination, editor: "opencode" });
+
+			expect(result.ok ? "" : result.failure.code).toBe("invalid-destination");
+			expect(result.ok ? "" : result.failure.message).toContain("inside the AICore checkout");
+			expectNoOperationRun(operations);
+		},
+	);
+
+	test("a destination that only shares the checkout's name prefix is accepted", async () => {
+		const destination = `${CHECKOUT_ROOT}-two`;
 		const operations = makeOperations();
 		const result = await operation({
 			operations,
-			files: makeFilesystem({
-				directories: [DESTINATION_PATH],
-				insideCheckout: [DESTINATION_PATH],
-			}),
-		}).execute({
-			target: DESTINATION_PATH,
-			editor: "opencode",
-		});
+			files: makeFilesystem({ directories: [destination] }),
+		}).execute({ target: destination, editor: "opencode" });
 
-		expect(!result.ok).toBeTruthy();
-		expect(result.ok ? "" : result.failure.code).toBe("invalid-destination");
-		expectNoOperationRun(operations);
+		expect(result.ok).toBe(true);
+		expect(operations.synchronize.execute).toHaveBeenCalledOnce();
 	});
 
 	test("a bound destination without a recorded editor is never inferred", async () => {

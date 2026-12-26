@@ -7,25 +7,23 @@
  * Implementations live in infrastructure; the application sees only these.
  */
 
-import type { BindingMode, CommandName } from "./constants.ts";
-import type { BindingsDocument } from "./bindings.ts";
-import type { ClearanceEntry } from "./clearance.ts";
-import type { SynchronizationFailure } from "./failures.ts";
-import type { MutationOwner } from "./write-targets.ts";
+import type { BindingsDeclaration, BindingsDocument } from "./bindings.ts";
+import type { ClearanceDeclaration } from "./clearance-declaration.ts";
+import type { MutationOwner, WriteTargetFacts, WriteTargetKind } from "./write-targets.ts";
 
 /** The clearance registry, read from the source root. */
 export type ClearanceLoad = {
-	/** The parsed registry, or `null` when absent or unreadable. */
-	readonly entries: ReadonlyMap<string, ClearanceEntry> | null;
+	/** What the registry declares, not yet admitted; `null` when absent or unreadable. */
+	readonly declarations: readonly ClearanceDeclaration[] | null;
 	/** Whether the registry file exists at all. */
 	readonly exists: boolean;
-	/** Why a present registry was rejected, or `null` when it parsed. */
+	/** Why a present registry could not be read, or `null` when it could. */
 	readonly reason: string | null;
 };
 
 export interface BindingsStore {
-	/** Read and validate the bindings document; `null` when absent or malformed. */
-	load(path: string): Promise<BindingsDocument | null>;
+	/** Read what the bindings document declares; `null` when absent or not of the document's shape. */
+	load(path: string): Promise<BindingsDeclaration | null>;
 	/** Write the bindings document, creating its directory when absent. */
 	save(path: string, document: BindingsDocument): Promise<void>;
 }
@@ -111,25 +109,30 @@ export type PlannedMutation = {
 	readonly owner: MutationOwner;
 };
 
-/** Everything the write-target preflight needs to know about a command. */
-export type WriteTargetRequest = {
-	readonly command: CommandName;
-	readonly sourceRoot: string;
-	readonly destinationRoot: string;
-	readonly bindingsPath: string;
-	readonly document: BindingsDocument;
-	readonly modes: ReadonlyMap<string, BindingMode>;
-	/** The preflight phase: the reads to validate, or the mutations to validate. */
-	readonly phase?: "read" | "mutations";
-	/** The paths whose contents are read, validated before they are read. */
-	readonly readPaths?: readonly PlannedRead[];
-	/** The effective mutations, validated before the first mutation happens. */
-	readonly mutations?: readonly PlannedMutation[];
+/** One path to observe on behalf of the preflight. */
+export type WriteTargetCandidate = {
+	readonly kind: WriteTargetKind;
+	readonly path: string;
+	/** A directory creation requires a directory rather than a regular file. */
+	readonly directoryTarget?: boolean;
 };
 
-export interface WriteTargetGuard {
-	/** Return the refusal these write targets earn, or `null` when all are safe. */
-	refuse(request: WriteTargetRequest): Promise<SynchronizationFailure | null>;
+/** Which paths of which two roots a preflight needs observed. */
+export type WriteTargetProbeRequest = {
+	readonly sourceRoot: string;
+	readonly destinationRoot: string;
+	readonly targets: readonly WriteTargetCandidate[];
+	/** Whether to collect the source files' identities, which only writes are judged against. */
+	readonly sourceIdentities: boolean;
+};
+
+/** The observed facts, or why the filesystem refused to answer. */
+export type WriteTargetProbeResult =
+	| { readonly ok: true; readonly facts: WriteTargetFacts }
+	| { readonly ok: false; readonly reason: string };
+
+export interface WriteTargetProbe {
+	observe(request: WriteTargetProbeRequest): Promise<WriteTargetProbeResult>;
 }
 
 /** The outcome of writing a blocked run's destination-local report. */
