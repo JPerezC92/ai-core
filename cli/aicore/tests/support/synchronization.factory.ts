@@ -13,10 +13,17 @@
 import { mock, type MockProxy } from "vitest-mock-extended";
 
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
-import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
+import type { BindingsDeclaration, BindingsDocument } from "#domain/synchronization/bindings.ts";
+import { mapClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import { CLEARANCE_SCHEMA, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
-import type { BindingsStore, ClearanceLoad, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
+import type {
+	BindingsStore,
+	ClearanceLoad,
+	ClearanceStore,
+	FilesystemLayout,
+	WriteTargetProbe,
+} from "#domain/synchronization/ports.ts";
+import type { WriteTargetKind, WriteTargetObservation } from "#domain/synchronization/write-targets.ts";
 import type { OwnershipProbe } from "#domain/ports/ownership-probe.ts";
 
 /** The source root a run reads from. */
@@ -67,17 +74,16 @@ export function makeClearanceText(cleared: Readonly<Record<string, Readonly<Reco
 /**
  * A clearance store's load result for the given cleared records.
  *
- * A use-case case supplies the parsed registry its port would hand it, built
- * from the same factory text an integration case writes to a source root, so
- * there is one clearance document shape in the suite rather than a hand-built
- * second one.
+ * A use-case case supplies the declarations its port would hand it, mapped from
+ * the same factory text an integration case writes to a source root, so there is
+ * one clearance document shape in the suite rather than a hand-built second one.
  */
 export function makeClearanceLoad(cleared: Readonly<Record<string, Readonly<Record<string, unknown>>>>): ClearanceLoad {
-	const parsed = parseClearanceDocument(JSON.parse(makeClearanceText(cleared)));
-	if (!parsed.ok) {
-		throw new Error(`factory clearance text is unreadable: ${parsed.reason}`);
+	const mapped = mapClearanceDocument(JSON.parse(makeClearanceText(cleared)));
+	if (!mapped.ok) {
+		throw new Error(`factory clearance text is unreadable: ${mapped.reason}`);
 	}
-	return { entries: parsed.entries, exists: true, reason: null };
+	return { declarations: mapped.declarations, exists: true, reason: null };
 }
 
 /** The destination the registry declares for `BOUND_SOURCE` once it has moved. */
@@ -116,10 +122,24 @@ export function makeOwnershipProbe(existing: readonly string[] = []): MockProxy<
 	return probe;
 }
 
+/** What a persisted document declares for the given document. */
+export function makeBindingsDeclaration(document: BindingsDocument = makeBindingsDocument()): BindingsDeclaration {
+	return {
+		editor: document.editor,
+		exclude: document.exclude,
+		units: document.units,
+		bindings: document.bindings.map(({ source, destinations, declaredMode }) => ({
+			source,
+			destinations,
+			mode: declaredMode,
+		})),
+	};
+}
+
 /** A bindings store holding one document. */
 export function makeBindingsStore(document: BindingsDocument): MockProxy<BindingsStore> {
 	const bindings = mock<BindingsStore>();
-	bindings.load.mockResolvedValue(document);
+	bindings.load.mockResolvedValue(makeBindingsDeclaration(document));
 	return bindings;
 }
 
@@ -139,4 +159,50 @@ export function makeLayout(
 	layout.isFile.mockImplementation(async (path) => options.files?.includes(path) === true);
 	layout.enumerateFilesUnder.mockImplementation(async (root) => options.roots?.[root] ?? []);
 	return layout;
+}
+
+/** An observation of an absent, unaliased target inside the destination root. */
+export function makeObservation(
+	path: string,
+	kind: WriteTargetKind = "destination payload",
+	overrides: Partial<WriteTargetObservation> = {},
+): WriteTargetObservation {
+	return {
+		kind,
+		path,
+		resolvedPath: path,
+		lexicalPath: path,
+		symbolicLink: false,
+		exists: false,
+		regularFile: false,
+		directory: false,
+		identity: null,
+		...overrides,
+	};
+}
+
+/**
+ * A probe answering each candidate with an absent target, unless a case declares
+ * what the filesystem holds at that path.
+ */
+export function makeWriteTargetProbe(
+	options: {
+		readonly observed?: Readonly<Record<string, Partial<WriteTargetObservation>>>;
+		readonly sourceFileIdentities?: readonly { readonly device: bigint; readonly inode: bigint }[];
+	} = {},
+): MockProxy<WriteTargetProbe> {
+	const probe = mock<WriteTargetProbe>();
+	probe.observe.mockImplementation(async (request) => ({
+		ok: true,
+		facts: {
+			sourceRoot: request.sourceRoot,
+			destinationRoot: request.destinationRoot,
+			sourceFileIdentities: options.sourceFileIdentities ?? [],
+			targets: request.targets.map((candidate) => ({
+				...makeObservation(candidate.path, candidate.kind, options.observed?.[candidate.path]),
+				...candidate,
+			})),
+		},
+	}));
+	return probe;
 }

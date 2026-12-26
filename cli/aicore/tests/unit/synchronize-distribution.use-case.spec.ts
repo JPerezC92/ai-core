@@ -17,7 +17,8 @@ import { PlanOpenCodeSecrets } from "#application/synchronization/plan-open-code
 import type { AdoptionConfirmer, AdoptionRequest } from "#domain/ports/adoption-confirmer.ts";
 import type { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
 import type { DistributionPlan, PlanDistribution } from "#application/synchronization/plan-distribution.ts";
-import type { BindingEntry, BindingsDocument } from "#domain/synchronization/bindings.ts";
+import type { RefuseUnsafeTargets, WriteTargetRequest } from "#application/synchronization/refuse-unsafe-targets.ts";
+import type { BindingEntry, BindingsDeclaration, BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { drift, invalid, type SynchronizationFailure } from "#domain/synchronization/failures.ts";
 import type {
 	BindingsStore,
@@ -25,10 +26,8 @@ import type {
 	DestinationFiles,
 	FilesystemLayout,
 	SyncReportWriter,
-	WriteTargetGuard,
-	WriteTargetRequest,
 } from "#domain/synchronization/ports.ts";
-import { makeClearanceLoad } from "#support/synchronization.factory.ts";
+import { makeBindingsDeclaration, makeClearanceLoad } from "#support/synchronization.factory.ts";
 
 type Harness = {
 	readonly plan?: DistributionPlan | ((call: number) => DistributionPlan);
@@ -44,6 +43,8 @@ type Harness = {
 	/** Destination exclusions the inventory records. */
 	readonly exclude?: readonly string[];
 	readonly bindings?: readonly BindingEntry[];
+	/** Values the persisted document declares otherwise than the record above. */
+	readonly declared?: Partial<BindingsDeclaration>;
 	readonly existing?: readonly string[];
 	readonly destinationTexts?: Readonly<Record<string, string>>;
 	readonly failWriteBytesAt?: Readonly<Record<string, Error>>;
@@ -68,7 +69,7 @@ function build(harness: Harness = {}) {
 	};
 
 	const bindings = mock<BindingsStore>();
-	bindings.load.mockResolvedValue(document);
+	bindings.load.mockResolvedValue({ ...makeBindingsDeclaration(document), ...harness.declared });
 	bindings.save.mockImplementation(async (_path, next) => {
 		saved.push(next);
 	});
@@ -135,8 +136,8 @@ function build(harness: Harness = {}) {
 			: { ok: false as const, reason: harness.reportRefusal };
 	});
 
-	const guard = mock<WriteTargetGuard>();
-	guard.refuse.mockImplementation(async (request) => {
+	const guard = mock<RefuseUnsafeTargets>();
+	guard.execute.mockImplementation(async (request) => {
 		guardRequests.push(request);
 		if (typeof harness.guardRefusal === "function") {
 			return harness.guardRefusal(request);
@@ -410,6 +411,15 @@ describe("the synchronization coordinator", () => {
 		]);
 		expect(run.written).toEqual(["/dest/.gitignore"]);
 		expect(run.saved).toEqual([]);
+	});
+
+	// Source: the inventory contract - recorded units are read in contract order.
+	test("recorded units are saved back in contract order", async () => {
+		const run = build({ declared: { units: ["incident", "development"] } });
+
+		await run.execute();
+
+		expect(run.saved[0]?.units).toEqual(["development", "incident"]);
 	});
 
 	test("a validated plan writes, records the desired set and pins the revision", async () => {

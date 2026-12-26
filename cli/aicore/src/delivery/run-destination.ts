@@ -46,8 +46,4 @@ export class RunDestinationProbe implements FilesystemProbe {
 	isFile(path: string): Promise<boolean> {
 		return this.#files.isFile(path);
 	}
-
-	isInside(root: string, path: string): boolean {
-		return this.#files.isInside(root, path);
-	}
 }

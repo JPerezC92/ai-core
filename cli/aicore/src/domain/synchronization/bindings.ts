@@ -7,9 +7,17 @@
  * and it is dropped when the document is written again.
  */
 
-import { type BindingMode, type DistributionUnit, MODE_RAW, PROTECTED_EXCLUSION_SOURCES } from "./constants.ts";
-import type { EditorProfile } from "./editor-profile.ts";
+import {
+	BINDING_MODES,
+	type BindingMode,
+	type DistributionUnit,
+	MODE_RAW,
+	PROTECTED_EXCLUSION_SOURCES,
+	SELECTABLE_UNITS,
+} from "./constants.ts";
+import { type EditorProfile, isEditorProfile } from "./editor-profile.ts";
 import { type SynchronizationFailure, invalid } from "./failures.ts";
+import { isSafeRelativePath } from "./paths.ts";
 
 /** One source file and the destination files that mirror it. */
 export type BindingEntry = {
@@ -38,6 +46,156 @@ export type BindingsDocument = {
 	readonly units: readonly DistributionUnit[];
 	readonly bindings: readonly BindingEntry[];
 };
+
+/** One binding as the persisted document declares it, not yet admitted. */
+export type BindingDeclaration = {
+	readonly source: unknown;
+	readonly destinations: unknown;
+	readonly mode: unknown;
+};
+
+/** The bindings document as declared, not yet admitted. */
+export type BindingsDeclaration = {
+	readonly editor: unknown;
+	readonly exclude: unknown;
+	readonly units: unknown;
+	readonly bindings: readonly BindingDeclaration[];
+};
+
+/**
+ * Admit a declared bindings document.
+ *
+ * `null` refuses the whole document: an unsafe or duplicated path, or a value
+ * the contract does not allow. Admission happens before any filesystem operation
+ * uses a path from it.
+ */
+export function admitBindings(declared: BindingsDeclaration): BindingsDocument | null {
+	const seen = new Set<string>();
+	const bindings: BindingEntry[] = [];
+	for (const declaredEntry of declared.bindings) {
+		const entry = admitBindingEntry(declaredEntry);
+		if (entry === null) {
+			return null;
+		}
+		for (const destination of entry.destinations) {
+			if (seen.has(destination)) {
+				return null;
+			}
+			seen.add(destination);
+		}
+		bindings.push(entry);
+	}
+	const editor = admitEditor(declared.editor);
+	if (editor === undefined) {
+		return null;
+	}
+	const exclude = admitExclusions(declared.exclude);
+	if (exclude === null) {
+		return null;
+	}
+	const units = admitUnits(declared.units);
+	if (units === null) {
+		return null;
+	}
+	return { editor, exclude, units, bindings };
+}
+
+function admitBindingEntry(declared: BindingDeclaration): BindingEntry | null {
+	const { source, destinations } = declared;
+	const rawMode = declared.mode ?? MODE_RAW;
+	if (typeof source !== "string" || !isSafeRelativePath(source)) {
+		return null;
+	}
+	if (!Array.isArray(destinations) || destinations.length === 0) {
+		return null;
+	}
+	const mode = BINDING_MODES.find((candidate) => candidate === rawMode);
+	if (mode === undefined) {
+		return null;
+	}
+	const resolved: string[] = [];
+	for (const destination of destinations) {
+		if (typeof destination !== "string" || !isSafeRelativePath(destination)) {
+			return null;
+		}
+		resolved.push(destination);
+	}
+	return { source, destinations: resolved, declaredMode: mode };
+}
+
+/**
+ * Return the declared opt-outs, `[]` for none, or `null` when invalid.
+ *
+ * An entry is a cleared source path under the same canonical safe relative POSIX
+ * rule every other persisted path follows; a directory root is that path with a
+ * trailing `/`. Anything else is malformed bindings rather than an opt-out this
+ * engine would guess at.
+ */
+function admitExclusions(value: unknown): readonly string[] | null {
+	if (value === null || value === undefined) {
+		return [];
+	}
+	if (!Array.isArray(value)) {
+		return null;
+	}
+	const exclude: string[] = [];
+	for (const entry of value) {
+		if (typeof entry !== "string") {
+			return null;
+		}
+		const path = entry.endsWith("/") ? entry.slice(0, -1) : entry;
+		if (path === "" || !isSafeRelativePath(path)) {
+			return null;
+		}
+		exclude.push(entry);
+	}
+	return exclude;
+}
+
+/**
+ * Return the enrolled editor profile, `null` for none, or `undefined` when the
+ * document names an editor this build does not implement.
+ *
+ * An unknown editor is malformed rather than unrecorded: a document written for
+ * another editor says what it was enrolled for, and reading it as unrecorded
+ * would deliver that editor's payload to the wrong one.
+ */
+function admitEditor(value: unknown): EditorProfile | null | undefined {
+	if (value === null || value === undefined) {
+		return null;
+	}
+	if (typeof value !== "string" || !isEditorProfile(value)) {
+		return undefined;
+	}
+	return value;
+}
+
+/**
+ * Return the selected units, every selectable unit when the document declares
+ * none, or `null` when the declaration is not a selection this build accepts.
+ *
+ * Absence means both units, not none: an inventory written before units existed
+ * keeps receiving the whole distribution. A declaration the schema does not
+ * define is malformed rather than coerced, so a narrower selection is never
+ * guessed from a typo.
+ */
+function admitUnits(value: unknown): readonly DistributionUnit[] | null {
+	if (value === null || value === undefined) {
+		return [...SELECTABLE_UNITS];
+	}
+	if (!Array.isArray(value)) {
+		return null;
+	}
+	const selected = new Set<DistributionUnit>();
+	for (const entry of value) {
+		const unit = SELECTABLE_UNITS.find((candidate) => candidate === entry);
+		if (unit === undefined || selected.has(unit)) {
+			return null;
+		}
+		selected.add(unit);
+	}
+	return SELECTABLE_UNITS.filter((unit) => selected.has(unit));
+}
 
 /**
  * Return the refusal a binding earns when its declared mode contradicts the clearance.

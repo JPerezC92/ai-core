@@ -7,7 +7,7 @@
  * content and never writes.
  */
 
-import { protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";
+import { admitBindings, protectedExclusionFailure, withOptOuts } from "#domain/synchronization/bindings.ts";
 import {
 	BASELINE_UNIT,
 	CLEARANCE_FILENAME,
@@ -39,7 +39,8 @@ export class VerifyDestinations {
 	async execute(request: SynchronizationRequest): Promise<OperationOutcome> {
 		const { bindings, clearanceModes, layout } = this.#dependencies;
 
-		const loaded = await bindings.load(request.bindingsPath);
+		const declared = await bindings.load(request.bindingsPath);
+		const loaded = declared === null ? null : admitBindings(declared);
 		if (loaded === null) {
 			return failed(invalid(`invalid bindings: ${request.bindingsPath}`));
 		}

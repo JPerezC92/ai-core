@@ -3,7 +3,7 @@
  *
  * The adapter reads the registry from the source root and maps its JSON text to
  * the domain's cleared entries. A registry that is present but unreadable answers
- * `entries: null` with `exists: true` and the reason it was rejected, so the
+ * `declarations: null` with `exists: true` and the reason it was rejected, so the
  * domain can distinguish "absent" (drift) from "malformed" (malformed input)
  * without guessing. The text is read by a strict JSON reader that reports a
  * repeated key instead of collapsing it, because two declarations of one path
@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { CLEARANCE_FILENAME } from "#domain/synchronization/constants.ts";
-import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
+import { mapClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import type { ClearanceLoad, ClearanceStore } from "#domain/synchronization/ports.ts";
 
 import { readJsonDocument } from "./json-document.ts";
@@ -30,26 +30,24 @@ export class JsonClearanceStore implements ClearanceStore {
 			// decides which, from the facts this adapter reports.
 			const { code, message } = error as NodeJS.ErrnoException;
 			if (code === "ENOENT" || code === "ENOTDIR") {
-				return { entries: null, exists: false, reason: null };
+				return { declarations: null, exists: false, reason: null };
 			}
-			return { entries: null, exists: true, reason: `cannot read clearance file: ${message}` };
+			return { declarations: null, exists: true, reason: `cannot read clearance file: ${message}` };
 		}
 		const parsed = readJsonDocument(text);
 		if (parsed.kind === "duplicate-key") {
 			return {
-				entries: null,
+				declarations: null,
 				exists: true,
 				reason: `duplicate key in clearance document: ${parsed.key}`,
 			};
 		}
 		if (parsed.kind === "malformed") {
-			return { entries: null, exists: true, reason: "malformed clearance JSON" };
+			return { declarations: null, exists: true, reason: "malformed clearance JSON" };
 		}
-		const clearance = parseClearanceDocument(parsed.value);
-		return {
-			entries: clearance.ok ? clearance.entries : null,
-			exists: true,
-			reason: clearance.ok ? null : clearance.reason,
-		};
+		const mapped = mapClearanceDocument(parsed.value);
+		return mapped.ok
+			? { declarations: mapped.declarations, exists: true, reason: null }
+			: { declarations: null, exists: true, reason: mapped.reason };
 	}
 }

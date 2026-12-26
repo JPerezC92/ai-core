@@ -6,7 +6,7 @@
  */
 
 import { stat } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 
 import type { FilesystemProbe } from "#domain/ports/filesystem-probe.ts";
 
@@ -49,11 +49,5 @@ export class LocalFilesystemProbe implements FilesystemProbe {
 			}
 			throw error;
 		}
-	}
-
-	isInside(root: string, path: string): boolean {
-		const normalizedRoot = resolve(root);
-		const normalizedPath = resolve(path);
-		return normalizedPath === normalizedRoot || normalizedPath.startsWith(`${normalizedRoot}${sep}`);
 	}
 }

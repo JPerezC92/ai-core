@@ -11,6 +11,4 @@ export interface FilesystemProbe {
 	isDirectory(path: string): Promise<boolean>;
 	/** Report whether the path exists as a regular file. */
 	isFile(path: string): Promise<boolean>;
-	/** Report whether the path is inside the AICore checkout root. */
-	isInside(root: string, path: string): boolean;
 }

@@ -1,12 +1,8 @@
 /**
  * Integration: the filesystem probe adapter across its real boundary.
  *
- * Exercises the real containment rule that refuses a destination inside the
- * source checkout, using synthetic temporary paths only (contract T4, T18).
- *
- * This replaces the former end-to-end case that named the operator's actual
- * checkout as a target: the behaviour is identical, but no assertion here can
- * ever resolve to a real project directory.
+ * Path resolution and existence questions, over synthetic temporary paths only
+ * (contract T4, T18).
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -33,28 +29,10 @@ afterEach(async () => {
 	await disposeTemporaryRoot(root, rootPrefix);
 });
 
-describe("containment rule", () => {
-	test("a directory inside the given root is reported as inside", () => {
-		expect(probe.isInside(root, join(root, "nested"))).toBe(true);
-		expect(probe.isInside(root, join(root, "nested", "deeper"))).toBe(true);
-	});
-
-	test("the root itself counts as inside", () => {
-		expect(probe.isInside(root, root)).toBe(true);
-	});
-
-	test("a sibling or parent path is not inside", () => {
-		expect(probe.isInside(join(root, "checkout"), join(root, "other"))).toBe(false);
-		expect(probe.isInside(join(root, "checkout"), root)).toBe(false);
-	});
-
-	test("a path that merely shares a name prefix is not inside", () => {
-		// Guards against a naive `startsWith` without a separator.
-		expect(probe.isInside(join(root, "core"), join(root, "core-two"))).toBe(false);
-	});
-
-	test("a traversal segment cannot escape the root", () => {
-		expect(probe.isInside(join(root, "core"), join(root, "core", "..", "outside"))).toBe(false);
+describe("path resolution", () => {
+	// Source: the checkout containment rule compares resolved paths.
+	test("a traversal segment is collapsed", () => {
+		expect(probe.resolve(`${root}/core/../outside`)).toBe(join(root, "outside"));
 	});
 });
 

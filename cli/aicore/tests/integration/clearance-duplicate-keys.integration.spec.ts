@@ -95,7 +95,7 @@ describe("duplicate keys", () => {
 		const loaded = await store.load(root);
 
 		expect(loaded.exists).toBe(true);
-		expect(loaded.entries).toBeNull();
+		expect(loaded.declarations).toBeNull();
 		expect(loaded.reason).toBe(duplicateReason(REPEATED_TOP_LEVEL_KEY));
 	});
 
@@ -104,7 +104,7 @@ describe("duplicate keys", () => {
 
 		const loaded = await store.load(root);
 
-		expect(loaded.entries).toBeNull();
+		expect(loaded.declarations).toBeNull();
 		expect(loaded.reason).toBe(duplicateReason(REPEATED_NESTED_KEY));
 	});
 
@@ -113,7 +113,7 @@ describe("duplicate keys", () => {
 
 		const loaded = await store.load(root);
 
-		expect(loaded.entries).toBeNull();
+		expect(loaded.declarations).toBeNull();
 		expect(loaded.reason).toBe(duplicateReason(REPEATED_TOP_LEVEL_KEY));
 	});
 });

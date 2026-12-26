@@ -18,7 +18,7 @@ import type {
 	DestinationFiles,
 	FilesystemLayout,
 	SourceFiles,
-	WriteTargetGuard,
+	WriteTargetProbe,
 } from "#domain/synchronization/ports.ts";
 import { RunAdvancedCommand, type AdvancedCommandDependencies } from "#application/run-advanced-command.ts";
 import { SynchronizeDestination } from "#application/synchronize-destination.ts";
@@ -29,6 +29,7 @@ import { EnsureOpenCodeSecrets } from "#application/synchronization/ensure-open-
 import { PlanOpenCodeSecrets } from "#application/synchronization/plan-open-code-secrets.ts";
 import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
 import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
+import { RefuseUnsafeTargets } from "#application/synchronization/refuse-unsafe-targets.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { toCommandArguments } from "#delivery/command-arguments.ts";
 import { EXIT_INVALID, EXIT_OK } from "#delivery/exit-status.ts";
@@ -53,7 +54,7 @@ import { isFileSystemError } from "#infrastructure/synchronization/local-files.t
 import { LocalFilesystemLayout } from "#infrastructure/synchronization/local-filesystem-layout.ts";
 import { LocalSourceFiles } from "#infrastructure/synchronization/local-source-files.ts";
 import { LocalSyncReport } from "#infrastructure/synchronization/local-sync-report.ts";
-import { LocalWriteTargetGuard } from "#infrastructure/synchronization/write-target-guard.ts";
+import { LocalWriteTargetProbe } from "#infrastructure/synchronization/write-target-probe.ts";
 import { ConsoleRetirementConfirmer } from "#delivery/retirement-confirmation.ts";
 import { ConsoleAdoptionConfirmer } from "#delivery/adoption-confirmation.ts";
 
@@ -114,7 +115,7 @@ type SynchronizationDependencies = {
 	readonly sources: SourceFiles;
 	readonly destinations: DestinationFiles;
 	readonly layout: FilesystemLayout;
-	readonly guard: WriteTargetGuard;
+	readonly probe: WriteTargetProbe;
 };
 
 function operatorSettings(environment: Readonly<Record<string, string | undefined>>): OperatorSettings {
@@ -132,7 +133,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		sources: new LocalSourceFiles(),
 		destinations: new LocalDestinationFiles(),
 		layout,
-		guard: new LocalWriteTargetGuard(),
+		probe: new LocalWriteTargetProbe(),
 	};
 
 	// The distribution engine is composed here, at the composition root, and
@@ -150,10 +151,11 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		ownership,
 	});
 	const clearanceModes = new ReadClearanceModes({ clearance: dependencies.clearance, layout });
+	const guard = new RefuseUnsafeTargets({ probe: dependencies.probe, layout });
 	const planSecrets = new PlanOpenCodeSecrets({
 		destinations: dependencies.destinations,
 		layout,
-		guard: dependencies.guard,
+		guard,
 	});
 	const ensureSecrets = new EnsureOpenCodeSecrets({ destinations: dependencies.destinations, layout });
 	const confirm = new ConfirmRetirements({
@@ -168,7 +170,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		ensureSecrets,
 		destinations: dependencies.destinations,
 		layout,
-		guard: dependencies.guard,
+		guard,
 		plan,
 		confirm,
 		adoption: new ConsoleAdoptionConfirmer(process.stdin.isTTY === true, (line) => {
