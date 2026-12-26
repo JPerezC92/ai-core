@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { AttributionPolicy } from "#scripts/attribution_scan/domain/records.ts";
 import type { Publication } from "#scripts/pr_content/domain/records.ts";
 import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
+import type { CommittedFileReader } from "#scripts/pr_verification/domain/ports.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { LocalInventory } from "#scripts/pr_verification/domain/records.ts";
 import {
@@ -18,19 +20,37 @@ import {
 	makeSyntheticPolicy,
 } from "#tests/support/verification-fixtures.ts";
 
-function makeInventoryCollector(
-	result?: LocalInventory | VerificationError,
-	registers: ReadonlyMap<string, string> = new Map(),
-) {
+function makeInventoryCollector(result?: LocalInventory | VerificationError) {
 	return {
 		execute(prNumber: number | null, base: string): LocalInventory | VerificationError {
 			if (result !== undefined) return result;
 			return makeLocalInventory({ prNumber, base });
 		},
-		readCommittedFile(_commit: string, path: string): string | null {
-			return registers.get(path) ?? null;
-		},
 	};
+}
+
+function makeCommittedFiles(registers: ReadonlyMap<string, string> = new Map()): CommittedFileReader {
+	return {
+		readFileIfPresent: (_commit: string, path: string) => registers.get(path) ?? null,
+	};
+}
+
+/** Wire the operation over in-memory ports. */
+function makeOperation(options: {
+	publication: Publication;
+	policy?: AttributionPolicy;
+	collector?: ReturnType<typeof makeInventoryCollector>;
+	registers?: ReadonlyMap<string, string>;
+	readBody?: () => string;
+}): CheckLocalPublication {
+	return new CheckLocalPublication(
+		{ read: () => options.publication },
+		{ render: renderPublication },
+		{ readPolicy: () => options.policy ?? makeSyntheticPolicy() },
+		options.collector ?? makeInventoryCollector(),
+		makeCommittedFiles(options.registers),
+		{ readText: options.readBody ?? (() => renderPublication(options.publication)) },
+	);
 }
 
 function deferredPublication(): Publication {
@@ -53,13 +73,7 @@ describe("CheckLocalPublication.execute", () => {
 	it("passes a clean single-stage publication with null pr_number and matching on-disk body", () => {
 		const publication = makeSingleStagePublication();
 		const renderedBody = renderPublication(publication);
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(),
-			() => renderedBody,
-		);
+		const operation = makeOperation({ publication, readBody: () => renderedBody });
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -69,10 +83,8 @@ describe("CheckLocalPublication.execute", () => {
 		});
 
 		expect(result).toEqual({
-			status: "clean",
-			command: "check-local",
-			pr_number: null,
-			head_sha: FIXTURE_HEAD_SHA,
+			prNumber: null,
+			headSha: FIXTURE_HEAD_SHA,
 			base: "origin/main",
 			matches: [],
 			exclusions: [],
@@ -81,15 +93,12 @@ describe("CheckLocalPublication.execute", () => {
 
 	it("passes a publication with prNumber and skips on-disk body check when bodyPath is omitted", () => {
 		const publication = makeReviewPublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(),
-			() => {
+		const operation = makeOperation({
+			publication,
+			readBody: () => {
 				throw new Error("should not read body file when bodyPath is omitted");
 			},
-		);
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -97,18 +106,12 @@ describe("CheckLocalPublication.execute", () => {
 			policyPath: "policy.json",
 		});
 
-		expect(result).toMatchObject({ status: "clean", command: "check-local", pr_number: 12, matches: [] });
+		expect(result).toMatchObject({ prNumber: 12, matches: [] });
 	});
 
 	it("rejects a stale on-disk body file that differs from the publication input", () => {
 		const publication = makeSingleStagePublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(),
-			() => "## Summary\n\n- stale body\n",
-		);
+		const operation = makeOperation({ publication, readBody: () => "## Summary\n\n- stale body\n" });
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -123,13 +126,10 @@ describe("CheckLocalPublication.execute", () => {
 
 	it("rejects when local HEAD does not match review.headSha in the publication input", () => {
 		const publication = makeSingleStagePublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(makeLocalInventory({ headSha: "d".repeat(40) })),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({
+			publication,
+			collector: makeInventoryCollector(makeLocalInventory({ headSha: "d".repeat(40) })),
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -145,13 +145,13 @@ describe("CheckLocalPublication.execute", () => {
 		const policy = makeSyntheticPolicy();
 		const attribution = makeAttributionLine(policy);
 		const publication: Publication = makeSingleStagePublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => policy,
-			makeInventoryCollector(makeLocalInventory({ commitMessage: `feat(review): test\n\n${attribution}` })),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({
+			publication,
+			policy,
+			collector: makeInventoryCollector(
+				makeLocalInventory({ commitMessage: `feat(review): test\n\n${attribution}` }),
+			),
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -163,8 +163,8 @@ describe("CheckLocalPublication.execute", () => {
 		expect(result).toMatchObject({
 			code: "ATTRIBUTION_DETECTED",
 			details: {
-				pr_number: null,
-				head_sha: FIXTURE_HEAD_SHA,
+				prNumber: null,
+				headSha: FIXTURE_HEAD_SHA,
 				matches: [
 					{
 						surface: "commit-message",
@@ -185,13 +185,7 @@ describe("CheckLocalPublication.execute", () => {
 			"GIT_COMMIT_RANGE_EMPTY",
 			"the commit range between base and HEAD is empty",
 		);
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(failure),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({ publication, collector: makeInventoryCollector(failure) });
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -206,11 +200,9 @@ describe("CheckLocalPublication.execute", () => {
 describe("CheckLocalPublication naming verification", () => {
 	it("passes when the branch and every non-merge commit subject follow the standard", () => {
 		const publication = makeSingleStagePublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(
+		const operation = makeOperation({
+			publication,
+			collector: makeInventoryCollector(
 				makeLocalInventory({
 					branch: "feat/git-pr/harden-naming-standard",
 					nonMergeSubjects: [
@@ -219,8 +211,7 @@ describe("CheckLocalPublication naming verification", () => {
 					],
 				}),
 			),
-			() => renderPublication(publication),
-		);
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -228,7 +219,7 @@ describe("CheckLocalPublication naming verification", () => {
 			policyPath: "policy.json",
 		});
 
-		expect(result).toMatchObject({ status: "clean", command: "check-local" });
+		expect(result).toMatchObject({ matches: [] });
 	});
 
 	it("refuses a branch outside the type/scope/description standard with BRANCH_NAME_INVALID", () => {
@@ -239,13 +230,10 @@ describe("CheckLocalPublication naming verification", () => {
 			"feat/git-pr/validate-branch.patch",
 		]) {
 			const publication = makeSingleStagePublication();
-			const operation = new CheckLocalPublication(
-				() => publication,
-				renderPublication,
-				() => makeSyntheticPolicy(),
-				makeInventoryCollector(makeLocalInventory({ branch })),
-				() => renderPublication(publication),
-			);
+			const operation = makeOperation({
+				publication,
+				collector: makeInventoryCollector(makeLocalInventory({ branch })),
+			});
 
 			const result = operation.execute({
 				inputPath: "pr-publication.json",
@@ -260,13 +248,10 @@ describe("CheckLocalPublication naming verification", () => {
 
 	it("refuses a detached HEAD with BRANCH_NAME_INVALID", () => {
 		const publication = makeSingleStagePublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(makeLocalInventory({ branch: null })),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({
+			publication,
+			collector: makeInventoryCollector(makeLocalInventory({ branch: null })),
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -290,17 +275,14 @@ describe("CheckLocalPublication naming verification", () => {
 			"fix(git-pr): Uppercase start",
 		]) {
 			const publication = makeSingleStagePublication();
-			const operation = new CheckLocalPublication(
-				() => publication,
-				renderPublication,
-				() => makeSyntheticPolicy(),
-				makeInventoryCollector(
+			const operation = makeOperation({
+				publication,
+				collector: makeInventoryCollector(
 					makeLocalInventory({
 						nonMergeSubjects: ["feat(git-pr): validate branch and commit naming", subject],
 					}),
 				),
-				() => renderPublication(publication),
-			);
+			});
 
 			const result = operation.execute({
 				inputPath: "pr-publication.json",
@@ -317,13 +299,10 @@ describe("CheckLocalPublication naming verification", () => {
 describe("CheckLocalPublication debt register verification", () => {
 	it("passes when every cited debt entry is committed in its register file", () => {
 		const publication = deferredPublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(undefined, new Map([["docs/debt.md", "## DEBT-066 — legacy migration\n"]])),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({
+			publication,
+			registers: new Map([["docs/debt.md", "## DEBT-066 — legacy migration\n"]]),
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -331,18 +310,12 @@ describe("CheckLocalPublication debt register verification", () => {
 			policyPath: "policy.json",
 		});
 
-		expect(result).toMatchObject({ status: "clean", command: "check-local" });
+		expect(result).toMatchObject({ matches: [] });
 	});
 
 	it("refuses with DEBT_ENTRY_MISSING when the register file is not committed at HEAD", () => {
 		const publication = deferredPublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({ publication });
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -361,13 +334,7 @@ describe("CheckLocalPublication debt register verification", () => {
 		const publication = deferredPublication();
 		const register =
 			"# Accepted debt register\n\n**ID to use for the next new debt:** `DEBT-066`. This is an allocation counter, not an open debt.\n\n## Open debts\n\nHistorical notes about DEBT-066.\n";
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(undefined, new Map([["docs/debt.md", register]])),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({ publication, registers: new Map([["docs/debt.md", register]]) });
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",
@@ -384,13 +351,10 @@ describe("CheckLocalPublication debt register verification", () => {
 
 	it("refuses with DEBT_ENTRY_MISSING when the register lacks the cited identifier", () => {
 		const publication = deferredPublication();
-		const operation = new CheckLocalPublication(
-			() => publication,
-			renderPublication,
-			() => makeSyntheticPolicy(),
-			makeInventoryCollector(undefined, new Map([["docs/debt.md", "## DEBT-0661 — unrelated entry\n"]])),
-			() => renderPublication(publication),
-		);
+		const operation = makeOperation({
+			publication,
+			registers: new Map([["docs/debt.md", "## DEBT-0661 — unrelated entry\n"]]),
+		});
 
 		const result = operation.execute({
 			inputPath: "pr-publication.json",

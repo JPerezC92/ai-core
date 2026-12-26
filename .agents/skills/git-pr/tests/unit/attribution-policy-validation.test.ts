@@ -19,20 +19,20 @@ describe("attribution policy validation and self-exclusion", () => {
 			"pr-title",
 			"",
 			makeChangedFiles(
-				makeChangedFile(policy.self_excluded_file, matchingLine),
-				makeChangedFile(`./${policy.self_excluded_file}`, matchingLine),
+				makeChangedFile(policy.selfExcludedFile, matchingLine),
+				makeChangedFile(`./${policy.selfExcludedFile}`, matchingLine),
 			),
 		);
 
 		const result = scanValidated(snapshot, policy);
 
-		expect(result.exclusions).toEqual([{ path: policy.self_excluded_file, reason: "policy self-exclusion" }]);
-		expect(result.matches.map((match) => match.path)).toEqual([`./${policy.self_excluded_file}`]);
+		expect(result.exclusions).toEqual([{ path: policy.selfExcludedFile, reason: "policy self-exclusion" }]);
+		expect(result.matches.map((match) => match.path)).toEqual([`./${policy.selfExcludedFile}`]);
 	});
 
 	it("normalizes the slash direction of the excluded path", () => {
 		const policy = makeAttributionPolicy();
-		const windowsPath = policy.self_excluded_file.replace(/\//gu, "\\");
+		const windowsPath = policy.selfExcludedFile.replace(/\//gu, "\\");
 		const snapshot = makeSnapshotWithArtifactContent(
 			"pr-title",
 			"",
@@ -52,7 +52,7 @@ describe("attribution policy validation and self-exclusion", () => {
 		expect(invalidSchema).toBeInstanceOf(PolicyValidationError);
 		expect(invalidSchema).toMatchObject({ code: "POLICY_INVALID", message: "policy schema must be 1" });
 
-		const emptyPath = validatePolicy({ ...base, self_excluded_file: "   " });
+		const emptyPath = validatePolicy({ ...base, selfExcludedFile: "   " });
 		expect(emptyPath).toMatchObject({
 			code: "POLICY_INVALID",
 			message: "policy self_excluded_file must be a non-empty string",

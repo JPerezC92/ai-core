@@ -2,7 +2,7 @@
 
 import { parseDebtDestination } from "#scripts/pr_content/domain/debt.ts";
 import { conventionalTitleViolation, hasBreakingMark, MAX_TITLE_LENGTH } from "#scripts/pr_content/domain/naming.ts";
-import { publicationError } from "#scripts/pr_content/domain/records.ts";
+import { PUBLICATION_CODE, publicationError, RISK_LEVELS } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
 	PublicationDecision,
@@ -18,7 +18,6 @@ const BASE_REF = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/u;
 const FINDING_ID = /^F[1-9][0-9]*$/u;
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const RELATED_ISSUE = /^(?:Closes|Relates to) #[1-9][0-9]*$/u;
-const RISK_LEVELS: readonly string[] = ["low", "medium", "high"];
 
 /** Report whether a resolved full commit SHA matches a full or abbreviated expected SHA. */
 export function matchesHeadSha(actual: string, expected: string): boolean {
@@ -153,54 +152,76 @@ export function validatePublication(publication: Publication): Publication | Pub
 		conventionalTitleViolation(publication.title) !== undefined
 	)
 		return publicationError(
-			"INPUT_INVALID",
+			PUBLICATION_CODE.inputInvalid,
 			"schemaVersion 2 with a conventional title of at most 72 characters required",
 		);
 	if (
 		publication.breakingChanges !== undefined &&
 		(!plainText(publication.breakingChanges.description) || !plainText(publication.breakingChanges.migration))
 	)
-		return publicationError("INPUT_INVALID", "breaking changes require a description and a migration");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"breaking changes require a description and a migration",
+		);
 	if (hasBreakingMark(publication.title) !== (publication.breakingChanges !== undefined))
-		return publicationError("INPUT_INVALID", "a breaking title mark and breakingChanges must be present together");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"a breaking title mark and breakingChanges must be present together",
+		);
 	if (!validLines(publication.why, 2))
-		return publicationError("INPUT_INVALID", "one or two unique why paragraphs required");
+		return publicationError(PUBLICATION_CODE.inputInvalid, "one or two unique why paragraphs required");
 	if (!validLines(publication.whatChanged, 5))
-		return publicationError("INPUT_INVALID", "one to five unique what-changed bullets required");
+		return publicationError(PUBLICATION_CODE.inputInvalid, "one to five unique what-changed bullets required");
 	if (!plainText(publication.beforeAfter.before) || !plainText(publication.beforeAfter.after))
-		return publicationError("INPUT_INVALID", "before and after require one line each");
+		return publicationError(PUBLICATION_CODE.inputInvalid, "before and after require one line each");
 	if (
 		publication.risk !== undefined &&
-		(!RISK_LEVELS.includes(publication.risk.level) || !plainText(publication.risk.summary))
+		(!(RISK_LEVELS as readonly string[]).includes(publication.risk.level) || !plainText(publication.risk.summary))
 	)
-		return publicationError("INPUT_INVALID", "change risk requires a low, medium or high level and a summary");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"change risk requires a low, medium or high level and a summary",
+		);
 	if (publication.followUpActions !== undefined && !validLines(publication.followUpActions))
-		return publicationError("INPUT_INVALID", "action after merge requires unique non-empty actions when present");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"action after merge requires unique non-empty actions when present",
+		);
 	if (
 		publication.relatedIssues !== undefined &&
 		(!validLines(publication.relatedIssues) ||
 			!publication.relatedIssues.every((issue) => RELATED_ISSUE.test(issue)))
 	)
-		return publicationError("INPUT_INVALID", "related issues must each read 'Closes #N' or 'Relates to #N'");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"related issues must each read 'Closes #N' or 'Relates to #N'",
+		);
 	if (
 		publication.testPlan.length < 2 ||
 		new Set(publication.testPlan.map((item) => item.text)).size !== publication.testPlan.length
 	)
-		return publicationError("INPUT_INVALID", "at least two unique test-plan items required");
+		return publicationError(PUBLICATION_CODE.inputInvalid, "at least two unique test-plan items required");
 	for (const item of publication.testPlan) {
-		if (!plainText(item.text)) return publicationError("INPUT_INVALID", "test-plan items require one line of text");
+		if (!plainText(item.text))
+			return publicationError(PUBLICATION_CODE.inputInvalid, "test-plan items require one line of text");
 		if (!validItem(item))
-			return publicationError("INPUT_INVALID", "test item status requires its matching evidence or decision");
+			return publicationError(
+				PUBLICATION_CODE.inputInvalid,
+				"test item status requires its matching evidence or decision",
+			);
 	}
 	if (publication.review === undefined) {
 		if (publication.testPlan.some((item) => item.status !== "PENDING"))
-			return publicationError("INPUT_INVALID", "non-pending test items require a review record");
+			return publicationError(PUBLICATION_CODE.inputInvalid, "non-pending test items require a review record");
 		return publication;
 	}
 	if (!validReview(publication.review, publication.testPlan)) {
 		if (publication.review.verdict?.kind === "BLOCK")
-			return publicationError("INPUT_INVALID", "a blocked review produces no publication body");
-		return publicationError("INPUT_INVALID", "review record must match its findings, debt and test states");
+			return publicationError(PUBLICATION_CODE.inputInvalid, "a blocked review produces no publication body");
+		return publicationError(
+			PUBLICATION_CODE.inputInvalid,
+			"review record must match its findings, debt and test states",
+		);
 	}
 	return publication;
 }

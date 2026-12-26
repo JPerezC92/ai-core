@@ -6,7 +6,7 @@ import {
 	ValidFeatureFile,
 } from "#scripts/feature_file_validation/domain/records.ts";
 import type { FeatureFileValidationResult } from "#scripts/feature_file_validation/domain/records.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_file_validation/domain/rules.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import {
 	FeatureFileSourceFake,
 	featureFileApostropheFixture,

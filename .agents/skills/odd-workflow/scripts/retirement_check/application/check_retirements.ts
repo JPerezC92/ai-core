@@ -1,21 +1,22 @@
 /** Report retirement candidates for the selected task records through an injected source port. */
 
-import { isTemplateReference, validateFeature } from "#scripts/feature_validation/domain/rules.ts";
+import { validateFeature } from "#scripts/feature_validation/domain/feature_document.ts";
+import { isTemplateReference } from "#scripts/references/order.ts";
 import type { RetirementSource } from "#scripts/retirement_check/domain/ports.ts";
 import { NoTaskRecordsError, RetirementReport } from "#scripts/retirement_check/domain/records.ts";
 import type { RetirementResult } from "#scripts/retirement_check/domain/records.ts";
 import { evaluateRetirement } from "#scripts/retirement_check/domain/rules.ts";
 
 export class CheckRetirements {
-	private readonly source: RetirementSource;
+	readonly #source: RetirementSource;
 
 	constructor(source: RetirementSource) {
-		this.source = source;
+		this.#source = source;
 	}
 
 	*execute(target: string, asOfDate: string): IterableIterator<RetirementResult> {
-		const references = [...this.source.discover(target)]
-			.filter((reference) => !isTemplateReference(reference))
+		const references = [...this.#source.discover(target)]
+			.filter((reference) => !isTemplateReference(this.#source.segments(reference)))
 			.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 		if (references.length === 0) {
 			yield new NoTaskRecordsError();
@@ -25,7 +26,7 @@ export class CheckRetirements {
 		for (const reference of references) {
 			let text: string;
 			try {
-				text = this.source.read(reference);
+				text = this.#source.read(reference);
 			} catch (error) {
 				yield new RetirementReport(reference, {
 					kind: "excluded",

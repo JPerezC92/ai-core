@@ -3,10 +3,17 @@
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import { extname, normalize, resolve, sep } from "node:path";
 
-import type { DiscoverResult, DomainError, FileTarget, Policy } from "#scripts/markdown_text_pkg/domain/models.ts";
+import type {
+	DiscoverResult,
+	DomainError,
+	EditorEntry,
+	EditorProjection,
+	FileTarget,
+	Policy,
+} from "#scripts/markdown_text_pkg/domain/models.ts";
 import { CODE_INPUT, CODE_IO, CODE_POLICY, isDomainError } from "#scripts/markdown_text_pkg/domain/models.ts";
 import type { FilePort, PolicyPort } from "#scripts/markdown_text_pkg/domain/ports.ts";
-import { parsePolicy } from "#scripts/markdown_text_pkg/domain/policy.ts";
+import { decodeEditorEntries, parsePolicy } from "#scripts/markdown_text_pkg/infrastructure/policy_document.ts";
 
 const EXCLUDED_DIRECTORY_NAMES = new Set([
 	".git",
@@ -200,7 +207,12 @@ export class MarkdownFilesystem implements FilePort {
 	}
 
 	/** Load editor settings JSON without following symlinks. */
-	loadJsonObject(path: string): Record<string, unknown> | DomainError {
+	loadEditorEntries(path: string, projection: EditorProjection): Record<string, EditorEntry> | DomainError {
+		const settings = this.#loadJsonObject(path);
+		return isDomainError(settings) ? settings : decodeEditorEntries(settings, projection);
+	}
+
+	#loadJsonObject(path: string): Record<string, unknown> | DomainError {
 		const display = posixDisplay(path);
 		const inspected = inspectRegularFile(path, display, CODE_INPUT, "editor");
 		if (typeof inspected !== "string") return inspected;

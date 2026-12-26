@@ -1,7 +1,7 @@
 /** Define the canonical pull-request body format and check a generated body against it. */
 
 import { debtEntries } from "#scripts/pr_content/domain/debt.ts";
-import { publicationError } from "#scripts/pr_content/domain/records.ts";
+import { PUBLICATION_CODE, publicationError } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
 	PublicationError,
@@ -259,7 +259,10 @@ function sameLines(actual: readonly string[], expected: readonly string[]): bool
  * compares the body with any earlier body, capture or published state.
  */
 export function validateGeneratedBody(body: string, publication: Publication): PublicationError | undefined {
-	const failure = publicationError("BODY_INVALID", "generated body must match the canonical body format");
+	const failure = publicationError(
+		PUBLICATION_CODE.bodyInvalid,
+		"generated body must match the canonical body format",
+	);
 	const trimmed = body.replace(/\n$/u, "");
 	const lines = trimmed.split("\n");
 	const verdictMatch = VERDICT_LINE.exec(lines[lines.length - 1] ?? "");

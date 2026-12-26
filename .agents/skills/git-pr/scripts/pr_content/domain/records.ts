@@ -56,7 +56,9 @@ export interface PublicationDebt extends PublicationDecision {
 	readonly destination: string;
 }
 
-export type RiskLevel = "low" | "medium" | "high";
+export const RISK_LEVELS = ["low", "medium", "high"] as const;
+
+export type RiskLevel = (typeof RISK_LEVELS)[number];
 
 /** The overall merge risk of the pull request, separate from individual findings. */
 export interface ChangeRisk {
@@ -97,22 +99,27 @@ export interface Publication {
 	readonly review?: ReviewRecord;
 }
 
+export const PUBLICATION_CODE = {
+	inputInvalid: "INPUT_INVALID",
+	bodyInvalid: "BODY_INVALID",
+} as const;
+
+export type PublicationErrorCode = (typeof PUBLICATION_CODE)[keyof typeof PUBLICATION_CODE];
+
 /** A stable rejection code and explanation returned as a value. */
 export interface PublicationError {
-	readonly code: string;
+	readonly code: PublicationErrorCode;
 	readonly message: string;
 }
 
-/** The metadata returned after rendering one publication body to disk. */
+/** The metadata of one publication body rendered to disk. */
 export interface RenderedPublication {
-	readonly status: "prepared";
-	readonly command: "render";
 	readonly title: string;
 	readonly headSha?: string;
 	readonly prNumber?: number;
 }
 
-export function publicationError(code: string, message: string): PublicationError {
+export function publicationError(code: PublicationErrorCode, message: string): PublicationError {
 	return { code, message };
 }
 

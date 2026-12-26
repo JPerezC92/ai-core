@@ -1,9 +1,21 @@
 /** Define attribution policy, scan target, match and error records. */
 
+/** The three artifact surfaces a complete local scan target may carry. */
+export const ARTIFACT_SURFACE = {
+	prTitle: "pr-title",
+	prBody: "pr-body",
+	commitMessage: "commit-message",
+} as const;
+
+export type ArtifactSurface = (typeof ARTIFACT_SURFACE)[keyof typeof ARTIFACT_SURFACE];
+
+/** The surface a match reports when it comes from a changed-file body. */
+export const CHANGED_FILE_SURFACE = "changed-file";
+
 /** The validated markers and identities used by the scanner. */
 export interface AttributionPolicy {
 	readonly schema: number;
-	readonly self_excluded_file: string;
+	readonly selfExcludedFile: string;
 	readonly markers: readonly string[];
 	readonly identities: readonly string[];
 }
@@ -24,11 +36,11 @@ export interface ChangedFile {
 /** The complete in-memory pull-request content evaluated by the scanner. */
 export interface Snapshot {
 	readonly schema: number;
-	readonly pr_number: number | null;
-	readonly head_sha: string;
+	readonly prNumber: number | null;
+	readonly headSha: string;
 	readonly base: string;
 	readonly artifacts: readonly Artifact[];
-	readonly changed_files: readonly ChangedFile[];
+	readonly changedFiles: readonly ChangedFile[];
 }
 
 /** A line-level attribution finding without source-text disclosure. */
@@ -49,8 +61,8 @@ export interface Exclusion {
 
 /** Deterministic scan metadata, findings and applied exclusions. */
 export interface ScanResult {
-	readonly pr_number: number | null;
-	readonly head_sha: string;
+	readonly prNumber: number | null;
+	readonly headSha: string;
 	readonly base: string;
 	readonly matches: readonly Match[];
 	readonly exclusions: readonly Exclusion[];

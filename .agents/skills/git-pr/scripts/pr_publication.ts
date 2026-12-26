@@ -7,6 +7,7 @@ import { readAttributionPolicy } from "#scripts/attribution_scan/infrastructure/
 import { isDirectExecution, printError, printOut, toSortedJson } from "#scripts/cli_delivery.ts";
 import { RenderPublication } from "#scripts/pr_content/application/render_publication.ts";
 import { isPublicationError } from "#scripts/pr_content/domain/records.ts";
+import type { AtomicArtifactWriter, PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import {
 	InputOutputFailure,
@@ -18,7 +19,17 @@ import {
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
 import { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
 import { VerifyPersistedPublication } from "#scripts/pr_verification/application/verify_persisted_publication.ts";
-import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
+import type {
+	AttributionPolicyReader,
+	PersistedCaptureReader,
+	TextReader,
+} from "#scripts/pr_verification/domain/ports.ts";
+import { VERIFICATION_REASON, VerificationError } from "#scripts/pr_verification/domain/records.ts";
+import type {
+	LocalCheckResult,
+	VerificationReason,
+	VerificationResult,
+} from "#scripts/pr_verification/domain/records.ts";
 import { decodePersistedCapture } from "#scripts/pr_verification/infrastructure/adapters/pr_capture.ts";
 import { GitBoundaryError, GitReader } from "#scripts/pr_verification/infrastructure/git_reader.ts";
 
@@ -55,6 +66,18 @@ const DEFAULT_POLICY_PATH = resolve(
 	dirname(fileURLToPath(import.meta.url)),
 	"../references/_attribution-patterns.json",
 );
+
+const publicationReader: PublicationReader = { read: readPublicationInput };
+const publicationRenderer: PublicationRenderer = { render: renderPublication };
+const artifactWriter: AtomicArtifactWriter = { write: writeArtifactAtomically };
+const policyReader: AttributionPolicyReader = { readPolicy: readAttributionPolicy };
+const textReader: TextReader = { readText };
+
+/** Rejections this channel words with its own option names. */
+const REASON_MESSAGES: Readonly<Record<VerificationReason, string>> = {
+	[VERIFICATION_REASON.expectedHeadRequired]: "verify requires review.headSha in the publication input or --head",
+	[VERIFICATION_REASON.expectedPrConflict]: "supplied --pr differs from review.prNumber in the publication input",
+};
 
 export class UsageError extends Error {
 	readonly command: CommandName | undefined;
@@ -154,17 +177,34 @@ function reportUsage(error: UsageError): number {
 }
 
 function reportVerificationRefusal(error: VerificationError): number {
+	const details = error.details;
 	const payload: Record<string, unknown> = {
 		code: error.code,
-		message: error.message,
-		...(error.details?.pr_number === undefined ? {} : { pr_number: error.details.pr_number }),
-		...(error.details?.head_sha === undefined ? {} : { head_sha: error.details.head_sha }),
-		...(error.details?.base === undefined ? {} : { base: error.details.base }),
-		...(error.details?.matches === undefined ? {} : { matches: error.details.matches }),
-		...(error.details?.exclusions === undefined ? {} : { exclusions: error.details.exclusions }),
+		message: details?.reason === undefined ? error.message : REASON_MESSAGES[details.reason],
+		...(details?.prNumber === undefined ? {} : { pr_number: details.prNumber }),
+		...(details?.headSha === undefined ? {} : { head_sha: details.headSha }),
+		...(details?.base === undefined ? {} : { base: details.base }),
+		...(details?.matches === undefined ? {} : { matches: details.matches }),
+		...(details?.exclusions === undefined ? {} : { exclusions: details.exclusions }),
 	};
 	printOut(`${toSortedJson(payload)}\n`);
 	return 1;
+}
+
+function localCheckDocument(result: LocalCheckResult): Record<string, unknown> {
+	return {
+		status: "clean",
+		command: "check-local",
+		pr_number: result.prNumber,
+		head_sha: result.headSha,
+		base: result.base,
+		matches: result.matches,
+		exclusions: result.exclusions,
+	};
+}
+
+function verificationDocument(result: VerificationResult): Record<string, unknown> {
+	return { status: "verified", command: "verify", ...result };
 }
 
 export function main(argv: readonly string[]): number {
@@ -185,11 +225,7 @@ export function main(argv: readonly string[]): number {
 	const options = parsed.options;
 	try {
 		if (parsed.command === "render") {
-			const result = new RenderPublication(
-				readPublicationInput,
-				writeArtifactAtomically,
-				renderPublication,
-			).execute({
+			const result = new RenderPublication(publicationReader, artifactWriter, publicationRenderer).execute({
 				inputPath: options.get("--input")!,
 				bodyPath: options.get("--output")!,
 			});
@@ -197,18 +233,20 @@ export function main(argv: readonly string[]): number {
 				printOut(`${toSortedJson({ code: result.code, message: result.message })}\n`);
 				return 1;
 			}
-			printOut(`${toSortedJson(result)}\n`);
+			printOut(`${toSortedJson({ status: "prepared", command: "render", ...result })}\n`);
 			return 0;
 		}
 
 		if (parsed.command === "check-local") {
 			const bodyPath = options.get("--body");
+			const git = new GitReader();
 			const result = new CheckLocalPublication(
-				readPublicationInput,
-				renderPublication,
-				readAttributionPolicy,
-				new CollectLocalInventory(new GitReader()),
-				readText,
+				publicationReader,
+				publicationRenderer,
+				policyReader,
+				new CollectLocalInventory(git),
+				git,
+				textReader,
 			).execute({
 				inputPath: options.get("--input")!,
 				base: options.get("--base")!,
@@ -216,7 +254,7 @@ export function main(argv: readonly string[]): number {
 				...(bodyPath === undefined ? {} : { bodyPath }),
 			});
 			if (result instanceof VerificationError) return reportVerificationRefusal(result);
-			printOut(`${toSortedJson(result)}\n`);
+			printOut(`${toSortedJson(localCheckDocument(result))}\n`);
 			return 0;
 		}
 
@@ -224,14 +262,17 @@ export function main(argv: readonly string[]): number {
 		const prText = options.get("--pr");
 		const expectedPrNumber = prText === undefined ? undefined : (positiveInteger(prText) ?? undefined);
 		const expectedHead = options.get("--head");
-		const result = new VerifyPersistedPublication(
-			readPublicationInput,
-			renderPublication,
-			() => {
+		const captureReader: PersistedCaptureReader = {
+			readCapture: () => {
 				const rawText = persistedTarget === "-" ? readStdinText() : readText(persistedTarget);
 				return decodePersistedCapture(JSON.parse(rawText));
 			},
-			readAttributionPolicy,
+		};
+		const result = new VerifyPersistedPublication(
+			publicationReader,
+			publicationRenderer,
+			captureReader,
+			policyReader,
 		).execute({
 			inputPath: options.get("--input")!,
 			policyPath: options.get("--policy") ?? DEFAULT_POLICY_PATH,
@@ -239,7 +280,7 @@ export function main(argv: readonly string[]): number {
 			...(expectedHead === undefined ? {} : { expectedHead }),
 		});
 		if (result instanceof VerificationError) return reportVerificationRefusal(result);
-		printOut(`${toSortedJson(result)}\n`);
+		printOut(`${toSortedJson(verificationDocument(result))}\n`);
 		return 0;
 	} catch (error) {
 		if (error instanceof GitBoundaryError) {

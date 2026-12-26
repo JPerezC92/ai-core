@@ -7,7 +7,8 @@
  */
 
 import { readFenceStructure } from "#scripts/markdown/fences.ts";
-import { splitLines } from "#scripts/feature_validation/domain/rules.ts";
+import { splitLines } from "#scripts/markdown/lines.ts";
+import { parseCalendarDate } from "#scripts/calendar/date.ts";
 import { REQUIRED_COMPLETE_DAYS } from "#scripts/retirement_check/domain/records.ts";
 import type { RetirementDecision } from "#scripts/retirement_check/domain/records.ts";
 
@@ -16,22 +17,7 @@ const STATUS_ANY_RE = /^> \*\*Status:\*\* (.*)$/u;
 const CLOSED_DATE_RE = /^> \*\*Closed:\*\* ?(.*)$/u;
 /** Header metadata sits at column zero; an indented copy is a quoted example, not the header. */
 const HEADER_AT_COLUMN_ZERO = /^> /u;
-const CALENDAR_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 const DAY_MS = 86_400_000;
-
-/** Parses a `YYYY-MM-DD` calendar date to its UTC midnight, or `null` when it is not a real date. */
-export function parseCalendarDate(value: string): number | null {
-	if (!CALENDAR_DATE_RE.test(value)) return null;
-	const year = Number(value.slice(0, 4));
-	const month = Number(value.slice(5, 7));
-	const day = Number(value.slice(8, 10));
-	const time = Date.UTC(year, month - 1, day);
-	const parsed = new Date(time);
-	if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
-		return null;
-	}
-	return time;
-}
 
 /** Whole calendar days between two UTC midnights. */
 export function calendarDaysBetween(fromMs: number, toMs: number): number {

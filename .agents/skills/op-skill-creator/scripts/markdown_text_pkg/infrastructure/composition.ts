@@ -4,7 +4,7 @@ import { basename } from "node:path";
 
 import { CheckText } from "#scripts/markdown_text_pkg/application/check_text.ts";
 import type { CheckOutcome, DomainError, Finding } from "#scripts/markdown_text_pkg/domain/models.ts";
-import { EDITOR_DRIFT_ID } from "#scripts/markdown_text_pkg/domain/models.ts";
+import { EDITOR_DRIFT_ID, SEVERITY } from "#scripts/markdown_text_pkg/domain/models.ts";
 import { canonicalHex } from "#scripts/markdown_text_pkg/domain/policy.ts";
 import { escapeForDiagnostic } from "#scripts/markdown_text_pkg/domain/scan.ts";
 import { MarkdownFilesystem, PolicyLoader } from "#scripts/markdown_text_pkg/infrastructure/filesystem.ts";
@@ -104,7 +104,7 @@ export function formatFinding(finding: Finding): string {
 
 function isErrorFinding(finding: Finding): boolean {
 	if (finding.kind === "editor-drift") return true;
-	return finding.severity === "error";
+	return finding.severity === SEVERITY.error;
 }
 
 /** Write findings to stdout, failures to stderr, and map the CLI exit code. */

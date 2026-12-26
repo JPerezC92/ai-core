@@ -10,16 +10,7 @@
  */
 
 import { ValidateDiagnosticKnowledge } from "./validate_diagnostic_knowledge.ts";
-import type { ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
-
-/** The filesystem facts this operation needs, so it stays testable. */
-export interface RegisterInitializationPorts {
-	readonly isFile: (path: string) => boolean;
-	readonly readText: (path: string) => string;
-	readonly writeText: (path: string, content: string) => void;
-	readonly ensureDirectory: (path: string) => void;
-	readonly loadProblemRows: (path: string) => readonly ProblemRow[] | null;
-}
+import type { RegisterInitializationPorts } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 
 /** Where the registers live and which template seeds each one. */
 export interface RegisterInitializationRequest {
@@ -38,12 +29,12 @@ export interface RegisterInitializationResult {
 }
 
 export class InitializeLocalRegisters {
-	private readonly ports: RegisterInitializationPorts;
-	private readonly knowledge: ValidateDiagnosticKnowledge;
+	readonly #ports: RegisterInitializationPorts;
+	readonly #knowledge: ValidateDiagnosticKnowledge;
 
 	constructor(ports: RegisterInitializationPorts, knowledge: ValidateDiagnosticKnowledge) {
-		this.ports = ports;
-		this.knowledge = knowledge;
+		this.#ports = ports;
+		this.#knowledge = knowledge;
 	}
 
 	execute(request: RegisterInitializationRequest): RegisterInitializationResult {
@@ -54,25 +45,25 @@ export class InitializeLocalRegisters {
 			[request.localSymptomsPath, request.localSymptomsTemplate],
 			[request.localProblemsPath, request.localProblemsTemplate],
 		] as const) {
-			if (this.ports.isFile(path)) {
+			if (this.#ports.isFile(path)) {
 				kept.push(path);
 				continue;
 			}
-			this.ports.ensureDirectory(path.slice(0, path.lastIndexOf("/")));
-			this.ports.writeText(path, this.ports.readText(template));
+			this.#ports.ensureDirectory(path.slice(0, path.lastIndexOf("/")));
+			this.#ports.writeText(path, this.#ports.readText(template));
 			created.push(path);
 		}
 
 		// An existing register is validated after the create-only pass, so a
 		// malformed file is reported rather than overwritten by a template.
-		const knowledge = this.knowledge.execute({
-			baselineSymptoms: this.ports.isFile(request.baselineSymptomsPath)
-				? this.ports.readText(request.baselineSymptomsPath)
+		const knowledge = this.#knowledge.execute({
+			baselineSymptoms: this.#ports.isFile(request.baselineSymptomsPath)
+				? this.#ports.readText(request.baselineSymptomsPath)
 				: null,
-			localSymptoms: this.ports.isFile(request.localSymptomsPath)
-				? this.ports.readText(request.localSymptomsPath)
+			localSymptoms: this.#ports.isFile(request.localSymptomsPath)
+				? this.#ports.readText(request.localSymptomsPath)
 				: null,
-			localProblemRows: this.ports.loadProblemRows(request.localProblemsPath),
+			localProblemRows: this.#ports.loadProblemRows(request.localProblemsPath),
 			localSymptomsPath: request.localSymptomsPath,
 			localProblemsPath: request.localProblemsPath,
 		});

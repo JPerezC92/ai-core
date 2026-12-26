@@ -1,7 +1,9 @@
+import type { ParsedRecord } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
+import { evaluateCloseOut } from "#scripts/incident_workflow_pkg/domain/close-out.ts";
+import { checkIdentificationConsistency } from "#scripts/incident_workflow_pkg/domain/identification.ts";
+import type { TicketIdentification } from "#scripts/incident_workflow_pkg/domain/identification.ts";
 import type { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { CloseOutSnapshot } from "#scripts/incident_workflow_pkg/domain/ports.ts";
-import { checkIdentificationConsistency, evaluateCloseOut } from "#scripts/incident_workflow_pkg/domain/rules.ts";
-import type { ParsedRecord, TicketIdentification } from "#scripts/incident_workflow_pkg/domain/rules.ts";
 
 /**
  * The outcome of one close-out validation: the close is skipped because no

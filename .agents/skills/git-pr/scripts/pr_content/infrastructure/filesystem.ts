@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import { publicationError } from "#scripts/pr_content/domain/records.ts";
+import { PUBLICATION_CODE, publicationError } from "#scripts/pr_content/domain/records.ts";
 import type { Publication, PublicationError } from "#scripts/pr_content/domain/records.ts";
 import { mapPublication } from "#scripts/pr_content/infrastructure/adapters/publication_record.ts";
 
@@ -102,7 +102,7 @@ export function readPublicationInput(path: string): Publication | PublicationErr
 	try {
 		value = JSON.parse(decodeUtf8Strict(bytes));
 	} catch {
-		return publicationError("INPUT_INVALID", "valid JSON publication required");
+		return publicationError(PUBLICATION_CODE.inputInvalid, "valid JSON publication required");
 	}
 	return mapPublication(value);
 }

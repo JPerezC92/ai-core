@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ValidateStep } from "#scripts/incident_workflow_pkg/application/validate_step.ts";
-import { STEP_FILES } from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import { STEP_FILES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
 import { makeHeader, makeStepContent } from "#tests/support/incident-validator-fixtures.ts";
 
 const ANALYSIS = "/fixture/analysis";

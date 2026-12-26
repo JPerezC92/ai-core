@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRecords } from "#scripts/op_model_lookup/domain/catalog.ts";
+import { parseRecords } from "#scripts/op_model_lookup/infrastructure/catalog_records.ts";
 import { create, listingOf } from "#tests/support/model.factory.ts";
 
 describe("catalog parsing", () => {

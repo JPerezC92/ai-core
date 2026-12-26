@@ -1,3 +1,5 @@
+import type { AnalysisHeader, ParsedRecord } from "./analysis-header.ts";
+import type { TicketIdentification } from "./identification.ts";
 import type { Problem } from "./problem.ts";
 
 export interface CloseOutSnapshot {
@@ -31,9 +33,26 @@ export interface IncidentFiles {
 	readText(path: string): string;
 	isFile(path: string): boolean;
 	loadStepFiles(analysisDir: string): Record<string, string>;
+	/** Each file a complete working analysis requires, and whether the directory holds it. */
+	listAnalysisFiles(analysisDir: string): { readonly name: string; readonly present: boolean }[];
 	loadCloseOutSnapshot(ticketDir: string): CloseOutSnapshot;
 	/** The incident rows the register declares; an absent register declares none. */
 	loadProblemRegister(path: string): Problem[];
 	/** The declared rows of the register, or `null` when the register is absent. */
 	loadProblemRows(path: string): ProblemRow[] | null;
+}
+
+/** Decoding of the documents a ticket holds; `source` names the document in a refusal. */
+export interface IncidentRecords {
+	parseStateHeader(content: string, source: string): ParsedRecord<AnalysisHeader>;
+	parseTicketRecord(content: string, source: string): ParsedRecord<TicketIdentification>;
+}
+
+/** The filesystem facts register initialization needs. */
+export interface RegisterInitializationPorts {
+	readonly isFile: (path: string) => boolean;
+	readonly readText: (path: string) => string;
+	readonly writeText: (path: string, content: string) => void;
+	readonly ensureDirectory: (path: string) => void;
+	readonly loadProblemRows: (path: string) => readonly ProblemRow[] | null;
 }

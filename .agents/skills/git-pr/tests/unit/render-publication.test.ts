@@ -31,15 +31,17 @@ interface RenderedOutcome {
 
 function render(
 	publication: Publication | PublicationError,
-	renderer: PublicationRenderer = renderPublication,
+	renderer: PublicationRenderer["render"] = renderPublication,
 ): RenderedOutcome {
 	const bodies: string[] = [];
 	const result = new RenderPublication(
-		() => publication,
-		(_path: string, content: string) => {
-			bodies.push(content);
+		{ read: () => publication },
+		{
+			write: (_path: string, content: string) => {
+				bodies.push(content);
+			},
 		},
-		renderer,
+		{ render: renderer },
 	).execute({ inputPath: "pr-publication.json", bodyPath: "pr-body.md" });
 	return { result, bodies };
 }
@@ -52,7 +54,7 @@ describe("rendering one publication body", () => {
 	it("renders a draft creation input with the four required sections and no review or verification fold", () => {
 		const rendered = render(makeCreationPublication());
 
-		expect(rendered.result).toEqual({ status: "prepared", command: "render", title: TITLE });
+		expect(rendered.result).toEqual({ title: TITLE });
 		expect(rendered.bodies).toHaveLength(1);
 		const body = rendered.bodies[0]!;
 		expect(headingOrder(body)).toEqual(["Why", "What changed", "Before and after", "Test plan"]);
@@ -69,8 +71,6 @@ describe("rendering one publication body", () => {
 		const rendered = render(makeSingleStagePublication());
 
 		expect(rendered.result).toEqual({
-			status: "prepared",
-			command: "render",
 			title: TITLE,
 			headSha: HEAD_SHA,
 		});
@@ -243,8 +243,6 @@ describe("rendering one publication body", () => {
 		const rendered = render(makeReviewPublication());
 
 		expect(rendered.result).toEqual({
-			status: "prepared",
-			command: "render",
 			title: TITLE,
 			headSha: HEAD_SHA,
 			prNumber: 12,

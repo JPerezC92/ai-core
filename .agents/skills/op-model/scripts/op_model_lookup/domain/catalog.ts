@@ -1,6 +1,4 @@
-/** Pure model-catalog domain: immutable models, parsing, matching, and the source port. */
-
-export const SELECTOR = /^([A-Za-z0-9][A-Za-z0-9_+.-]*)\/(\S+)$/;
+/** Pure model-catalog domain: immutable models, matching, lookup outcomes, and the source port. */
 
 export const CODE_NO_MODELS = "no_models_available";
 export const CODE_NO_MATCH = "no_matching_models";
@@ -30,15 +28,13 @@ export interface CatalogParseResult {
 /** Business outcome: the source produced no usable model records. */
 export interface NoModelsAvailable {
 	readonly kind: "no-models";
-	readonly code: string;
-	readonly message: string;
+	readonly code: typeof CODE_NO_MODELS;
 }
 
 /** Business outcome: the query matched no usable model record. */
 export interface NoMatchingModels {
 	readonly kind: "no-match";
-	readonly code: string;
-	readonly message: string;
+	readonly code: typeof CODE_NO_MATCH;
 	readonly query: string;
 }
 
@@ -55,53 +51,11 @@ export interface ModelSource {
 }
 
 export function noModelsAvailable(): NoModelsAvailable {
-	return {
-		kind: "no-models",
-		code: CODE_NO_MODELS,
-		message: "No models parsed from `opencode models` output.",
-	};
+	return { kind: "no-models", code: CODE_NO_MODELS };
 }
 
 export function noMatchingModels(query: string): NoMatchingModels {
-	return {
-		kind: "no-match",
-		code: CODE_NO_MATCH,
-		message:
-			`No match for ${query} in \`opencode models\`. ` +
-			"Run `node .agents/skills/op-model/scripts/models.ts` " +
-			"to see all available models.",
-		query,
-	};
-}
-
-/**
- * Parse `opencode models` selector lines into models plus per-line issues.
- *
- * Each non-blank line that is a `provider/model` selector becomes a model whose
- * name is its model id and whose in/out costs are 0; every other non-blank line
- * is skipped and recorded as an `unrecognized_line` issue.
- */
-export function parseRecords(stdout: string): CatalogParseResult {
-	const models: Model[] = [];
-	const issues: ParseIssue[] = [];
-	for (const rawLine of stdout.split(/\r\n|\n|\r/)) {
-		const line = rawLine.trim();
-		if (line === "") continue;
-		const match = SELECTOR.exec(line);
-		if (match === null) {
-			issues.push({ code: "unrecognized_line", message: `${line}: not a provider/model selector` });
-			continue;
-		}
-		models.push({
-			config: line,
-			id: match[2]!,
-			provider: match[1]!,
-			name: match[2]!,
-			costIn: 0,
-			costOut: 0,
-		});
-	}
-	return { models, issues };
+	return { kind: "no-match", code: CODE_NO_MATCH, query };
 }
 
 /** Lowercase `text` and strip every non-alphanumeric character. */

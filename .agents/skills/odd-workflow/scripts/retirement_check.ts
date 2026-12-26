@@ -8,7 +8,7 @@
 
 import { CheckRetirements } from "#scripts/retirement_check/application/check_retirements.ts";
 import { NoTaskRecordsError } from "#scripts/retirement_check/domain/records.ts";
-import { parseCalendarDate } from "#scripts/retirement_check/domain/rules.ts";
+import { parseCalendarDate } from "#scripts/calendar/date.ts";
 import { FilesystemRetirementSource } from "#scripts/retirement_check/infrastructure/filesystem.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

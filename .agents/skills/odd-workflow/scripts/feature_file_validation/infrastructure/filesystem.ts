@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, normalize, parse, sep } from "node:path";
 import { TextDecoder } from "node:util";
+import { pathSegments } from "#scripts/references/segments.ts";
 import type { FeatureFileSource } from "#scripts/feature_file_validation/domain/ports.ts";
 
 function normalizeReference(reference: string): string {
@@ -25,6 +26,10 @@ function isDirectory(target: string): boolean {
 }
 
 export class FilesystemFeatureFileSource implements FeatureFileSource {
+	segments(reference: string): string[] {
+		return pathSegments(reference);
+	}
+
 	discover(target: string): string[] {
 		if (isDirectory(target)) {
 			const caseInsensitive = process.platform === "win32";

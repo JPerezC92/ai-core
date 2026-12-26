@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { publicationError } from "#scripts/pr_content/domain/records.ts";
+import { PUBLICATION_CODE, publicationError, RISK_LEVELS } from "#scripts/pr_content/domain/records.ts";
 import type {
 	Publication,
 	PublicationDebt,
@@ -90,7 +90,7 @@ const beforeAfterSchema = z.strictObject({
 });
 
 const riskSchema = z.strictObject({
-	level: z.enum(["low", "medium", "high"]),
+	level: z.enum(RISK_LEVELS),
 	summary: z.string(),
 });
 
@@ -221,6 +221,6 @@ function toPublication(value: DocumentInput): Publication {
 /** Map one supplied JSON document into typed publication data. */
 export function mapPublication(value: unknown): Publication | PublicationError {
 	const parsed = documentSchema.safeParse(value);
-	if (!parsed.success) return publicationError("INPUT_INVALID", "valid JSON publication required");
+	if (!parsed.success) return publicationError(PUBLICATION_CODE.inputInvalid, "valid JSON publication required");
 	return toPublication(parsed.data);
 }

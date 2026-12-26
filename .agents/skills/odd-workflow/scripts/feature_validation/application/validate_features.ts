@@ -7,25 +7,23 @@ import {
 	ValidFeature,
 } from "#scripts/feature_validation/domain/records.ts";
 import type { FeatureValidationResult } from "#scripts/feature_validation/domain/records.ts";
-import {
-	isTemplateReference,
-	sortFeatureReferences,
-	validateFeature,
-} from "#scripts/feature_validation/domain/rules.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_validation/domain/rules.ts";
+import { validateFeature } from "#scripts/feature_validation/domain/feature_document.ts";
+import { isTemplateReference, sortReferences } from "#scripts/references/order.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 
 export class ValidateFeatures {
-	private readonly source: FeatureSource;
-	private readonly pathComparisonPolicy: PathComparisonPolicy;
+	readonly #source: FeatureSource;
+	readonly #pathComparisonPolicy: PathComparisonPolicy;
 
 	constructor(source: FeatureSource, pathComparisonPolicy: PathComparisonPolicy) {
-		this.source = source;
-		this.pathComparisonPolicy = pathComparisonPolicy;
+		this.#source = source;
+		this.#pathComparisonPolicy = pathComparisonPolicy;
 	}
 
 	*execute(target: string): IterableIterator<FeatureValidationResult> {
-		const references = sortFeatureReferences(this.source.discover(target), this.pathComparisonPolicy).filter(
-			(reference) => !isTemplateReference(reference),
+		const segmentsOf = (reference: string) => this.#source.segments(reference);
+		const references = sortReferences(this.#source.discover(target), segmentsOf, this.#pathComparisonPolicy).filter(
+			(reference) => !isTemplateReference(segmentsOf(reference)),
 		);
 		if (references.length === 0) {
 			yield new NoFeatureDocumentsError();
@@ -33,7 +31,7 @@ export class ValidateFeatures {
 		}
 
 		for (const reference of references) {
-			const findings = validateFeature(this.source.read(reference));
+			const findings = validateFeature(this.#source.read(reference));
 			if (findings.length > 0) {
 				yield new InvalidFeatureError(reference, findings);
 			} else {

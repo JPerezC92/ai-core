@@ -12,8 +12,8 @@ import { pathToFileURL } from "node:url";
 export {
 	assessFeatureFile as assess_feature_file,
 	validateFeatureFile as validate_feature_file,
-} from "#scripts/feature_file_validation/domain/rules.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_file_validation/domain/rules.ts";
+} from "#scripts/feature_file_validation/domain/feature_file_document.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 
 /** The host path-comparison policy: Windows paths compare case-insensitively. */
 const hostPathComparisonPolicy: PathComparisonPolicy = {

@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 import type { CloseOutSnapshot, IncidentFiles, ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 import type { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
-import { REQUIRED_ANALYSIS_FILES, STEP_FILES } from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import { REQUIRED_ANALYSIS_FILES, STEP_FILES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
 import { parseProblemRegister, readProblemRows } from "./records.ts";
 
 function statOrMissing(path: string) {
@@ -99,6 +99,10 @@ export class Filesystem implements IncidentFiles {
 			if (this.isFile(path)) contents[name] = this.readText(path);
 		}
 		return contents;
+	}
+
+	listAnalysisFiles(analysisDir: string): { name: string; present: boolean }[] {
+		return REQUIRED_ANALYSIS_FILES.map((name) => ({ name, present: this.isFile(join(analysisDir, name)) }));
 	}
 
 	loadProblemRegister(path: string): Problem[] {

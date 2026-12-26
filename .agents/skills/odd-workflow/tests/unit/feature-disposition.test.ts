@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ValidateFeatures } from "#scripts/feature_validation/application/validate_features.ts";
 import { InvalidFeatureError, ValidFeature } from "#scripts/feature_validation/domain/records.ts";
 import type { FeatureValidationResult } from "#scripts/feature_validation/domain/records.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_validation/domain/rules.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import { FeatureSourceFake } from "#tests/support/feature-fixtures.ts";
 
 const REFERENCE = "features/a.md";

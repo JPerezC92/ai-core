@@ -62,10 +62,20 @@ function isOutcome(value: LookupOutcome): value is Exclude<LookupOutcome, readon
 	return !Array.isArray(value);
 }
 
+/** The wording of one business outcome on this channel. */
+function describeOutcome(outcome: Exclude<LookupOutcome, readonly Model[]>): string {
+	if (outcome.kind === "no-models") return "No models parsed from `opencode models` output.";
+	return (
+		`No match for ${outcome.query} in \`opencode models\`. ` +
+		"Run `node .agents/skills/op-model/scripts/models.ts` " +
+		"to see all available models."
+	);
+}
+
 /** Render the lookup outcome and return the process exit code. */
 export function runCli(outcome: LookupOutcome, query: string): number {
 	if (isOutcome(outcome)) {
-		process.stderr.write(`${outcome.message}\n`);
+		process.stderr.write(`${describeOutcome(outcome)}\n`);
 		return 1;
 	}
 	process.stdout.write(renderSelection(outcome, query));

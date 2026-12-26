@@ -5,7 +5,7 @@ import {
 	NoFeatureDocumentsError,
 	ValidFeature,
 } from "#scripts/feature_validation/domain/records.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_validation/domain/rules.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import {
 	FeatureSourceFake,
 	featureCaseOrderFixture,

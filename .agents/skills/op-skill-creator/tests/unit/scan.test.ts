@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isDomainError } from "#scripts/markdown_text_pkg/domain/models.ts";
 import type { Policy } from "#scripts/markdown_text_pkg/domain/models.ts";
-import { parsePolicy } from "#scripts/markdown_text_pkg/domain/policy.ts";
+import { parsePolicy } from "#scripts/markdown_text_pkg/infrastructure/policy_document.ts";
 import { escapeForDiagnostic, scanMarkdownBytes } from "#scripts/markdown_text_pkg/domain/scan.ts";
 import { makePolicyDocument, makeRangePolicyDocument } from "#tests/support/markdown-text-fixtures.ts";
 

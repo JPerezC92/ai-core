@@ -1,12 +1,10 @@
+import { VERDICT } from "#scripts/incident_workflow_pkg/domain/identification.ts";
 import { InputError } from "#scripts/incident_workflow_pkg/domain/errors.ts";
 import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemError, ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
-import type {
-	AnalysisHeader,
-	ParsedRecord,
-	TicketIdentification,
-} from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import type { AnalysisHeader, ParsedRecord } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
+import type { TicketIdentification } from "#scripts/incident_workflow_pkg/domain/identification.ts";
 import { parseSymptomReferences } from "#scripts/incident_workflow_pkg/domain/symptom-id.ts";
 import { loadFrontMatter } from "./frontmatter.ts";
 
@@ -95,7 +93,7 @@ export function parseTicketRecord(content: string, source: string): ParsedRecord
 				symptom_ids: stringList(data.symptom_ids, "symptom_ids", source),
 				known_problem_ids: stringList(data.known_problem_ids, "known_problem_ids", source),
 				identification_verdict: scalarText(
-					Object.hasOwn(data, "identification_verdict") ? data.identification_verdict : "pending",
+					Object.hasOwn(data, "identification_verdict") ? data.identification_verdict : VERDICT.pending,
 					"identification_verdict",
 					source,
 				).trim(),

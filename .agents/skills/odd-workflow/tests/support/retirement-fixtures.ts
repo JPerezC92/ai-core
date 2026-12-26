@@ -61,6 +61,10 @@ const FAILING_REFERENCE = "records/b.md";
 
 /** An in-memory retirement source that records the references it reads. */
 export class RetirementSourceFake implements RetirementSource {
+	segments(reference: string): string[] {
+		return reference.split("/").filter(Boolean);
+	}
+
 	readonly reads: string[] = [];
 	private readonly references: string[];
 	private readonly documents: Map<string, string>;
