@@ -6,7 +6,8 @@ import type { DiagnosticKnowledgeInput } from "#scripts/incident_workflow_pkg/ap
 import type { CloseOutSnapshot, ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
-import type { AnalysisHeader, TicketIdentification } from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import type { AnalysisHeader } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
+import type { TicketIdentification } from "#scripts/incident_workflow_pkg/domain/identification.ts";
 
 /** A fully valid, fully filled state header; override one field per case. */
 export function makeHeader(overrides: Partial<AnalysisHeader> = {}): AnalysisHeader {

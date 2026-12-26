@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateFeature } from "#scripts/feature_validation/domain/rules.ts";
+import { validateFeature } from "#scripts/feature_validation/domain/feature_document.ts";
 import { makeFeatureWithLog } from "#tests/support/feature-fixtures.ts";
 
 const CLOSED_WITH_GENUINE_CLOSE = ["- L1 — original request", "- L2 — Close: delivered"];

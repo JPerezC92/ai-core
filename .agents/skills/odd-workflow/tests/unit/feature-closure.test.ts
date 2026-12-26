@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ValidateFeatures } from "#scripts/feature_validation/application/validate_features.ts";
 import { InvalidFeatureError, ValidFeature } from "#scripts/feature_validation/domain/records.ts";
 import type { FeatureValidationResult } from "#scripts/feature_validation/domain/records.ts";
-import { CLOSURE_CONSISTENCY_EFFECTIVE_FROM } from "#scripts/feature_validation/domain/rules.ts";
-import type { PathComparisonPolicy } from "#scripts/feature_validation/domain/rules.ts";
+import { CLOSURE_CONSISTENCY_EFFECTIVE_FROM } from "#scripts/feature_validation/domain/feature_document.ts";
+import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import {
 	FeatureSourceFake,
 	makeClosedFeatureWithUnfinishedTask,

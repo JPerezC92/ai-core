@@ -230,9 +230,9 @@ export function makeReviewPublication(
 /** Render one supplied publication record with doubled IO ports and return any refusal code. */
 export function refusePublication(publication: Publication): string {
 	const result = new RenderPublication(
-		() => publication,
-		() => undefined,
-		renderPublication,
+		{ read: () => publication },
+		{ write: () => undefined },
+		{ render: renderPublication },
 	).execute({ inputPath: "publication.json", bodyPath: "body.md" });
 	return isPublicationError(result) ? result.code : "";
 }

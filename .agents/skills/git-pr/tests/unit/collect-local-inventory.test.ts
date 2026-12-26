@@ -148,19 +148,19 @@ describe("CollectLocalInventory.execute", () => {
 
 		expect(result).toEqual({
 			schema: 1,
-			pr_number: null,
-			head_sha: FIXTURE_HEAD_SHA,
+			prNumber: null,
+			headSha: FIXTURE_HEAD_SHA,
 			base: BASE_REF,
 			branch: FIXTURE_BRANCH,
-			non_merge_subjects: ["feat(review): prepare publication"],
-			commit_messages: [
+			nonMergeSubjects: ["feat(review): prepare publication"],
+			commitMessages: [
 				{
 					surface: "commit-message",
 					source: FIXTURE_HEAD_SHA,
 					content: "feat(review): prepare publication",
 				},
 			],
-			changed_files: [
+			changedFiles: [
 				{ path: "src/current.py", content: "value = 1\n" },
 				{ path: "src/deleted.py", content: "" },
 			],
@@ -217,8 +217,8 @@ describe("CollectLocalInventory.execute", () => {
 		const result = new CollectLocalInventory(reader).execute(80, BASE_REF);
 
 		expect(result).toMatchObject({
-			pr_number: 80,
-			changed_files: [
+			prNumber: 80,
+			changedFiles: [
 				{ path: "src/current.py", content: "value = 1\n" },
 				{ path: binaryPath, content: "" },
 			],

@@ -1,5 +1,6 @@
 /** Match attribution lines and report policy exclusions in validated content. */
 
+import { CHANGED_FILE_SURFACE } from "./records.ts";
 import type { Artifact, AttributionPolicy, Exclusion, Match, ScanResult, Snapshot } from "./records.ts";
 
 // Deliberate: every Unicode line terminator counts as a break for attribution scanning.
@@ -58,18 +59,18 @@ export function scanArtifacts(artifacts: readonly Artifact[], policy: Attributio
 export function scanValidatedSnapshot(snapshot: Snapshot, policy: AttributionPolicy): ScanResult {
 	const matches = scanArtifacts(snapshot.artifacts, policy);
 	const exclusions: Exclusion[] = [];
-	const excluded = policy.self_excluded_file.replace(/\\/gu, "/");
-	for (const changedFile of snapshot.changed_files) {
+	const excluded = policy.selfExcludedFile.replace(/\\/gu, "/");
+	for (const changedFile of snapshot.changedFiles) {
 		const normalized = changedFile.path.replace(/\\/gu, "/");
 		if (normalized === excluded) {
 			exclusions.push({ path: changedFile.path, reason: "policy self-exclusion" });
 			continue;
 		}
-		matches.push(...scanContent(changedFile.content, "changed-file", null, changedFile.path, policy));
+		matches.push(...scanContent(changedFile.content, CHANGED_FILE_SURFACE, null, changedFile.path, policy));
 	}
 	return {
-		pr_number: snapshot.pr_number,
-		head_sha: snapshot.head_sha,
+		prNumber: snapshot.prNumber,
+		headSha: snapshot.headSha,
 		base: snapshot.base,
 		matches,
 		exclusions,

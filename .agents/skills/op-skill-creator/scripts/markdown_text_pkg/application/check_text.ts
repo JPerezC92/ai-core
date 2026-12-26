@@ -47,13 +47,12 @@ export class CheckText {
 		}
 
 		if (editorPath !== null) {
-			const settings = this.#filePort.loadJsonObject(editorPath);
-			if (isDomainError(settings)) {
-				failures.push(settings);
+			const entries = this.#filePort.loadEditorEntries(editorPath, policy.editorProjection);
+			if (isDomainError(entries)) {
+				failures.push(entries);
 			} else {
-				const drift = compareEditorProjection(policy, settings, editorPath);
-				if (isDomainError(drift)) failures.push(drift);
-				else if (drift !== undefined) findings.push(drift);
+				const drift = compareEditorProjection(policy, entries, editorPath);
+				if (drift !== undefined) findings.push(drift);
 			}
 		}
 

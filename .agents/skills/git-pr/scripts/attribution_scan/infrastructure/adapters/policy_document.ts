@@ -28,7 +28,7 @@ function policyIssueMessage(path: readonly PropertyKey[]): string {
 function toPolicy(document: PolicyDocument): AttributionPolicy {
 	return {
 		schema: document.schema,
-		self_excluded_file: document.self_excluded_file,
+		selfExcludedFile: document.self_excluded_file,
 		markers: [...document.markers],
 		identities: [...document.identities],
 	};

@@ -128,6 +128,10 @@ const FAILING_REFERENCE = "features/z.md";
 
 /** An in-memory feature source that records the references it reads. */
 export class FeatureSourceFake implements FeatureSource {
+	segments(reference: string): string[] {
+		return reference.split("/").filter(Boolean);
+	}
+
 	readonly reads: string[] = [];
 	private readonly references: string[];
 	private readonly documents: Map<string, string>;

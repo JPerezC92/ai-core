@@ -29,10 +29,10 @@ function runVerify(options: {
 	const publication = options.publication ?? makeSingleStagePublication();
 	const capture = options.capture ?? makeSingleStageCapture(publication, 42);
 	const operation = new VerifyPersistedPublication(
-		() => publication,
-		renderPublication,
-		() => capture,
-		() => options.policy ?? makeSyntheticPolicy(),
+		{ read: () => publication },
+		{ render: renderPublication },
+		{ readCapture: () => capture },
+		{ readPolicy: () => options.policy ?? makeSyntheticPolicy() },
 	);
 	return operation.execute({
 		inputPath: "pr-publication.json",
@@ -50,8 +50,6 @@ describe("VerifyPersistedPublication.execute", () => {
 		const result = runVerify({ publication, capture, expectedPrNumber: 42 });
 
 		expect(result).toEqual({
-			status: "verified",
-			command: "verify",
 			prNumber: 42,
 			headSha: FIXTURE_HEAD_SHA,
 			baseRefName: "main",
@@ -132,8 +130,8 @@ describe("VerifyPersistedPublication.execute", () => {
 		expect(result).toMatchObject({
 			code: "ATTRIBUTION_DETECTED",
 			details: {
-				pr_number: 42,
-				head_sha: FIXTURE_HEAD_SHA,
+				prNumber: 42,
+				headSha: FIXTURE_HEAD_SHA,
 				matches: [
 					{
 						surface: "pr-body",
@@ -156,7 +154,7 @@ describe("VerifyPersistedPublication.execute", () => {
 		expect(withoutHead).toMatchObject({ code: "INPUT_INVALID" });
 
 		const withHead = runVerify({ publication, capture, expectedHead: FIXTURE_HEAD_SHA });
-		expect(withHead).toMatchObject({ status: "verified", prNumber: 7, headSha: FIXTURE_HEAD_SHA });
+		expect(withHead).toMatchObject({ prNumber: 7, headSha: FIXTURE_HEAD_SHA });
 	});
 
 	it("propagates a rejection returned by the persisted capture reader port", () => {

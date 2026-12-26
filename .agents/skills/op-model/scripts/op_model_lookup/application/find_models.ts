@@ -11,14 +11,14 @@ import { matches, noMatchingModels, noModelsAvailable } from "#scripts/op_model_
  * business outcomes and propagate to the delivery edge.
  */
 export class FindModels {
-	private readonly source: ModelSource;
+	readonly #source: ModelSource;
 
 	constructor(source: ModelSource) {
-		this.source = source;
+		this.#source = source;
 	}
 
 	execute(query: string): LookupOutcome {
-		const records = this.source.fetch();
+		const records = this.#source.fetch();
 		if (records.length === 0) return noModelsAvailable();
 		const selection = records.filter((record) => matches(query, record));
 		if (query !== "" && selection.length === 0) return noMatchingModels(query);

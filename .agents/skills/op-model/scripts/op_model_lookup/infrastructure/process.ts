@@ -3,7 +3,8 @@
 import { spawnSync } from "node:child_process";
 
 import type { Model, ModelSource, ParseIssue } from "#scripts/op_model_lookup/domain/catalog.ts";
-import { ModelSourceFailure, parseRecords } from "#scripts/op_model_lookup/domain/catalog.ts";
+import { ModelSourceFailure } from "#scripts/op_model_lookup/domain/catalog.ts";
+import { parseRecords } from "#scripts/op_model_lookup/infrastructure/catalog_records.ts";
 
 const NOT_FOUND = "ERROR: `opencode` not found on PATH. Cannot list models.";
 const TIMEOUT_MS = 60_000;
@@ -16,13 +17,13 @@ export interface ModelSourceCommand {
 
 /** ModelSource adapter over the local `opencode models` process. */
 export class OpencodeModelSource implements ModelSource {
-	private readonly command: ModelSourceCommand;
+	readonly #command: ModelSourceCommand;
 
-	private readonly report: (issue: ParseIssue) => void;
+	readonly #report: (issue: ParseIssue) => void;
 
 	constructor(command: ModelSourceCommand, report: (issue: ParseIssue) => void) {
-		this.command = command;
-		this.report = report;
+		this.#command = command;
+		this.#report = report;
 	}
 
 	/**
@@ -33,7 +34,7 @@ export class OpencodeModelSource implements ModelSource {
 	 * handed to the reporter, so a partial catalog is never silent.
 	 */
 	fetch(): readonly Model[] {
-		const result = spawnSync(this.command.executable, [...this.command.args], {
+		const result = spawnSync(this.#command.executable, [...this.#command.args], {
 			encoding: "utf8",
 			timeout: TIMEOUT_MS,
 			maxBuffer: 32 * 1024 * 1024,
@@ -51,7 +52,7 @@ export class OpencodeModelSource implements ModelSource {
 			);
 		}
 		const { models, issues } = parseRecords(result.stdout ?? "");
-		for (const issue of issues) this.report(issue);
+		for (const issue of issues) this.#report(issue);
 		return models;
 	}
 }

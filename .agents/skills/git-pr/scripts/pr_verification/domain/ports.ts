@@ -29,11 +29,20 @@ export interface GitInventoryPort {
 	readFileIfPresent(commit: string, path: string): string | null;
 }
 
-/** Read and decode one attribution policy document from a caller-named path. */
-export type AttributionPolicyReader = (path: string) => AttributionPolicy | PolicyValidationError;
+/** Read one committed file, for checks that cite repository records. */
+export type CommittedFileReader = Pick<GitInventoryPort, "readFileIfPresent">;
 
-/** Read UTF-8 text from a caller-named file path without newline or BOM translation. */
-export type TextReader = (path: string) => string;
+export interface AttributionPolicyReader {
+	/** Read and decode one attribution policy document from a caller-named path. */
+	readPolicy(path: string): AttributionPolicy | PolicyValidationError;
+}
 
-/** Read and decode one persisted pull-request capture supplied by the caller. */
-export type PersistedCaptureReader = () => PersistedCapture | VerificationError;
+export interface TextReader {
+	/** Read UTF-8 text from a caller-named file path without newline or BOM translation. */
+	readText(path: string): string;
+}
+
+export interface PersistedCaptureReader {
+	/** Read and decode one persisted pull-request capture supplied by the caller. */
+	readCapture(): PersistedCapture | VerificationError;
+}

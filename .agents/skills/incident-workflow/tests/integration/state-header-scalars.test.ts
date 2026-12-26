@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AnalysisHeader, ParsedRecord } from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import type { AnalysisHeader, ParsedRecord } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
 import { parseStateHeader, parseTicketRecord } from "#scripts/incident_workflow_pkg/infrastructure/records.ts";
 
 const SOURCE = "analysis/state.md";

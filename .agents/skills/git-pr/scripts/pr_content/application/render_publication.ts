@@ -22,19 +22,17 @@ export class RenderPublication {
 	}
 
 	execute(input: { readonly inputPath: string; readonly bodyPath: string }): RenderedPublication | PublicationError {
-		const supplied = this.#read(input.inputPath);
+		const supplied = this.#read.read(input.inputPath);
 		if (isPublicationError(supplied)) return supplied;
 		const publication = validatePublication(supplied);
 		if (isPublicationError(publication)) return publication;
 
-		const body = this.#render(publication);
+		const body = this.#render.render(publication);
 		const malformed = validateGeneratedBody(body, publication);
 		if (malformed !== undefined) return malformed;
 
-		this.#write(input.bodyPath, body);
+		this.#write.write(input.bodyPath, body);
 		return {
-			status: "prepared",
-			command: "render",
 			title: publication.title,
 			...(publication.review === undefined ? {} : { headSha: publication.review.headSha }),
 			...(publication.review?.prNumber === undefined ? {} : { prNumber: publication.review.prNumber }),

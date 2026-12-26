@@ -1,7 +1,10 @@
+import { STEP_NAMES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
+import type { StepName } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
+
 export type ValidatorMode =
 	| { readonly kind: "analysis" }
 	| { readonly kind: "scaffold" }
-	| { readonly kind: "step"; readonly step: "identify" | "investigate" | "synthesize" }
+	| { readonly kind: "step"; readonly step: StepName }
 	| { readonly kind: "pre-close" }
 	| { readonly kind: "close-out" };
 
@@ -79,17 +82,18 @@ export function parseArguments(args: readonly string[]): ArgumentResult {
 			repoRoot = value;
 			continue;
 		}
-		if (value !== "identify" && value !== "investigate" && value !== "synthesize") {
+		const step = STEP_NAMES.find((name) => name === value);
+		if (step === undefined) {
 			return {
 				kind: "error",
-				message: `argument --step: invalid choice: '${value}' (choose from 'identify', 'investigate', 'synthesize')`,
+				message: `argument --step: invalid choice: '${value}' (choose from ${STEP_NAMES.map((name) => `'${name}'`).join(", ")})`,
 			};
 		}
 		if (selectedOption !== undefined && selectedOption !== option) {
 			return { kind: "error", message: `argument ${option}: not allowed with argument ${selectedOption}` };
 		}
 		selectedOption = option;
-		mode = { kind: "step", step: value };
+		mode = { kind: "step", step };
 	}
 
 	if (analysisDir === undefined)

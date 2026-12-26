@@ -8,6 +8,11 @@ export const MAX_UNICODE_SCALAR = 0x10ffff;
 export const SURROGATE_START = 0xd800;
 export const SURROGATE_END = 0xdfff;
 
+export const SEVERITY = { error: "error", warning: "warning", none: "none" } as const;
+
+/** The severities a finding can carry; `none` only silences an editor highlight. */
+export type RuleSeverity = typeof SEVERITY.error | typeof SEVERITY.warning;
+
 /** A typed policy, input or IO failure returned as a value. */
 export interface DomainError {
 	readonly code: string;
@@ -38,7 +43,7 @@ export interface RangeSpec {
 
 export interface Rule {
 	readonly id: string;
-	readonly severity: string;
+	readonly severity: RuleSeverity;
 	readonly className: string;
 	readonly rationale: string;
 	readonly codepoints: readonly CodepointSpec[];
@@ -47,7 +52,7 @@ export interface Rule {
 
 export interface InvalidSequence {
 	readonly id: string;
-	readonly severity: string;
+	readonly severity: typeof SEVERITY.error;
 	readonly className: string;
 	readonly rationale: string;
 }
@@ -61,8 +66,14 @@ export interface EditorOverride {
 	readonly codepoint: number;
 	readonly hex: string;
 	readonly gremlinsKey: string;
-	readonly severity: string;
+	readonly severity: typeof SEVERITY.none;
 	readonly description: string;
+}
+
+/** What an editor setting declares for one key; an undeclared field is absent. */
+export interface EditorEntry {
+	readonly level?: unknown;
+	readonly description?: unknown;
 }
 
 export interface EditorProjection {
@@ -85,7 +96,7 @@ export interface ScalarFinding {
 	readonly path: string;
 	readonly line: number;
 	readonly column: number;
-	readonly severity: string;
+	readonly severity: RuleSeverity;
 	readonly ruleId: string;
 	readonly codepoint: number;
 	readonly excerpt: string;
@@ -96,7 +107,7 @@ export interface Utf8Finding {
 	readonly path: string;
 	readonly line: number;
 	readonly column: number;
-	readonly severity: string;
+	readonly severity: RuleSeverity;
 	readonly ruleId: string;
 	readonly byteOffset: number;
 }

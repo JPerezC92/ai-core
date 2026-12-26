@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PolicyValidationError } from "#scripts/attribution_scan/domain/records.ts";
 import { readAttributionPolicy } from "#scripts/attribution_scan/infrastructure/adapters/policy_document.ts";
 import { InputOutputFailure } from "#scripts/pr_content/infrastructure/filesystem.ts";
-import { makeAttributionPolicy } from "#tests/support/verification-fixtures.ts";
+import { makeAttributionPolicy, makeAttributionPolicyDocument } from "#tests/support/verification-fixtures.ts";
 
 const temporaryDirectories: string[] = [];
 
@@ -27,14 +27,14 @@ describe("attribution policy document adapter", () => {
 		const root = makeDirectory();
 		const policyPath = join(root, "policy.json");
 		const expected = makeAttributionPolicy();
-		writeFileSync(policyPath, JSON.stringify(expected, null, 2), "utf8");
+		writeFileSync(policyPath, JSON.stringify(makeAttributionPolicyDocument(), null, 2), "utf8");
 
 		expect(readAttributionPolicy(policyPath)).toEqual(expected);
 	});
 
 	it("rejects malformed policy files with field-specific PolicyValidationError messages", () => {
 		const root = makeDirectory();
-		const base = makeAttributionPolicy();
+		const base = makeAttributionPolicyDocument();
 		const malformedCases: ReadonlyArray<{ readonly value: unknown; readonly message: string }> = [
 			{ value: "not-an-object", message: "policy must be a JSON object" },
 			{ value: { ...base, schema: "1" }, message: "policy schema must be 1" },

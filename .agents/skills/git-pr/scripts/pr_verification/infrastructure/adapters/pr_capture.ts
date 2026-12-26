@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
+import { VERIFICATION_CODE, VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { PersistedCapture } from "#scripts/pr_verification/domain/records.ts";
 
 /**
@@ -26,7 +26,7 @@ export function decodePersistedCapture(value: unknown): PersistedCapture | Verif
 	const parsed = persistedCaptureSchema.safeParse(value);
 	if (!parsed.success) {
 		return new VerificationError(
-			"READBACK_DIVERGED",
+			VERIFICATION_CODE.readbackDiverged,
 			"persisted capture must be an object with number, headRefOid, baseRefName, headRefName, state, title and body",
 		);
 	}
