@@ -66,7 +66,7 @@ describe("FilesystemRetirementSource.discover", () => {
 		const directory = makeDirectory();
 		const missing = join(directory, "absent.md");
 
-		expect(new FilesystemRetirementSource().discover(missing)).toEqual([missing]);
+		expect(() => new FilesystemRetirementSource().discover(missing)).toThrow(/ENOENT/u);
 	});
 
 	it("normalizes the discovered references", () => {

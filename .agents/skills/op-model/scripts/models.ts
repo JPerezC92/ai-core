@@ -21,7 +21,10 @@ const LIVE_SOURCE = { executable: "opencode", args: ["models"] } as const;
 export function main(argv: readonly string[]): number {
 	const query = argv[0] ?? "";
 	try {
-		const outcome = new FindModels(new OpencodeModelSource(LIVE_SOURCE)).execute(query);
+		const source = new OpencodeModelSource(LIVE_SOURCE, (issue) => {
+			process.stderr.write(`WARN: skipped ${issue.message}\n`);
+		});
+		const outcome = new FindModels(source).execute(query);
 		return runCli(outcome, query);
 	} catch (error) {
 		if (error instanceof ModelSourceFailure) {

@@ -19,10 +19,12 @@ export interface CloseOutSnapshot {
  * A problem-register row as the register declares it, before any field is
  * validated: a row that breaks an invariant is still a row the register
  * declares, so the diagnostic-knowledge check reports it instead of losing it.
+ * `defect` says why the matcher leaves the row out.
  */
 export interface ProblemRow {
 	readonly id: string;
 	readonly symptom: string;
+	readonly defect?: string;
 }
 
 export interface IncidentFiles {

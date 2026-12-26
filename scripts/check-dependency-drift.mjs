@@ -27,12 +27,16 @@ import { relative, resolve, sep } from "node:path";
 /** Dependency maps this check reads from a package manifest. */
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"];
 
+/** Milliseconds before a pnpm call is abandoned, so a stalled one fails the gate instead of hanging it. */
+const PNPM_TIMEOUT_MS = 60_000;
+
 /** Run a pnpm subcommand in the workspace root and parse its JSON output. */
 function pnpmJson(args) {
 	const stdout = execFileSync("pnpm", args, {
 		cwd: process.cwd(),
 		encoding: "utf8",
 		stdio: ["ignore", "pipe", "pipe"],
+		timeout: PNPM_TIMEOUT_MS,
 	});
 	return JSON.parse(stdout);
 }

@@ -70,6 +70,9 @@ export class ValidateDiagnosticKnowledge {
 			seenProblemIds.add(row.id);
 		}
 		for (const row of input.localProblemRows ?? []) {
+			if (row.defect !== undefined) {
+				violations.push(`KNOWLEDGE-9: ${row.id} is malformed and is not matched (${row.defect})`);
+			}
 			const references = parseSymptomReferences(row.symptom);
 			if (references.invalid.length > 0) {
 				violations.push(

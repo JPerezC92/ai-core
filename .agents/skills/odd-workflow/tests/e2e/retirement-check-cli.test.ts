@@ -13,10 +13,16 @@ function makeDirectory(): string {
 	return directory;
 }
 
-function invoke(args: string[]): { code: number; output: string } {
+function invoke(args: string[]): { code: number; output: string; errors: string } {
 	const lines: string[] = [];
-	const code = checkRetirements(args, (line: string) => lines.push(line));
-	return { code, output: lines.join("\n") + (lines.length ? "\n" : "") };
+	const errors: string[] = [];
+	const code = checkRetirements(
+		args,
+		(line: string) => lines.push(line),
+		(line: string) => errors.push(line),
+	);
+	const text = (written: string[]) => written.map((line) => `${line}\n`).join("");
+	return { code, output: text(lines), errors: text(errors) };
 }
 
 afterEach(() => {
@@ -39,6 +45,7 @@ describe("retirement_check CLI entry point with the real filesystem adapter", ()
 				`candidate ${candidate} - closed 2026-11-01; 13 complete calendar days\n` +
 				`excluded ${young} - 2 complete calendar days since closure; 7 required\n` +
 				"1 candidates of 2 records\n",
+			errors: "",
 		});
 	});
 
@@ -48,27 +55,43 @@ describe("retirement_check CLI entry point with the real filesystem adapter", ()
 
 		expect(invoke([directory, "--as-of", "2026-11-14"])).toEqual({
 			code: 1,
-			output: "no task records found\n",
+			output: "",
+			errors: "no task records found\n",
 		});
 	});
 
 	it("reports a usage error and exits two", () => {
 		expect(invoke([])).toEqual({
 			code: 2,
-			output: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
+			output: "",
+			errors: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
 		});
 		expect(invoke(["one", "two"])).toEqual({
 			code: 2,
-			output: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
+			output: "",
+			errors: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
 		});
 		expect(invoke(["one", "--as-of"])).toEqual({
 			code: 2,
-			output: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
+			output: "",
+			errors: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
 		});
 		expect(invoke(["one", "--unknown"])).toEqual({
 			code: 2,
-			output: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
+			output: "",
+			errors: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
 		});
+	});
+
+	// Source: the audit finding that a missing folder was reported as an excluded record with exit 0.
+	it("fails a missing tasks directory on stderr with the cause", () => {
+		const missing = join(makeDirectory(), "absent");
+
+		const result = invoke([missing, "--as-of", "2026-11-14"]);
+
+		expect(result.code).toBe(1);
+		expect(result.output).toBe("");
+		expect(result.errors).toMatch(/^retirement check failed: ENOENT.*absent/u);
 	});
 
 	it("leaves every record byte-unchanged", () => {
@@ -107,7 +130,8 @@ describe("retirement_check CLI entry point with the real filesystem adapter", ()
 
 		expect(invoke([directory, "--as-of", "2026-13-01"])).toEqual({
 			code: 2,
-			output: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
+			output: "",
+			errors: "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]\n",
 		});
 	});
 });

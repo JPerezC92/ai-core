@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ModelSourceFailure } from "#scripts/op_model_lookup/domain/catalog.ts";
+import { ModelSourceFailure, type ParseIssue } from "#scripts/op_model_lookup/domain/catalog.ts";
 import { OpencodeModelSource } from "#scripts/op_model_lookup/infrastructure/process.ts";
 import { create, listingOf } from "#tests/support/model.factory.ts";
 
@@ -24,17 +24,17 @@ afterEach(() => {
 });
 
 /** Run `body` as the adapter's external command. */
-function sourceRunning(body: string): OpencodeModelSource {
+function sourceRunning(body: string, report: (issue: ParseIssue) => void = () => {}): OpencodeModelSource {
 	const directory = mkdtempSync(join(tmpdir(), "op-model-source-"));
 	temporaryDirectories.push(directory);
 	const script = join(directory, "command.mjs");
 	writeFileSync(script, body, "utf8");
-	return new OpencodeModelSource({ executable: process.execPath, args: [script] });
+	return new OpencodeModelSource({ executable: process.execPath, args: [script] }, report);
 }
 
 /** A command that prints `stdout` and succeeds. */
-function sourcePrinting(stdout: string): OpencodeModelSource {
-	return sourceRunning(`process.stdout.write(${JSON.stringify(stdout)});`);
+function sourcePrinting(stdout: string, report?: (issue: ParseIssue) => void): OpencodeModelSource {
+	return sourceRunning(`process.stdout.write(${JSON.stringify(stdout)});`, report);
 }
 
 describe("catalog mapping", () => {
@@ -53,6 +53,17 @@ describe("catalog mapping", () => {
 		expect(sourcePrinting(`not a selector\n${listingOf([model])}`).fetch()).toEqual([model]);
 	});
 
+	// Source: the audit finding that unreadable catalog lines were discarded without notice.
+	it("reports each skipped line", () => {
+		const issues: ParseIssue[] = [];
+
+		sourcePrinting(`not a selector\n${listingOf([create()])}`, (issue) => issues.push(issue)).fetch();
+
+		expect(issues).toEqual([
+			{ code: "unrecognized_line", message: "not a selector: not a provider/model selector" },
+		]);
+	});
+
 	it("returns an empty selection when the command reports no models", () => {
 		expect(sourcePrinting("").fetch()).toEqual([]);
 	});
@@ -67,7 +78,7 @@ describe("failure classification", () => {
 	});
 
 	it("reports a missing executable as the documented boundary failure", () => {
-		const source = new OpencodeModelSource({ executable: "opencode-absent-from-path", args: ["models"] });
+		const source = new OpencodeModelSource({ executable: "opencode-absent-from-path", args: ["models"] }, () => {});
 
 		expect(() => source.fetch()).toThrow("ERROR: `opencode` not found on PATH. Cannot list models.");
 	});

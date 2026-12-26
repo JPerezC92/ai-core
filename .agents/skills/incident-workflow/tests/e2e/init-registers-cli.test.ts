@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,5 +68,31 @@ describe("init_local_registers entry point", () => {
 
 		expect(outcome.status).toBe(1);
 		expect(readFileSync(symptomsPath, "utf8")).toBe(malformed);
+	});
+
+	// Source: the audit findings that unknown options and a missing root still wrote, and --help exited 2.
+	it.each([
+		["an unknown option", ["--dry-run"], "unknown option: --dry-run"],
+		["no repo root", [], "missing <repo-root>"],
+		["a second argument", [".", "extra"], "unexpected argument: extra"],
+		["a root that does not exist", ["absent"], "<repo-root> is not a directory: absent"],
+	])("rejects %s without writing", async (_label, args, reason) => {
+		const root = makeRoot();
+
+		await expect(run(process.execPath, [SCRIPT, ...args], { cwd: root })).rejects.toMatchObject({
+			code: 2,
+			stdout: "",
+			stderr: `${reason}\nusage: init_local_registers.ts <repo-root>\n`,
+		});
+		expect(readdirSync(root)).toEqual([]);
+	});
+
+	it("prints help on stdout and succeeds without writing", async () => {
+		const root = makeRoot();
+
+		const result = await run(process.execPath, [SCRIPT, "--help"], { cwd: root });
+
+		expect(result).toEqual({ stdout: "usage: init_local_registers.ts <repo-root>\n", stderr: "" });
+		expect(readdirSync(root)).toEqual([]);
 	});
 });
