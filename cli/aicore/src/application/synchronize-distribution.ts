@@ -22,11 +22,12 @@ import type {
 	PlannedMutation,
 	PlannedPayload,
 	PlannedRead,
+	SyncReportWrite,
 	SyncReportWriter,
 } from "#domain/synchronization/ports.ts";
 
 import { invalidClearance, type ReadClearanceModes } from "./synchronization/clearance-modes.ts";
-import type { RefuseUnsafeTargets } from "./synchronization/refuse-unsafe-targets.ts";
+import type { PreflightRoots, RefuseUnsafeTargets } from "./synchronization/refuse-unsafe-targets.ts";
 import type { EnsureOpenCodeSecrets } from "./synchronization/ensure-open-code-secrets.ts";
 import type { PlanOpenCodeSecrets } from "./synchronization/plan-open-code-secrets.ts";
 import {
@@ -36,6 +37,7 @@ import {
 	type DistributionUnit,
 	MODE_MERGE,
 	SELECTABLE_UNITS,
+	SYNC_REPORT_PATH,
 } from "#domain/synchronization/constants.ts";
 import { desiredDistribution } from "#domain/synchronization/desired-distribution.ts";
 import type { DesiredEntry } from "./synchronization/plan-distribution.ts";
@@ -88,7 +90,6 @@ export class SynchronizeDistribution {
 			plan,
 			confirm,
 			adoption,
-			report,
 		} = this.#dependencies;
 
 		// The inventory is read before anything else and written last, both through
@@ -201,8 +202,8 @@ export class SynchronizeDistribution {
 			let reportPath: string | null = null;
 			let reportFailure: string | null = null;
 			if (paths.length > COLLISION_LIST_THRESHOLD) {
-				const written = await report.write(
-					request.destinationRoot,
+				const written = await this.#writeReport(
+					roots,
 					renderCollisionReport({ destination: request.destinationRoot, collisions }),
 				);
 				if (written.ok) {
@@ -321,6 +322,24 @@ export class SynchronizeDistribution {
 			parts.push(`retired: ${planned.deletions.join(", ")}`);
 		}
 		return succeeded(parts.join("; "));
+	}
+
+	/**
+	 * Write the collision report, unless its path is unsafe.
+	 *
+	 * The report is written before the run's mutations are known, so the mutation
+	 * preflight cannot cover it. An unsafe path makes the report unwritable rather
+	 * than failing the run, because the collisions must still reach the operator.
+	 */
+	async #writeReport(roots: PreflightRoots, text: string): Promise<SyncReportWrite> {
+		const { guard, layout, report } = this.#dependencies;
+		const path = layout.join(roots.destinationRoot, SYNC_REPORT_PATH);
+		const refusal = await guard.execute({
+			...roots,
+			phase: "mutations",
+			mutations: [{ path, kind: "file-write", owner: "report" }],
+		});
+		return refusal === null ? report.write(path, text) : { ok: false, reason: refusal.message };
 	}
 }
 

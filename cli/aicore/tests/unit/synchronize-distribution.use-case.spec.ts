@@ -133,10 +133,10 @@ function build(harness: Harness = {}) {
 	});
 
 	const report = mock<SyncReportWriter>();
-	report.write.mockImplementation(async (_root, text) => {
+	report.write.mockImplementation(async (path, text) => {
 		reports.push(text);
 		return harness.reportRefusal === undefined
-			? { ok: true as const, path: "/dest/.aicore/sync-report.md" }
+			? { ok: true as const, path }
 			: { ok: false as const, reason: harness.reportRefusal };
 	});
 
@@ -301,6 +301,34 @@ describe("the synchronization coordinator", () => {
 		expect(message).toContain("adoption declined on 21 path(s)");
 		expect(message).toContain("could not be written");
 		expect(message).toContain("EACCES");
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	// Source: requirements R11 and R32 of the core-synchronization feature.
+	test("an unsafe report path is never written, and the collisions are still reported", async () => {
+		const collisions = Array.from({ length: 21 }, (_, index) => ({
+			path: `file-${String(index)}.md`,
+			reason: "the path already exists and is not owned",
+		}));
+		const refusal =
+			"invalid write target: sync report write target is a symbolic link: /dest/.aicore/sync-report.md";
+		const run = build({
+			plan: { kind: "blocked", collisions },
+			guardRefusal: (request) =>
+				request.phase === "mutations" && request.mutations[0]?.path === "/dest/.aicore/sync-report.md"
+					? invalid(refusal)
+					: null,
+		});
+
+		const outcome = await run.execute();
+
+		expect(run.reports).toEqual([]);
+		expect(run.adoptionCalls).toEqual([{ paths: collisions.map(({ path }) => path), reportPath: null }]);
+		expect(outcome.ok ? null : outcome.failure.code).toBe("drift");
+		expect(outcome.ok ? "" : outcome.failure.message).toContain(
+			`file-20.md. Nothing was written. The report could not be written: ${refusal}`,
+		);
 		expect(run.written).toEqual([]);
 		expect(run.saved).toEqual([]);
 	});

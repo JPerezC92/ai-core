@@ -25,13 +25,13 @@ import type { PlannedPayload } from "./ports.ts";
  * Who owns the destination path a planned mutation changes.
  *
  * The owner names what the path is for, not what the mutation does: a payload
- * destination, the bindings document, the secret material, or the secret
- * directory.
+ * destination, the bindings document, the secret material, the secret
+ * directory, or the blocked run's collision report.
  */
-export type MutationOwner = "payload" | "bindings" | "secret" | "directory";
+export type MutationOwner = "payload" | "bindings" | "secret" | "directory" | "report";
 
 /** What a write target is for, as the diagnostics name it. */
-export type WriteTargetKind = "destination payload" | "bindings" | "secret" | "directory";
+export type WriteTargetKind = "destination payload" | "bindings" | "secret" | "directory" | "sync report";
 
 /** The diagnostic name each mutation owner is reported under. */
 const OWNER_KINDS: Readonly<Record<MutationOwner, WriteTargetKind>> = {
@@ -39,6 +39,7 @@ const OWNER_KINDS: Readonly<Record<MutationOwner, WriteTargetKind>> = {
 	bindings: "bindings",
 	secret: "secret",
 	directory: "directory",
+	report: "sync report",
 };
 
 /** Return the diagnostic kind a mutation owner is reported under. */
