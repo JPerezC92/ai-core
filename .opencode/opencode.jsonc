@@ -233,10 +233,11 @@
     { "action": "semgrep_semgrep_scan_with_custom_rule", "resource": "*", "effect": "allow" },
     { "action": "semgrep_semgrep_scan_supply_chain", "resource": "*", "effect": "deny" },
     { "action": "semgrep_semgrep_findings", "resource": "*", "effect": "deny" },
-    // Chrome DevTools MCP remains available to every agent; these six
-    // highest-risk capabilities are denied globally.
+    // Chrome DevTools MCP remains available to every agent; five of its six
+    // highest-risk capabilities are denied globally, while upload_file is
+    // allowed so agents can attach files through the authenticated Chrome UI.
     { "action": "chrome-devtools_evaluate_script", "resource": "*", "effect": "deny" },
-    { "action": "chrome-devtools_upload_file", "resource": "*", "effect": "deny" },
+    { "action": "chrome-devtools_upload_file", "resource": "*", "effect": "allow" },
     { "action": "chrome-devtools_handle_dialog", "resource": "*", "effect": "deny" },
     { "action": "chrome-devtools_take_heapsnapshot", "resource": "*", "effect": "deny" },
     { "action": "chrome-devtools_screencast_start", "resource": "*", "effect": "deny" },
