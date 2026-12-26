@@ -10,12 +10,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { RefuseUnsafeTargets, type WriteTargetRequest } from "#application/synchronization/refuse-unsafe-targets.ts";
-import type { PlannedMutation } from "#domain/synchronization/ports.ts";
+import type { PlannedMutation, PlannedRead } from "#domain/synchronization/ports.ts";
 import {
 	BOUND_SOURCE,
-	makeBindingsDocument,
-	makeLayout,
-	makeSynchronizationRequest,
 	makeWriteTargetProbe,
 	SOURCE_ROOT,
 	SYNCHRONIZATION_BINDINGS_PATH as BINDINGS_PATH,
@@ -30,17 +27,14 @@ const IDENTITY = { device: 1n, inode: 7n };
 const DIRECTORY = { exists: true, directory: true };
 const FILE = { exists: true, regularFile: true };
 
-function makeRequest(overrides: Partial<WriteTargetRequest> = {}): WriteTargetRequest {
-	const { editor: _editor, ...roots } = makeSynchronizationRequest();
-	return { command: "apply", ...roots, document: makeBindingsDocument(), modes: new Map(), ...overrides };
+const ROOTS = { sourceRoot: SOURCE_ROOT, destinationRoot: DESTINATION_ROOT };
+
+function read(path: string, owner: PlannedRead["owner"] = "payload"): WriteTargetRequest {
+	return { ...ROOTS, phase: "read", readPaths: [{ path, owner }] };
 }
 
-function read(path: string, owner: "payload" | "secret" = "payload") {
-	return makeRequest({ phase: "read", readPaths: [{ path, owner }] });
-}
-
-function mutate(...mutations: PlannedMutation[]) {
-	return makeRequest({ phase: "mutations", mutations });
+function mutate(...mutations: PlannedMutation[]): WriteTargetRequest {
+	return { ...ROOTS, phase: "mutations", mutations };
 }
 
 function write(path: string, owner: PlannedMutation["owner"] = "payload"): PlannedMutation {
@@ -48,7 +42,7 @@ function write(path: string, owner: PlannedMutation["owner"] = "payload"): Plann
 }
 
 function refuse(request: WriteTargetRequest, probe = makeWriteTargetProbe()) {
-	return new RefuseUnsafeTargets({ probe, layout: makeLayout() }).execute(request);
+	return new RefuseUnsafeTargets({ probe }).execute(request);
 }
 
 /** The read and mutation preflights of one payload path. */
@@ -60,7 +54,7 @@ describe("refusing unsafe targets", () => {
 	});
 
 	test("targets inside the destination root earn no refusal", async () => {
-		for (const request of [makeRequest(), ...PHASES]) {
+		for (const request of [...PHASES, read(BINDINGS_PATH, "bindings"), mutate(write(BINDINGS_PATH, "bindings"))]) {
 			expect(await refuse(request)).toBeNull();
 		}
 	});
@@ -104,12 +98,31 @@ describe("refusing unsafe targets", () => {
 		);
 	});
 
+	test("a bindings file that is a link or resolves outside the destination is refused in both phases", async () => {
+		const reading = read(BINDINGS_PATH, "bindings");
+		const writing = mutate(write(BINDINGS_PATH, "bindings"));
+		const linked = makeWriteTargetProbe({ observed: { [BINDINGS_PATH]: { symbolicLink: true } } });
+		const escaping = makeWriteTargetProbe({ observed: { [BINDINGS_PATH]: { resolvedPath: OUTSIDE } } });
+
+		for (const request of [reading, writing]) {
+			expect((await refuse(request, linked))?.message).toBe(
+				`invalid write target: bindings write target is a symbolic link: ${BINDINGS_PATH}`,
+			);
+		}
+		expect((await refuse(reading, escaping))?.message).toBe(
+			`invalid write target: read path escapes destination root: ${BINDINGS_PATH}`,
+		);
+		expect((await refuse(writing, escaping))?.message).toBe(
+			`invalid write target: bindings write target escapes destination root: ${BINDINGS_PATH}`,
+		);
+	});
+
 	test("a path resolving inside the source tree is refused", async () => {
 		const probe = makeWriteTargetProbe({
 			observed: { [BINDINGS_PATH]: { resolvedPath: `${SOURCE_ROOT}/.aicore/core.yaml` } },
 		});
 
-		expect((await refuse(makeRequest(), probe))?.message).toBe(
+		expect((await refuse(mutate(write(BINDINGS_PATH, "bindings")), probe))?.message).toBe(
 			`invalid write target: bindings write target resolves inside source tree: ${BINDINGS_PATH}`,
 		);
 	});
@@ -170,7 +183,7 @@ describe("refusing unsafe targets", () => {
 	});
 
 	test("two owners resolving to one path are refused", async () => {
-		expect((await refuse(makeRequest({ bindingsPath: PAYLOAD })))?.message).toBe(
+		expect((await refuse(mutate(write(PAYLOAD), write(PAYLOAD, "bindings"))))?.message).toBe(
 			`invalid write target: distinct write targets alias after resolution: ${PAYLOAD} and ${PAYLOAD}`,
 		);
 	});

@@ -91,6 +91,18 @@ export class SynchronizeDistribution {
 			report,
 		} = this.#dependencies;
 
+		// The inventory is read before anything else and written last, both through
+		// this one path, so it is cleared before the first read follows it.
+		const roots = { sourceRoot: request.sourceRoot, destinationRoot: request.destinationRoot };
+		const bindingsRefusal = await guard.execute({
+			...roots,
+			phase: "read",
+			readPaths: [{ path: request.bindingsPath, owner: "bindings" }],
+		});
+		if (bindingsRefusal !== null) {
+			return failed(bindingsRefusal);
+		}
+
 		const declared = await bindings.load(request.bindingsPath);
 		const loaded = declared === null ? null : admitBindings(declared);
 		if (loaded === null && (await layout.exists(request.bindingsPath))) {
@@ -132,12 +144,7 @@ export class SynchronizeDistribution {
 			})),
 		);
 		const readRefusal = await guard.execute({
-			command: "apply",
-			sourceRoot: request.sourceRoot,
-			destinationRoot: request.destinationRoot,
-			bindingsPath: request.bindingsPath,
-			document,
-			modes: clearance.modes,
+			...roots,
 			phase: "read",
 			readPaths: reads,
 		});
@@ -251,14 +258,7 @@ export class SynchronizeDistribution {
 			editor,
 			destinationRoot: request.destinationRoot,
 			payload,
-			preflight: {
-				command: "apply",
-				sourceRoot: request.sourceRoot,
-				destinationRoot: request.destinationRoot,
-				bindingsPath: request.bindingsPath,
-				document,
-				modes: clearance.modes,
-			},
+			preflight: roots,
 		});
 		if (!secrets.ok) {
 			return failed(secrets.failure);
@@ -279,14 +279,10 @@ export class SynchronizeDistribution {
 				owner: "payload" as const,
 			})),
 			...secrets.mutations,
+			{ path: request.bindingsPath, kind: "file-write", owner: "bindings" },
 		];
 		const refusal = await guard.execute({
-			command: "apply",
-			sourceRoot: request.sourceRoot,
-			destinationRoot: request.destinationRoot,
-			bindingsPath: request.bindingsPath,
-			document,
-			modes: clearance.modes,
+			...roots,
 			phase: "mutations",
 			mutations,
 		});

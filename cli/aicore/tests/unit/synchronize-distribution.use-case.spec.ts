@@ -53,6 +53,7 @@ type Harness = {
 function build(harness: Harness = {}) {
 	const written: string[] = [];
 	const removed: string[] = [];
+	const loaded: string[] = [];
 	const saved: BindingsDocument[] = [];
 	const reports: string[] = [];
 	const adoptionCalls: AdoptionRequest[] = [];
@@ -69,7 +70,10 @@ function build(harness: Harness = {}) {
 	};
 
 	const bindings = mock<BindingsStore>();
-	bindings.load.mockResolvedValue({ ...makeBindingsDeclaration(document), ...harness.declared });
+	bindings.load.mockImplementation(async (path) => {
+		loaded.push(path);
+		return { ...makeBindingsDeclaration(document), ...harness.declared };
+	});
 	bindings.save.mockImplementation(async (_path, next) => {
 		saved.push(next);
 	});
@@ -169,6 +173,7 @@ function build(harness: Harness = {}) {
 			}),
 		written,
 		removed,
+		loaded,
 		saved,
 		reports,
 		adoptionCalls,
@@ -183,6 +188,17 @@ function build(harness: Harness = {}) {
 				...(requestedUnits === undefined ? {} : { units: requestedUnits }),
 			}),
 	};
+}
+
+/** The inventory write every run ends with. */
+const BINDINGS_WRITE = { path: "/dest/.aicore/core.yaml", kind: "file-write", owner: "bindings" };
+
+function readPathsOf(request: WriteTargetRequest | undefined) {
+	return request?.phase === "read" ? request.readPaths : undefined;
+}
+
+function mutationsOf(requests: readonly WriteTargetRequest[]) {
+	return requests.flatMap((request) => (request.phase === "mutations" ? request.mutations : []));
 }
 
 function blockedThenPlanned(collisions: readonly { path: string; reason: string }[]) {
@@ -293,7 +309,7 @@ describe("the synchronization coordinator", () => {
 		const run = build({
 			bindings: [{ source: "docs/guide.md", destinations: ["docs/guide.md"], declaredMode: "raw" }],
 			guardRefusal: (request) =>
-				request.phase === "read"
+				request.phase === "read" && request.readPaths[0]?.owner === "payload"
 					? invalid("invalid write target: read path is not a regular file: /dest/docs/guide.md")
 					: null,
 		});
@@ -305,7 +321,26 @@ describe("the synchronization coordinator", () => {
 			code: "invalid",
 			message: "invalid write target: read path is not a regular file: /dest/docs/guide.md",
 		});
-		expect(run.guardRequests[0]?.readPaths).toEqual([{ path: "/dest/docs/guide.md", owner: "payload" }]);
+		expect(readPathsOf(run.guardRequests[1])).toEqual([{ path: "/dest/docs/guide.md", owner: "payload" }]);
+		expect(run.planRequests).toEqual([]);
+		expect(run.written).toEqual([]);
+		expect(run.saved).toEqual([]);
+	});
+
+	// Source: requirement R11 of the core-synchronization feature.
+	test("an unsafe bindings file is refused before it is read, planned from or written", async () => {
+		const refusal = invalid(
+			"invalid write target: bindings write target is a symbolic link: /dest/.aicore/core.yaml",
+		);
+		const run = build({
+			guardRefusal: (request) =>
+				request.phase === "read" && request.readPaths[0]?.path === "/dest/.aicore/core.yaml" ? refusal : null,
+		});
+
+		const outcome = await run.execute();
+
+		expect(outcome.ok ? null : outcome.failure).toEqual(refusal);
+		expect(run.loaded).toEqual([]);
 		expect(run.planRequests).toEqual([]);
 		expect(run.written).toEqual([]);
 		expect(run.saved).toEqual([]);
@@ -334,8 +369,7 @@ describe("the synchronization coordinator", () => {
 		const outcome = await run.execute();
 
 		expect(outcome.ok).toBe(false);
-		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
-		expect(mutationCheck?.mutations).toContainEqual({
+		expect(mutationsOf(run.guardRequests)).toContainEqual({
 			path: "/dest/retired.txt",
 			kind: "file-delete",
 			owner: "payload",
@@ -363,13 +397,14 @@ describe("the synchronization coordinator", () => {
 		const outcome = await run.execute();
 
 		expect(outcome.ok).toBe(false);
-		expect(run.guardRequests.map((request) => request.phase)).toEqual(["read", "read", "mutations"]);
-		expect(run.guardRequests[1]?.readPaths).toEqual([{ path: "/dest/.gitignore", owner: "secret" }]);
-		expect(run.guardRequests[2]?.mutations).toEqual([
+		expect(run.guardRequests.map((request) => request.phase)).toEqual(["read", "read", "read", "mutations"]);
+		expect(readPathsOf(run.guardRequests[2])).toEqual([{ path: "/dest/.gitignore", owner: "secret" }]);
+		expect(mutationsOf(run.guardRequests)).toEqual([
 			{ path: "/dest/.opencode/opencode.jsonc", kind: "file-write", owner: "payload" },
 			{ path: "/dest/.gitignore", kind: "file-write", owner: "secret" },
 			{ path: "/dest/.secrets", kind: "directory-create", owner: "directory" },
 			{ path: "/dest/.secrets/context7-api-key", kind: "file-write", owner: "secret" },
+			BINDINGS_WRITE,
 		]);
 		expect(run.written).toEqual([]);
 		expect(run.saved).toEqual([]);
@@ -386,8 +421,7 @@ describe("the synchronization coordinator", () => {
 		const outcome = await run.execute();
 
 		expect(outcome.ok).toBe(true);
-		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
-		expect(mutationCheck?.mutations).toEqual([]);
+		expect(mutationsOf(run.guardRequests)).toEqual([BINDINGS_WRITE]);
 		expect(run.written).toEqual([]);
 		expect(run.saved).toHaveLength(1);
 	});
@@ -404,10 +438,10 @@ describe("the synchronization coordinator", () => {
 
 		await expect(run.execute()).rejects.toBe(eexist);
 
-		const mutationCheck = run.guardRequests.find((request) => request.phase === "mutations");
-		expect(mutationCheck?.mutations).toEqual([
+		expect(mutationsOf(run.guardRequests)).toEqual([
 			{ path: "/dest/.gitignore", kind: "file-write", owner: "secret" },
 			{ path: "/dest/.secrets/context7-api-key", kind: "file-write", owner: "secret" },
+			BINDINGS_WRITE,
 		]);
 		expect(run.written).toEqual(["/dest/.gitignore"]);
 		expect(run.saved).toEqual([]);

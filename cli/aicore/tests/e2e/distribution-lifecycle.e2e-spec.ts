@@ -1,14 +1,15 @@
 /**
  * End to end: the exclusive-ownership distribution contract.
  *
- * Three user-facing results, each through the assembled entry point: an empty
+ * Four user-facing results, each through the assembled entry point: an empty
  * destination receives the whole desired set and verifies as current; a path
  * that already exists outside the inventory asks for adoption and writes
  * nothing when no terminal can answer; and a managed path that leaves the
- * distribution is not deleted when the operator declines.
+ * distribution is not deleted when the operator declines; and an inventory that
+ * leaves the destination through a link stops the run before any write.
  */
 
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, test } from "vitest";
@@ -111,5 +112,28 @@ describe("exclusive ownership distribution", () => {
 		expect(declined.status).toBe(1);
 		expect(declined.stderr).toContain("deletion declined");
 		expect((await stat(join(created.destination, RULES))).isFile()).toBe(true);
+	});
+
+	// Source: requirement R11 of the core-synchronization feature. A directory
+	// junction leaves the destination without the elevation a file symbolic link
+	// needs on Windows.
+	test("an inventory reached through a link out of the destination is refused before any write", async () => {
+		fixture = await createRepresentativeFixture();
+		const created = fixture;
+		const outside = join(created.root, "outside");
+		const inventory = "schema: 1\neditor: opencode\nbindings: []\n";
+		await mkdir(outside);
+		await writeFile(join(outside, "core.yaml"), inventory, "utf8");
+		await symlink(outside, join(created.destination, ".aicore"), "junction");
+
+		const applied = await invoke(argumentsFor("apply", created), created);
+
+		expect(applied.status).toBe(2);
+		expect(applied.stderr).toContain(
+			`invalid write target: read path escapes destination root: ${join(created.destination, BINDINGS)}`,
+		);
+		expect(await readFile(join(outside, "core.yaml"), "utf8")).toBe(inventory);
+		expect(await readdir(outside)).toEqual(["core.yaml"]);
+		expect((await readdir(created.destination)).toSorted()).toEqual([".aicore", "AGENTS.md"]);
 	});
 });

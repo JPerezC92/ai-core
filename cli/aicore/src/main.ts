@@ -151,7 +151,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		ownership,
 	});
 	const clearanceModes = new ReadClearanceModes({ clearance: dependencies.clearance, layout });
-	const guard = new RefuseUnsafeTargets({ probe: dependencies.probe, layout });
+	const guard = new RefuseUnsafeTargets({ probe: dependencies.probe });
 	const planSecrets = new PlanOpenCodeSecrets({
 		destinations: dependencies.destinations,
 		layout,

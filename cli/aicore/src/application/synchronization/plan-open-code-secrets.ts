@@ -19,14 +19,14 @@ import type {
 } from "#domain/synchronization/ports.ts";
 import { projectedPayloadText } from "#domain/synchronization/write-targets.ts";
 
-import type { RefuseUnsafeTargets, WriteTargetRequest } from "./refuse-unsafe-targets.ts";
+import type { PreflightRoots, RefuseUnsafeTargets } from "./refuse-unsafe-targets.ts";
 
 export type OpenCodeSecretsPlanRequest = {
 	readonly editor: EditorProfile;
 	readonly destinationRoot: string;
 	readonly payload: readonly PlannedPayload[];
-	/** The run the read preflight judges. */
-	readonly preflight: Omit<WriteTargetRequest, "phase" | "readPaths" | "mutations">;
+	/** The roots the read preflight judges. */
+	readonly preflight: PreflightRoots;
 };
 
 export type OpenCodeSecretsPlan =
