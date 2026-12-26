@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { TextDecoder } from "node:util";
+import { isMarkdownName } from "#scripts/references/order.ts";
 import { pathSegments } from "#scripts/references/segments.ts";
 import type { RetirementSource } from "#scripts/retirement_check/domain/ports.ts";
 
@@ -15,7 +16,7 @@ export class FilesystemRetirementSource implements RetirementSource {
 		// A missing target throws here: listing it as a record would end the report successfully.
 		if (!statSync(target).isDirectory()) return [normalize(target)];
 		return readdirSync(target)
-			.filter((name) => name.toLowerCase().endsWith(".md"))
+			.filter(isMarkdownName)
 			.map((name) => normalize(join(target, name)));
 	}
 

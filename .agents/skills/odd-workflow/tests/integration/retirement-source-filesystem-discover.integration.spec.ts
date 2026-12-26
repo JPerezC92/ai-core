@@ -62,7 +62,7 @@ describe("FilesystemRetirementSource.discover", () => {
 		expect(new FilesystemRetirementSource().discover(file)).toEqual([file]);
 	});
 
-	it("treats a missing target as a single reference", () => {
+	it("throws for a missing target instead of listing it as a record", () => {
 		const directory = makeDirectory();
 		const missing = join(directory, "absent.md");
 

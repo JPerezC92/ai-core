@@ -1,6 +1,7 @@
-/** Ordering and template recognition of document references, over the segments a source port reads from them. */
+/** Selection, ordering and template recognition of document references. */
 
 const TEMPLATE_NAME = "_template.md";
+const MARKDOWN_EXTENSION = ".md";
 
 /** The comparison policy that decides whether path parts compare case-sensitively. */
 export type PathComparisonPolicy = {
@@ -20,6 +21,14 @@ function compareSegments(left: readonly string[], right: readonly string[], poli
 		if (comparison !== 0) return comparison;
 	}
 	return left.length - right.length;
+}
+
+/**
+ * Letter case is ignored on every host, so a record named `notes.MD` is never
+ * skipped on one system and checked on another.
+ */
+export function isMarkdownName(name: string): boolean {
+	return name.toLowerCase().endsWith(MARKDOWN_EXTENSION);
 }
 
 export function isTemplateReference(segments: readonly string[]): boolean {
