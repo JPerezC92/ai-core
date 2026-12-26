@@ -5,6 +5,7 @@ import { CheckDiagnosticRegisters } from "#scripts/incident_workflow_pkg/applica
 import { CheckPreClose } from "#scripts/incident_workflow_pkg/application/check_pre_close.ts";
 import { CheckWorkingAnalysis } from "#scripts/incident_workflow_pkg/application/check_working_analysis.ts";
 import { ReadStateHeader } from "#scripts/incident_workflow_pkg/application/read_state_header.ts";
+import { ReadTicketSet } from "#scripts/incident_workflow_pkg/application/read_ticket_set.ts";
 import { ValidateAnalysis } from "#scripts/incident_workflow_pkg/application/validate_analysis.ts";
 import { ValidateCloseOut } from "#scripts/incident_workflow_pkg/application/validate_close_out.ts";
 import { ValidateDiagnosticKnowledge } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
@@ -16,10 +17,13 @@ import type { ValidatorOperations } from "#scripts/incident_workflow_pkg/entry.t
 import { parseArguments } from "#scripts/incident_workflow_pkg/infrastructure/arguments.ts";
 import { Filesystem } from "#scripts/incident_workflow_pkg/infrastructure/filesystem.ts";
 import { parseStateHeader, parseTicketRecord } from "#scripts/incident_workflow_pkg/infrastructure/records.ts";
+import { TicketFilesystem } from "#scripts/incident_workflow_pkg/infrastructure/ticket_filesystem.ts";
 
 function composeOperations(): ValidatorOperations {
 	const files = new Filesystem();
 	const records = { parseStateHeader, parseTicketRecord };
+	const readTicketSet = new ReadTicketSet(new TicketFilesystem());
+	const checkRegisters = new CheckDiagnosticRegisters(files, new ValidateDiagnosticKnowledge());
 	const clock = () => new Date();
 	return {
 		readStateHeader: new ReadStateHeader(files, records),
@@ -29,9 +33,8 @@ function composeOperations(): ValidatorOperations {
 			new ValidateScaffold(clock),
 			new ValidateStep(clock),
 		),
-		checkPreClose: new CheckPreClose(files, records, new ValidatePreClose(clock)),
-		checkCloseOut: new CheckCloseOut(files, records, new ValidateCloseOut()),
-		checkDiagnosticRegisters: new CheckDiagnosticRegisters(files, new ValidateDiagnosticKnowledge()),
+		checkPreClose: new CheckPreClose(readTicketSet, checkRegisters, files, records, new ValidatePreClose(clock)),
+		checkCloseOut: new CheckCloseOut(readTicketSet, checkRegisters, files, records, new ValidateCloseOut()),
 	};
 }
 

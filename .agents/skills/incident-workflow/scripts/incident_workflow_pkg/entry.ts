@@ -1,7 +1,6 @@
 import { join } from "node:path";
 
 import type { CheckCloseOut } from "#scripts/incident_workflow_pkg/application/check_close_out.ts";
-import type { CheckDiagnosticRegisters } from "#scripts/incident_workflow_pkg/application/check_diagnostic_registers.ts";
 import type { CheckPreClose } from "#scripts/incident_workflow_pkg/application/check_pre_close.ts";
 import type { CheckWorkingAnalysis } from "#scripts/incident_workflow_pkg/application/check_working_analysis.ts";
 import type { ReadStateHeader } from "#scripts/incident_workflow_pkg/application/read_state_header.ts";
@@ -15,7 +14,6 @@ export interface ValidatorOperations {
 	readonly checkWorkingAnalysis: CheckWorkingAnalysis;
 	readonly checkPreClose: CheckPreClose;
 	readonly checkCloseOut: CheckCloseOut;
-	readonly checkDiagnosticRegisters: CheckDiagnosticRegisters;
 }
 
 /** An operating-system failure raised at the filesystem boundary. */
@@ -36,14 +34,11 @@ export function runValidator(args: ValidatorArguments, operations: ValidatorOper
 		localSymptomsPath: join(diagnostics, "symptoms.md"),
 		localProblemsPath: join(diagnostics, "problems.md"),
 	};
-	/** Report a ticket set's findings behind those of the diagnostic registers. */
 	const finishTicket = (
 		findings: { readonly violations: readonly string[]; readonly warnings: string[] },
 		ticketFileName: string | undefined,
 	): number => {
-		const known = operations.checkDiagnosticRegisters.execute(registerPaths);
-		const violations = [...known.violations, ...findings.violations];
-		if (!writeFindings({ violations, warnings: findings.warnings })) return 1;
+		if (!writeFindings(findings)) return 1;
 		console.log(`ok  ${args.mode.kind}: ${args.analysisDir}  (${ticketFileName})`);
 		return 0;
 	};
@@ -51,7 +46,7 @@ export function runValidator(args: ValidatorArguments, operations: ValidatorOper
 	if (args.mode.kind === "pre-close") {
 		let checked;
 		try {
-			checked = operations.checkPreClose.execute(args.analysisDir, registerPaths.localProblemsPath);
+			checked = operations.checkPreClose.execute(args.analysisDir, registerPaths);
 		} catch (error) {
 			if (!isFilesystemError(error)) throw error;
 			console.error(`PRE-CLOSE-IO: ${error.message}`);
@@ -61,10 +56,7 @@ export function runValidator(args: ValidatorArguments, operations: ValidatorOper
 	}
 
 	if (args.mode.kind === "close-out") {
-		const { outcome, ticketFileName } = operations.checkCloseOut.execute(
-			args.analysisDir,
-			registerPaths.localProblemsPath,
-		);
+		const { outcome, ticketFileName } = operations.checkCloseOut.execute(args.analysisDir, registerPaths);
 		if (outcome.kind === "skipped") {
 			console.error(`CLOSE-SKIPPED: ${outcome.reason} at ${args.analysisDir}`);
 			return 2;
