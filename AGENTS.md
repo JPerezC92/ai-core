@@ -11,6 +11,12 @@ This repository is **AICore** — a reusable, agnostic orchestration core distri
 - **Accepted debt register:** `docs/debt.md`. The entry format, allocation rules and retirement procedure are owned by `.aicore/core/knowledge/debt-policy.md`; this project's register holds its entries and its next-ID counter.
 - **Escalation routing:** no organizational routing bindings, application assignment rows or executed-route records are defined here. The policy is `.aicore/core/knowledge/escalation-policy.md`.
 
+### Skill authoring root
+
+Skill authoring root: .agents/skills/
+
+New skills this project authors are written under that root. The existing local `core-sync` skill in `.opencode/skills/` stays where it is; it does not move into this root.
+
 ### Architecture complexity levels
 
 Each package records its `C11` level from `.aicore/core/architecture/implementation/architecture.md`.
