@@ -67,7 +67,7 @@ function visibleText(fragment: string): string {
 	).replace(/\u00a0/g, " ");
 }
 
-function captionLabelKind(visible: string): "full" | "label-only" | null {
+function captionLabelKind(visible: string): "full" | "label-only" | "label-separator" | null {
 	const normalized = visible
 		.replace(/\s+/g, " ")
 		.trim()
@@ -75,6 +75,7 @@ function captionLabelKind(visible: string): "full" | "label-only" | null {
 	const match = /^Imagen\s*\d+(.*)$/i.exec(normalized);
 	if (match === null) return null;
 	const rest = match[1] ?? "";
+	if (/^\s*[—–:.-]\s*$/.test(rest)) return "label-separator";
 	if (/^\s*[—–:.-]/.test(rest)) return "full";
 	return rest.trim() === "" ? "label-only" : null;
 }
@@ -117,7 +118,12 @@ function lineCaptionSpan(text: string, lineStart: number, lineEnd: number): Text
 		const closeIndex = closingDelimiter(text, innerStart, delimiter, lineEnd);
 		if (closeIndex !== -1) {
 			const kind = captionLabelKind(visibleText(text.slice(innerStart, closeIndex)));
-			if (kind === "full") return { start: contentStart, end: closeIndex + delimiter.length };
+			if (kind === "full" || kind === "label-separator") {
+				const afterClose = text.slice(closeIndex + delimiter.length, lineEnd);
+				const end =
+					kind === "label-separator" && afterClose.trim() !== "" ? lineEnd : closeIndex + delimiter.length;
+				return { start: contentStart, end };
+			}
 			if (kind === "label-only") {
 				return closeIndex < lineEnd && /^[ \t]*[—–:.-]/.test(text.slice(closeIndex + delimiter.length, lineEnd))
 					? { start: contentStart, end: lineEnd }

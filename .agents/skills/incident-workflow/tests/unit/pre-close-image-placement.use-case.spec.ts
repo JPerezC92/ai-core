@@ -146,6 +146,17 @@ describe("pre-close image placement", () => {
 		expect(preClose(payload)).toEqual([]);
 	});
 
+	it("accepts a bold caption label whose separator ends inside the emphasis", () => {
+		const payload = [
+			"The order detail shows the item (ver Imagen1).",
+			"",
+			"**Imagen1:** The order detail",
+			'<img src="https://example.test/1.png" alt="The order detail">',
+			"",
+		].join("\n");
+		expect(preClose(payload)).toEqual([]);
+	});
+
 	it("ignores HTML comments in the layout check", () => {
 		const payload = [
 			"The order detail shows the item (ver Imagen1).",
