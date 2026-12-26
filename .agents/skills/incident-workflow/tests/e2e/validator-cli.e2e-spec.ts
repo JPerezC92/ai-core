@@ -202,3 +202,125 @@ describe("incident validator CLI modes", () => {
 		expect(result.stderr).toMatch(/^HEADER-ERROR: /);
 	});
 });
+
+const INTERLEAVED_IMAGES: ReadonlyArray<readonly [string, string]> = [
+	["img tag", '<img src="https://example.test/1.png" alt="The order detail">'],
+	["Markdown", "![The order detail](https://example.test/1.png)"],
+	["image marker", "{{image1}}"],
+];
+
+function draftWith(imageBlock: string, placementRequest?: string): string {
+	return [
+		"# Response Draft — Ticket 999999",
+		"",
+		"## Public payload",
+		"",
+		"Hello.",
+		"",
+		"The order detail shows the item (ver Imagen1).",
+		"",
+		"**Imagen1 — The order detail**",
+		imageBlock,
+		"",
+		"Prose after the image that should precede the block.",
+		"",
+		"## Internal-only metadata — never publish",
+		"",
+		...(placementRequest === undefined ? [] : [`User placement request: ${placementRequest}`]),
+		"",
+		"## Self-audit",
+		"",
+		"PASS",
+		"",
+	].join("\n");
+}
+
+const END_DRAFT = [
+	"# Response Draft — Ticket 999999",
+	"",
+	"## Public payload",
+	"",
+	"Hello.",
+	"",
+	"The order detail shows the item (ver Imagen1).",
+	"",
+	"<details>",
+	"  <summary>View the SQL queries used</summary>",
+	"  <pre>SELECT 1;</pre>",
+	"</details>",
+	"",
+	"<!-- Template note: the example <img src=example> and more prose do not count. -->",
+	"",
+	"**Imagen1 — The order detail**",
+	'<img src="https://example.test/1.png" alt="The order detail">',
+	"",
+	"**Imagen2 — The summary**",
+	"![The summary](https://example.test/2.png)",
+	"",
+	"**Imagen3 — The closing**",
+	"{{image3}}",
+	"",
+	"## Internal-only metadata — never publish",
+	"",
+	"<!-- User placement request: <texto> -->",
+	"",
+	"User placement request: <texto>",
+	"",
+	"## Self-audit",
+	"",
+	"PASS",
+	"",
+].join("\n");
+
+describe("incident validator CLI pre-close image placement", () => {
+	it.each(INTERLEAVED_IMAGES)("rejects an interleaved %s image without a recorded request", (_name, imageBlock) => {
+		const fixture = createIncidentFixture();
+		writeFileSync(join(fixture.ticket, "response-draft.md"), draftWith(imageBlock), "utf8");
+
+		const result = runValidator([fixture.ticket, "--pre-close", "--repo-root", fixture.root]);
+
+		expect(result.status).toBe(1);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toContain(
+			"PRE-CLOSE-12: prose appears after an image or caption in ## Public payload: Prose after the image that should precede the block.",
+		);
+	});
+
+	it("accepts images at the end after prose and a collapsible block", () => {
+		const fixture = createIncidentFixture();
+		writeFileSync(join(fixture.ticket, "response-draft.md"), END_DRAFT, "utf8");
+
+		const result = runValidator([fixture.ticket, "--pre-close", "--repo-root", fixture.root]);
+
+		expect(result.status).toBe(0);
+		expect(result.stdout).toBe(`ok  pre-close: ${fixture.ticket}  (ticket_999999.md)\n`);
+		expect(result.stderr).toBe("");
+	});
+
+	it.each(INTERLEAVED_IMAGES)("accepts an interleaved %s image with a recorded user request", (_name, imageBlock) => {
+		const fixture = createIncidentFixture();
+		const request = "The user asked for Imagen1 before the second paragraph.";
+		writeFileSync(join(fixture.ticket, "response-draft.md"), draftWith(imageBlock, request), "utf8");
+
+		const result = runValidator([fixture.ticket, "--pre-close", "--repo-root", fixture.root]);
+
+		expect(result.status).toBe(0);
+		expect(result.stdout).toBe(`ok  pre-close: ${fixture.ticket}  (ticket_999999.md)\n`);
+		expect(result.stderr).toBe("");
+	});
+
+	it("still rejects an interleaved image when the request line holds only the template placeholder", () => {
+		const fixture = createIncidentFixture();
+		writeFileSync(
+			join(fixture.ticket, "response-draft.md"),
+			draftWith('<img src="https://example.test/1.png" alt="The order detail">', "<texto>"),
+			"utf8",
+		);
+
+		const result = runValidator([fixture.ticket, "--pre-close", "--repo-root", fixture.root]);
+
+		expect(result.status).toBe(1);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toContain("PRE-CLOSE-12: prose appears after an image or caption in ## Public payload:");
+	});
+});

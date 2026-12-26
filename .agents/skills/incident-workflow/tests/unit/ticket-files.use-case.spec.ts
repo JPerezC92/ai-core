@@ -12,6 +12,28 @@ import { makeCitingTicket, makeTicketFiles, TICKET_DIR } from "#tests/support/in
 
 const TICKET = makeCitingTicket();
 
+const DRAFT = [
+	"# Response Draft — Ticket 42",
+	"",
+	"## Public payload",
+	"",
+	"Hello.",
+	"",
+	"**Imagen1 — Capture**",
+	'<img src="https://example.test/1.png" alt="Capture">',
+	"",
+	"## Internal-only metadata — never publish",
+	"",
+	"<!-- User placement request: comment that does not count -->",
+	"",
+	"User placement request: The user asked for this image to be interleaved.",
+	"",
+	"## Self-audit",
+	"",
+	"PASS",
+	"",
+].join("\n");
+
 function read(contents: Record<string, string>) {
 	return new ReadTicketSet(makeTicketFiles(contents)).execute(TICKET_DIR);
 }
@@ -63,9 +85,35 @@ describe("ticket folder files", () => {
 		});
 
 		expect(set.responseDraftPresent).toBe(true);
+		expect(set.responseDraftPublicPayload).toBeNull();
+		expect(set.userPlacementRequest).toBeNull();
 		expect(set.screenshotsDirPresent).toBe(true);
 		expect(set.validationsDirPresent).toBe(true);
 		expect(set.leftoverDownloadFiles).toEqual(["downloads/mail/image.png", "downloads/report.csv"]);
+	});
+
+	it("extracts only the public payload and the explicit placement request from the response draft", () => {
+		const set = read({ "response-draft.md": DRAFT });
+
+		expect(set.responseDraftPresent).toBe(true);
+		expect(set.responseDraftPublicPayload).toContain("**Imagen1 — Capture**");
+		expect(set.responseDraftPublicPayload).not.toContain("Internal-only metadata");
+		expect(set.responseDraftPublicPayload).not.toContain("User placement request");
+		expect(set.userPlacementRequest).toBe("The user asked for this image to be interleaved.");
+	});
+
+	it("ignores placeholder and commented placement requests", () => {
+		const placeholder = DRAFT.replace(
+			"User placement request: The user asked for this image to be interleaved.",
+			"User placement request: <texto>",
+		);
+		const commented = DRAFT.replace(
+			"User placement request: The user asked for this image to be interleaved.",
+			"<!-- User placement request: The user asked for this image to be interleaved. -->",
+		);
+
+		expect(read({ "response-draft.md": placeholder }).userPlacementRequest).toBeNull();
+		expect(read({ "response-draft.md": commented }).userPlacementRequest).toBeNull();
 	});
 
 	it("finds nothing in an absent ticket folder", () => {
@@ -79,6 +127,8 @@ describe("ticket folder files", () => {
 			missingTicketPaths: [],
 			unsafeTicketPaths: [],
 			responseDraftPresent: false,
+			responseDraftPublicPayload: null,
+			userPlacementRequest: null,
 			screenshotsDirPresent: false,
 			validationsDirPresent: false,
 			leftoverDownloadFiles: [],
