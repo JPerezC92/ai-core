@@ -6,71 +6,68 @@
  * writes. Each case asserts one answer.
  */
 
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ReadClearanceModes } from "#application/synchronization/clearance-modes.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
-import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
-import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import type { BindingsStore, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
-
-const SOURCE_ROOT = "/src";
-const DESTINATION_ROOT = "/dest";
-const BINDINGS_PATH = "/dest/.aicore/core.yaml";
+import type { DistributionUnit } from "#domain/synchronization/constants.ts";
+import {
+	makeBindingsDocument,
+	makeBindingsStore,
+	makeClearanceLoad,
+	makeClearanceStore,
+	makeLayout,
+	makeSynchronizationRequest,
+	SOURCE_ROOT,
+	SYNCHRONIZATION_DESTINATION_ROOT as DESTINATION_ROOT,
+} from "#support/synchronization.factory.ts";
 
 type Harness = {
 	readonly desired?: readonly string[];
 	readonly managed?: readonly string[];
 	readonly existing?: readonly string[];
 	readonly exclude?: readonly string[];
-	readonly revision?: string;
+	readonly units?: readonly DistributionUnit[];
+	/** Registry records; the default clears each desired path for development. */
+	readonly cleared?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+	readonly roots?: Readonly<Record<string, readonly string[]>>;
 };
 
-/** Build the verification over an in-memory clearance, inventory and tree. */
+/** Build the verification over a doubled clearance, inventory and tree. */
 function verify(harness: Harness) {
 	const desired = harness.desired ?? ["a.md", "b.md"];
-	const existing = new Set((harness.existing ?? desired).map((path) => `${DESTINATION_ROOT}/${path}`));
-
-	const parsed = parseClearanceDocument({
-		schema: 2,
-		cleared: Object.fromEntries(desired.map((path) => [path, { mode: "raw", unit: "development" }])),
+	const cleared =
+		harness.cleared ?? Object.fromEntries(desired.map((path) => [path, { mode: "raw", unit: "development" }]));
+	const layout = makeLayout({
+		files: (harness.existing ?? desired).map((path) => `${DESTINATION_ROOT}/${path}`),
+		...(harness.roots === undefined ? {} : { roots: harness.roots }),
 	});
-	if (!parsed.ok) {
-		throw new Error("the fixture clearance must parse");
-	}
-
-	const document: BindingsDocument = {
-		editor: "opencode",
-		exclude: [...(harness.exclude ?? [])],
-		units: ["development", "incident"],
-		bindings: (harness.managed ?? desired).map((path) => ({
-			source: path,
-			destinations: [path],
-			declaredMode: "raw" as const,
-		})),
-	};
-
-	const bindings = { load: async () => document } as unknown as BindingsStore;
-	const clearance = {
-		load: async () => ({ entries: parsed.entries, exists: true, reason: null }),
-	} as unknown as ClearanceStore;
-	const layout = {
-		join: (root: string, path: string) => `${root}/${path}`,
-		isFile: async (path: string) => existing.has(path),
-		enumerateFilesUnder: async () => [],
-	} as unknown as FilesystemLayout;
-
+	const bindings = makeBindingsStore(
+		makeBindingsDocument({
+			exclude: [...(harness.exclude ?? [])],
+			bindings: (harness.managed ?? desired).map((path) => ({
+				source: path,
+				destinations: [path],
+				declaredMode: "raw" as const,
+			})),
+		}),
+	);
+	const clearance = makeClearanceStore(makeClearanceLoad(cleared));
 	const clearanceModes = new ReadClearanceModes({ clearance, layout });
 
-	return new VerifyDestinations({ bindings, clearanceModes, layout }).execute({
-		sourceRoot: SOURCE_ROOT,
-		destinationRoot: DESTINATION_ROOT,
-		bindingsPath: BINDINGS_PATH,
-		editor: "opencode",
-	});
+	return new VerifyDestinations({ bindings, clearanceModes, layout }).execute(
+		makeSynchronizationRequest({
+			editor: "opencode",
+			...(harness.units === undefined ? {} : { units: harness.units }),
+		}),
+	);
 }
 
 describe("verifying a destination", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
 	test("a complete distribution at the pinned revision is current", async () => {
 		const outcome = await verify({});
 
@@ -100,5 +97,61 @@ describe("verifying a destination", () => {
 		});
 
 		expect(outcome).toEqual({ ok: true, message: "current (units: baseline, development, incident)" });
+	});
+});
+
+/** A registry with one record per unit, two of them directory roots. */
+const UNIT_REGISTRY = {
+	"agent-rules.md": { mode: "raw", unit: "baseline" },
+	"skills/review/": { mode: "raw", unit: "development" },
+	"skills/incident/": { mode: "raw", unit: "incident" },
+};
+
+const UNIT_ROOTS = {
+	[`${SOURCE_ROOT}/skills/review`]: ["SKILL.md"],
+	[`${SOURCE_ROOT}/skills/incident`]: ["SKILL.md"],
+};
+
+describe("verifying a unit selection", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	test("the baseline is required whatever is selected", async () => {
+		const outcome = await verify({
+			cleared: UNIT_REGISTRY,
+			roots: UNIT_ROOTS,
+			units: [],
+			existing: [],
+			managed: [],
+		});
+
+		expect(outcome.ok ? "" : outcome.failure.message).toBe(
+			`missing managed file: ${DESTINATION_ROOT}/agent-rules.md`,
+		);
+	});
+
+	test("a unit that was not selected is not required, files under its root included", async () => {
+		const delivered = ["agent-rules.md", "skills/review/SKILL.md"];
+
+		const narrowed = await verify({
+			cleared: UNIT_REGISTRY,
+			roots: UNIT_ROOTS,
+			units: ["development"],
+			existing: delivered,
+			managed: delivered,
+		});
+		const full = await verify({
+			cleared: UNIT_REGISTRY,
+			roots: UNIT_ROOTS,
+			units: ["development", "incident"],
+			existing: delivered,
+			managed: delivered,
+		});
+
+		expect(narrowed).toEqual({ ok: true, message: "current (units: baseline, development)" });
+		expect(full.ok ? "" : full.failure.message).toBe(
+			`missing managed file: ${DESTINATION_ROOT}/skills/incident/SKILL.md`,
+		);
 	});
 });

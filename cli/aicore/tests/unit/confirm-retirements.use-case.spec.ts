@@ -5,64 +5,55 @@
  * asked once, and a declined answer stops the run without deleting anything.
  */
 
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { mock } from "vitest-mock-extended";
 
 import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
+import type { RetirementConfirmer } from "#domain/ports/retirement-confirmer.ts";
 
-/** Build the operation over a confirmer that records what it was asked. */
+/** Build the operation over a confirmer that answers one way. */
 function build(answer: boolean) {
-	const asked: (readonly string[])[] = [];
-	const operation = new ConfirmRetirements({
-		confirmer: {
-			confirm: async (paths) => {
-				asked.push(paths);
-				return answer;
-			},
-		},
-	});
-	return { operation, asked };
+	const confirmer = mock<RetirementConfirmer>();
+	confirmer.confirm.mockResolvedValue(answer);
+	return { operation: new ConfirmRetirements({ confirmer }), confirmer };
 }
 
 describe("confirming retirements", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
 	test("a run with nothing to retire proceeds without asking", async () => {
-		const { operation, asked } = build(false);
+		const { operation, confirmer } = build(false);
 
 		expect(await operation.execute([])).toEqual({ kind: "proceed" });
-		expect(asked).toEqual([]);
+		expect(confirmer.confirm).not.toHaveBeenCalled();
 	});
 
 	test("an accepted answer proceeds", async () => {
-		const { operation, asked } = build(true);
+		const { operation, confirmer } = build(true);
 
 		expect(await operation.execute(["AGENTS.md"])).toEqual({ kind: "proceed" });
-		expect(asked).toEqual([["AGENTS.md"]]);
+		expect(confirmer.confirm.mock.calls).toEqual([[["AGENTS.md"]]]);
 	});
 
 	test("a declined answer names the whole list and stops the run", async () => {
-		const { operation, asked } = build(false);
+		const { operation, confirmer } = build(false);
 
 		expect(await operation.execute(["AGENTS.md", "knowledge/debt.md"])).toEqual({
 			kind: "declined",
 			paths: ["AGENTS.md", "knowledge/debt.md"],
 		});
-		expect(asked).toEqual([["AGENTS.md", "knowledge/debt.md"]]);
+		expect(confirmer.confirm.mock.calls).toEqual([[["AGENTS.md", "knowledge/debt.md"]]]);
 	});
 
 	test("the question carries a copy, so a later mutation of the caller's list cannot change what was asked", async () => {
-		const asked: (readonly string[])[] = [];
-		const operation = new ConfirmRetirements({
-			confirmer: {
-				confirm: async (paths) => {
-					asked.push(paths);
-					return true;
-				},
-			},
-		});
+		const { operation, confirmer } = build(true);
 		const retiring = ["a.md"];
 
 		await operation.execute(retiring);
 		retiring.push("b.md");
 
-		expect(asked[0]).toEqual(["a.md"]);
+		expect(confirmer.confirm.mock.calls[0]?.[0]).toEqual(["a.md"]);
 	});
 });

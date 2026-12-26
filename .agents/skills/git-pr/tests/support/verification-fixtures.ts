@@ -1,8 +1,6 @@
-/** Pure in-memory fixtures for attribution scanning, local verification and persisted captures. */
+/** Pure in-memory fixtures for attribution policies, local verification and persisted captures. */
 
-import { scanValidatedSnapshot } from "#scripts/attribution_scan/domain/matching.ts";
-import type { AttributionPolicy, ChangedFile, ScanResult, Snapshot } from "#scripts/attribution_scan/domain/records.ts";
-import { validatePolicy, validateSnapshot } from "#scripts/attribution_scan/domain/validation.ts";
+import type { AttributionPolicy, ChangedFile } from "#scripts/attribution_scan/domain/records.ts";
 import type { Publication } from "#scripts/pr_content/domain/records.ts";
 import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import type { LocalInventory, PersistedCapture } from "#scripts/pr_verification/domain/records.ts";
@@ -85,54 +83,6 @@ export function makeChangedFile(path = "README.md", content = ""): ChangedFile {
 	return { path, content };
 }
 
-export function makeChangedFiles(...entries: ChangedFile[]): ChangedFile[] {
-	return [...entries];
-}
-
-export function makeSnapshot(
-	changedFiles: readonly ChangedFile[] = [],
-	artifactContent?: { readonly surface: string; readonly content: string },
-	prNumber: number | null = 80,
-): Snapshot {
-	const artifacts = [
-		{
-			surface: "pr-title",
-			source: prNumber === null ? "PR title" : `PR #${prNumber} title`,
-			content: "Routine update",
-		},
-		{ surface: "pr-body", source: prNumber === null ? "PR body" : `PR #${prNumber} body`, content: "" },
-		{ surface: "commit-message", source: FIXTURE_HEAD_SHA, content: "Routine update" },
-	];
-	if (artifactContent !== undefined) {
-		for (const artifact of artifacts) {
-			if (artifact.surface === artifactContent.surface) {
-				artifact.content = artifactContent.content;
-				break;
-			}
-		}
-	}
-	return {
-		schema: 1,
-		prNumber: prNumber,
-		headSha: FIXTURE_HEAD_SHA,
-		base: "origin/main",
-		artifacts,
-		changedFiles: [...changedFiles],
-	};
-}
-
-export function makeCompleteSnapshot(prNumber: number | null = 80): Snapshot {
-	return makeSnapshot(makeChangedFiles(makeChangedFile()), undefined, prNumber);
-}
-
-export function makeSnapshotWithArtifactContent(
-	surface: string,
-	content: string,
-	changedFiles: readonly ChangedFile[] = [],
-): Snapshot {
-	return makeSnapshot(changedFiles, { surface, content });
-}
-
 export function makeLocalInventory(
 	overrides: {
 		prNumber?: number | null;
@@ -143,6 +93,7 @@ export function makeLocalInventory(
 		commitMessage?: string;
 		filePath?: string;
 		fileContent?: string;
+		changedFiles?: readonly ChangedFile[];
 	} = {},
 ): LocalInventory {
 	const headSha = overrides.headSha ?? FIXTURE_HEAD_SHA;
@@ -161,26 +112,13 @@ export function makeLocalInventory(
 				content: commitMessage,
 			},
 		],
-		changedFiles: [
-			{
-				path: overrides.filePath ?? "src/feature.ts",
-				content: overrides.fileContent ?? "export const ok = true;\n",
-			},
+		changedFiles: overrides.changedFiles ?? [
+			makeChangedFile(
+				overrides.filePath ?? "src/feature.ts",
+				overrides.fileContent ?? "export const ok = true;\n",
+			),
 		],
 	};
-}
-
-/** Validate and scan one in-memory snapshot and policy directly through the domain functions. */
-export function scanValidated(snapshot: Snapshot, policy: AttributionPolicy): ScanResult {
-	const snapshotFailure = validateSnapshot(snapshot);
-	if (snapshotFailure !== undefined) {
-		throw new Error(`expected a valid snapshot, received ${snapshotFailure.code}: ${snapshotFailure.message}`);
-	}
-	const policyFailure = validatePolicy(policy);
-	if (policyFailure !== undefined) {
-		throw new Error(`expected a valid policy, received ${policyFailure.code}: ${policyFailure.message}`);
-	}
-	return scanValidatedSnapshot(snapshot, policy);
 }
 
 /** Build a persisted GitHub capture matching one publication record. */

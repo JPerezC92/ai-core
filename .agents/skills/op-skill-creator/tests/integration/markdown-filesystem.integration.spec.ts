@@ -51,14 +51,17 @@ describe("markdown discovery", () => {
 		expect(result.failures[0]?.message).toContain("not a markdown file:");
 	});
 
-	it("does not follow a symlinked root", () => {
+	it("does not follow a symlinked root", (context) => {
 		const root = temporaryRoot();
 		writeMarkdown(root, "a.md", "text");
 		const link = join(root, "link.md");
 		try {
 			symlinkSync(join(root, "a.md"), link);
-		} catch {
-			return; // platform without symlink rights
+		} catch (error) {
+			// Windows refuses links without the create-symlink right; the case is then
+			// reported as skipped, never as passed.
+			if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+			context.skip("this account cannot create symbolic links");
 		}
 		const result = new MarkdownFilesystem().discover([link]);
 		expect(result.failures[0]?.message).toContain("symlink not followed:");

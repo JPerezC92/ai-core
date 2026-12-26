@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { mock } from "vitest-mock-extended";
 
 import type { AttributionPolicy } from "#scripts/attribution_scan/domain/records.ts";
+import type { PublicationReader, PublicationRenderer } from "#scripts/pr_content/domain/ports.ts";
 import type { Publication } from "#scripts/pr_content/domain/records.ts";
 import { renderPublication } from "#scripts/pr_content/domain/rendering.ts";
 import { CheckLocalPublication } from "#scripts/pr_verification/application/check_local_publication.ts";
-import type { CommittedFileReader } from "#scripts/pr_verification/domain/ports.ts";
+import type { CollectLocalInventory } from "#scripts/pr_verification/application/collect_local_inventory.ts";
+import type {
+	AttributionPolicyReader,
+	CommittedFileReader,
+	TextReader,
+} from "#scripts/pr_verification/domain/ports.ts";
 import { VerificationError } from "#scripts/pr_verification/domain/records.ts";
 import type { LocalInventory } from "#scripts/pr_verification/domain/records.ts";
 import {
@@ -16,26 +23,23 @@ import {
 import {
 	FIXTURE_HEAD_SHA,
 	makeAttributionLine,
+	makeAttributionPolicy,
+	makeCaseFoldedAttributionLine,
+	makeCaseFoldedIdentityPolicy,
+	makeChangedFile,
 	makeLocalInventory,
+	makeMultilineMatchingContents,
+	makeOrdinaryIdentityMention,
 	makeSyntheticPolicy,
 } from "#tests/support/verification-fixtures.ts";
 
 function makeInventoryCollector(result?: LocalInventory | VerificationError) {
-	return {
-		execute(prNumber: number | null, base: string): LocalInventory | VerificationError {
-			if (result !== undefined) return result;
-			return makeLocalInventory({ prNumber, base });
-		},
-	};
+	const collector = mock<Pick<CollectLocalInventory, "execute">>();
+	collector.execute.mockImplementation((prNumber, base) => result ?? makeLocalInventory({ prNumber, base }));
+	return collector;
 }
 
-function makeCommittedFiles(registers: ReadonlyMap<string, string> = new Map()): CommittedFileReader {
-	return {
-		readFileIfPresent: (_commit: string, path: string) => registers.get(path) ?? null,
-	};
-}
-
-/** Wire the operation over in-memory ports. */
+/** Wire the operation over mocked ports, with the real renderer. */
 function makeOperation(options: {
 	publication: Publication;
 	policy?: AttributionPolicy;
@@ -43,14 +47,26 @@ function makeOperation(options: {
 	registers?: ReadonlyMap<string, string>;
 	readBody?: () => string;
 }): CheckLocalPublication {
+	const committedFiles = mock<CommittedFileReader>();
+	committedFiles.readFileIfPresent.mockImplementation((_commit, path) => options.registers?.get(path) ?? null);
 	return new CheckLocalPublication(
-		{ read: () => options.publication },
-		{ render: renderPublication },
-		{ readPolicy: () => options.policy ?? makeSyntheticPolicy() },
+		mock<PublicationReader>({ read: () => options.publication }),
+		mock<PublicationRenderer>({ render: renderPublication }),
+		mock<AttributionPolicyReader>({ readPolicy: () => options.policy ?? makeSyntheticPolicy() }),
 		options.collector ?? makeInventoryCollector(),
-		makeCommittedFiles(options.registers),
-		{ readText: options.readBody ?? (() => renderPublication(options.publication)) },
+		committedFiles,
+		mock<TextReader>({ readText: options.readBody ?? (() => renderPublication(options.publication)) }),
 	);
+}
+
+/** Run the check for a clean publication over one local inventory. */
+function checkInventory(inventory: LocalInventory, policy?: AttributionPolicy) {
+	const operation = makeOperation({
+		publication: makeSingleStagePublication(),
+		collector: makeInventoryCollector(inventory),
+		...(policy === undefined ? {} : { policy }),
+	});
+	return operation.execute({ inputPath: "pr-publication.json", base: "origin/main", policyPath: "policy.json" });
 }
 
 function deferredPublication(): Publication {
@@ -222,28 +238,34 @@ describe("CheckLocalPublication naming verification", () => {
 		expect(result).toMatchObject({ matches: [] });
 	});
 
-	it("refuses a branch outside the type/scope/description standard with BRANCH_NAME_INVALID", () => {
-		for (const branch of [
-			"inf/standardize-branch-names",
-			"fix/mcp-portable-launch",
-			"chore/repo/deliver-pending-worktree-2026-12-11",
-			"feat/git-pr/validate-branch.patch",
-		]) {
-			const publication = makeSingleStagePublication();
-			const operation = makeOperation({
-				publication,
-				collector: makeInventoryCollector(makeLocalInventory({ branch })),
-			});
+	const descriptionAtLimit = "a".repeat(60 - "feat/git-pr/".length);
 
-			const result = operation.execute({
-				inputPath: "pr-publication.json",
-				base: "origin/main",
-				policyPath: "policy.json",
-			});
+	it.each([
+		"feat/git-pr/harden-naming-standard",
+		"build/deps/upgrade-node-runtime",
+		"fix/core-sync/deliver-shared-rules",
+		"refactor/core/replace-shared-ownership",
+		`feat/git-pr/${descriptionAtLimit}`,
+	])("accepts the branch %s", (branch) => {
+		expect(checkInventory(makeLocalInventory({ branch }))).toMatchObject({ matches: [] });
+	});
 
-			expect(result).toBeInstanceOf(VerificationError);
-			expect(result).toMatchObject({ code: "BRANCH_NAME_INVALID" });
-		}
+	it.each([
+		["inf/standardize-branch-names", "must match type/scope/description"],
+		["fix/mcp-portable-launch", "must match type/scope/description"],
+		["feat/git-pr/validate-branch.patch", "must match type/scope/description"],
+		["feat/Git-Pr/validate-branch", "must match type/scope/description"],
+		["Feat/git-pr/validate-branch", "must match type/scope/description"],
+		["hotfix/git-pr/validate-branch", "must match type/scope/description"],
+		["chore/repo/deliver-pending-worktree-2026-12-11", "must not use a deliver-pending-* catch-all name"],
+		["feat/git-pr/add-date-2026-12-11", "must not contain a calendar date"],
+		["feat/git-pr/add-date-20261211", "must not contain a calendar date"],
+		[`feat/git-pr/${descriptionAtLimit}a`, "exceeds 60 characters"],
+	])("refuses the branch %s", (branch, reason) => {
+		expect(checkInventory(makeLocalInventory({ branch }))).toMatchObject({
+			code: "BRANCH_NAME_INVALID",
+			message: expect.stringContaining(reason),
+		});
 	});
 
 	it("refuses a detached HEAD with BRANCH_NAME_INVALID", () => {
@@ -266,33 +288,36 @@ describe("CheckLocalPublication naming verification", () => {
 		});
 	});
 
-	it("refuses a non-conforming non-merge commit subject with COMMIT_SUBJECT_INVALID", () => {
-		for (const subject of [
-			"",
+	const summaryAtLimit = "a".repeat(72 - "feat(git-pr): ".length);
+
+	it.each([
+		"feat(git-pr): validate branch and commit naming",
+		"fix(git-pr)!: reject malformed branch names",
+		"docs(git-pr): update the CLI contract references",
+		`feat(git-pr): ${summaryAtLimit}`,
+	])("accepts the commit subject %s", (subject) => {
+		expect(checkInventory(makeLocalInventory({ nonMergeSubjects: [subject] }))).toMatchObject({ matches: [] });
+	});
+
+	it.each([
+		["", "must match type(scope): summary"],
+		["feat: missing scope", "must match type(scope): summary"],
+		["hotfix(git-pr): use a supported type", "must match type(scope): summary"],
+		["fix(git-pr): trailing period.", "must match type(scope): summary"],
+		["fix(git-pr): Uppercase start", "must match type(scope): summary"],
+		["fix(git-pr):missing space after colon", "must match type(scope): summary"],
+		["fix(git-pr): trailing whitespace ", "must not start or end with whitespace"],
+		[
 			"feat(git-pr): this commit subject deliberately exceeds the seventy-two character limit",
-			"feat: missing scope",
-			"fix(git-pr): trailing period.",
-			"fix(git-pr): Uppercase start",
-		]) {
-			const publication = makeSingleStagePublication();
-			const operation = makeOperation({
-				publication,
-				collector: makeInventoryCollector(
-					makeLocalInventory({
-						nonMergeSubjects: ["feat(git-pr): validate branch and commit naming", subject],
-					}),
-				),
-			});
+			"exceeds 72 characters",
+		],
+		[`feat(git-pr): ${summaryAtLimit}b`, "exceeds 72 characters"],
+	])("refuses the commit subject %j", (subject, reason) => {
+		const result = checkInventory(
+			makeLocalInventory({ nonMergeSubjects: ["feat(git-pr): validate branch and commit naming", subject] }),
+		);
 
-			const result = operation.execute({
-				inputPath: "pr-publication.json",
-				base: "origin/main",
-				policyPath: "policy.json",
-			});
-
-			expect(result).toBeInstanceOf(VerificationError);
-			expect(result).toMatchObject({ code: "COMMIT_SUBJECT_INVALID" });
-		}
+		expect(result).toMatchObject({ code: "COMMIT_SUBJECT_INVALID", message: expect.stringContaining(reason) });
 	});
 });
 
@@ -302,6 +327,27 @@ describe("CheckLocalPublication debt register verification", () => {
 		const operation = makeOperation({
 			publication,
 			registers: new Map([["docs/debt.md", "## DEBT-066 — legacy migration\n"]]),
+		});
+
+		const result = operation.execute({
+			inputPath: "pr-publication.json",
+			base: "origin/main",
+			policyPath: "policy.json",
+		});
+
+		expect(result).toMatchObject({ matches: [] });
+	});
+
+	it.each([
+		"## DEBT-066 — heading entry",
+		"- **DEBT-066** — list entry",
+		"| DEBT-066 | table entry |",
+		"ID: DEBT-066",
+		"**DEBT-066** — bare entry",
+	])("reads %j as an entry declaration", (entry) => {
+		const operation = makeOperation({
+			publication: deferredPublication(),
+			registers: new Map([["docs/debt.md", `# Accepted debt register\n\n${entry}\n`]]),
 		});
 
 		const result = operation.execute({
@@ -367,5 +413,133 @@ describe("CheckLocalPublication debt register verification", () => {
 			code: "DEBT_ENTRY_MISSING",
 			message: "the debt register does not contain DEBT-066: docs/debt.md",
 		});
+	});
+});
+
+describe("CheckLocalPublication attribution matching", () => {
+	const overlaps: Readonly<Record<string, readonly string[]>> = { "GitHub Copilot": ["GitHub Copilot", "Copilot"] };
+	const subject = "feat(review): test";
+
+	it("matches every policy marker and identity pair carried on the same line", () => {
+		const policy = makeAttributionPolicy();
+
+		for (const [markerIndex, marker] of policy.markers.entries()) {
+			for (const [identityIndex, identity] of policy.identities.entries()) {
+				const line = makeAttributionLine(policy, markerIndex, identityIndex);
+
+				const result = checkInventory(makeLocalInventory({ commitMessage: `${subject}\n\n${line}` }), policy);
+
+				expect(result).toMatchObject({
+					code: "ATTRIBUTION_DETECTED",
+					details: {
+						matches: (overlaps[identity] ?? [identity]).map((reportedIdentity) => ({
+							surface: "commit-message",
+							source: FIXTURE_HEAD_SHA,
+							path: null,
+							line: 3,
+							marker,
+							identity: reportedIdentity,
+						})),
+					},
+				});
+			}
+		}
+	});
+
+	it("does not match an ordinary identity mention without a marker", () => {
+		const policy = makeAttributionPolicy();
+		const commitMessage = `${subject}\n\n${makeOrdinaryIdentityMention(policy)}`;
+
+		expect(checkInventory(makeLocalInventory({ commitMessage }), policy)).toMatchObject({ matches: [] });
+	});
+
+	it("matches case-insensitively and reports surface, source, path and line without source text", () => {
+		const policy = makeAttributionPolicy();
+		const { artifactContent, fileContent } = makeMultilineMatchingContents(policy);
+
+		const result = checkInventory(
+			makeLocalInventory({
+				commitMessage: artifactContent,
+				nonMergeSubjects: [subject],
+				filePath: "src/example.py",
+				fileContent,
+			}),
+			policy,
+		);
+
+		expect(result).toHaveProperty("details.matches", [
+			{
+				surface: "commit-message",
+				source: FIXTURE_HEAD_SHA,
+				path: null,
+				line: 3,
+				marker: "Co-authored-by:",
+				identity: "OpenAI",
+			},
+			{
+				surface: "changed-file",
+				source: null,
+				path: "src/example.py",
+				line: 2,
+				marker: "Co-authored-by:",
+				identity: "OpenAI",
+			},
+		]);
+	});
+
+	it("does not fold case beyond Unicode lowercasing", () => {
+		const policy = makeCaseFoldedIdentityPolicy();
+		const commitMessage = `${subject}\n\n${makeCaseFoldedAttributionLine(policy)}`;
+
+		expect(checkInventory(makeLocalInventory({ commitMessage }), policy)).toMatchObject({ matches: [] });
+	});
+
+	it("excludes only the exact policy self_excluded_file path without matching a dot-prefixed copy", () => {
+		const policy = makeAttributionPolicy();
+		const matchingLine = makeAttributionLine(policy);
+
+		const result = checkInventory(
+			makeLocalInventory({
+				changedFiles: [
+					makeChangedFile(policy.selfExcludedFile, matchingLine),
+					makeChangedFile(`./${policy.selfExcludedFile}`, matchingLine),
+				],
+			}),
+			policy,
+		);
+
+		expect(result).toMatchObject({
+			code: "ATTRIBUTION_DETECTED",
+			details: {
+				exclusions: [{ path: policy.selfExcludedFile, reason: "policy self-exclusion" }],
+				matches: [{ path: `./${policy.selfExcludedFile}` }],
+			},
+		});
+	});
+
+	it("normalizes the slash direction of the excluded path", () => {
+		const policy = makeAttributionPolicy();
+		const windowsPath = policy.selfExcludedFile.replace(/\//gu, "\\");
+
+		const result = checkInventory(
+			makeLocalInventory({ changedFiles: [makeChangedFile(windowsPath, makeAttributionLine(policy))] }),
+			policy,
+		);
+
+		expect(result).toMatchObject({
+			matches: [],
+			exclusions: [{ path: windowsPath, reason: "policy self-exclusion" }],
+		});
+	});
+
+	it.each([
+		["an unknown schema", { schema: 2 }, "policy schema must be 1"],
+		["a blank excluded path", { selfExcludedFile: "   " }, "policy self_excluded_file must be a non-empty string"],
+		["no markers", { markers: [] }, "policy markers must be a non-empty string list"],
+		["no identities", { identities: [] }, "policy identities must be a non-empty string list"],
+	])("refuses a policy with %s", (_description, override, message) => {
+		const result = checkInventory(makeLocalInventory(), { ...makeAttributionPolicy(), ...override });
+
+		expect(result).toMatchObject({ code: "POLICY_INVALID", message });
 	});
 });

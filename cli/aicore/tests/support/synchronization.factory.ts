@@ -6,15 +6,18 @@
  * document, a command request and a clearance registry — so a test states the
  * one value it varies and takes the rest from here.
  *
- * Ports are not built here: a test that doubles a port constructs its own
- * `MockProxy`, so no mock is shared between cases.
+ * A port double is built fresh on every call, so no mock is shared between
+ * cases.
  */
+
+import { mock, type MockProxy } from "vitest-mock-extended";
 
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
 import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
 import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import { CLEARANCE_SCHEMA, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
-import type { ClearanceLoad } from "#domain/synchronization/ports.ts";
+import type { BindingsStore, ClearanceLoad, ClearanceStore, FilesystemLayout } from "#domain/synchronization/ports.ts";
+import type { OwnershipProbe } from "#domain/ports/ownership-probe.ts";
 
 /** The source root a run reads from. */
 export const SOURCE_ROOT = "G:/projects/ai-core";
@@ -103,4 +106,37 @@ export function makeRelocatedClearanceLoad(): ClearanceLoad {
 /** An `init` request over the shared synchronization request. */
 export function makeEnrollmentRequest(overrides: Partial<SynchronizationRequest> = {}): SynchronizationRequest {
 	return makeSynchronizationRequest(overrides);
+}
+
+/** An existence probe over a fixed set of existing absolute paths. */
+export function makeOwnershipProbe(existing: readonly string[] = []): MockProxy<OwnershipProbe> {
+	const probe = mock<OwnershipProbe>();
+	probe.join.mockImplementation((root, path) => `${root}/${path}`);
+	probe.exists.mockImplementation(async (path) => existing.includes(path));
+	return probe;
+}
+
+/** A bindings store holding one document. */
+export function makeBindingsStore(document: BindingsDocument): MockProxy<BindingsStore> {
+	const bindings = mock<BindingsStore>();
+	bindings.load.mockResolvedValue(document);
+	return bindings;
+}
+
+/** A clearance store answering one load result. */
+export function makeClearanceStore(load: ClearanceLoad): MockProxy<ClearanceStore> {
+	const clearance = mock<ClearanceStore>();
+	clearance.load.mockResolvedValue(load);
+	return clearance;
+}
+
+/** A layout over a fixed set of files, with the files each directory root holds. */
+export function makeLayout(
+	options: { readonly files?: readonly string[]; readonly roots?: Readonly<Record<string, readonly string[]>> } = {},
+): MockProxy<FilesystemLayout> {
+	const layout = mock<FilesystemLayout>();
+	layout.join.mockImplementation((root, path) => `${root}/${path}`);
+	layout.isFile.mockImplementation(async (path) => options.files?.includes(path) === true);
+	layout.enumerateFilesUnder.mockImplementation(async (root) => options.roots?.[root] ?? []);
+	return layout;
 }

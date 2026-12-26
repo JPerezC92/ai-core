@@ -4,10 +4,10 @@
  * The destination's content outside replaced or inserted members is preserved
  * verbatim, comments included, because the merge edits spans instead of
  * re-serializing the document. The `qmd` server's `--index` argument is
- * retargeted to the destination project's own name on every `mcp` write path and
- * in the comparison, so a write is never followed by drift. The `instructions`
- * list drops cleared paths the run does not deliver (`omitInstructions`), so a
- * narrowed or excluded path leaves no instruction pointing at an absent file.
+ * retargeted to the destination project's own name on every `mcp` write path. The
+ * `instructions` list drops cleared paths the run does not deliver
+ * (`omitInstructions`), so a narrowed or excluded path leaves no instruction
+ * pointing at an absent file.
  */
 
 import type { JsoncMapping, JsoncMember, JsoncObject, JsoncValue } from "./jsonc.ts";
@@ -103,63 +103,6 @@ export function mergeTopLevel(
 	return result.slice(0, closeIndex) + separator + "\n" + inserted + "\n" + result.slice(closeIndex);
 }
 
-/**
- * Return whether every source top-level key is present with an equal value.
- *
- * Extra destination-only keys are allowed. For `mcp`, when both sides hold
- * `mcp.servers` as an object the destination must contain every source server
- * with an equal value plus any extra servers; otherwise `mcp` is compared exactly
- * like any other key. Comparison is semantic, so formatting and comments in the
- * destination do not affect the result.
- *
- * `null` reports an unreadable source or destination document.
- */
-export function isMerged(
-	sourceText: string,
-	destinationText: string,
-	projectName: string,
-	omitMcpServers: ReadonlySet<string> = new Set(),
-	omitInstructions: ReadonlySet<string> = new Set(),
-): boolean | null {
-	const source = parseJsoncObject(sourceText);
-	const destination = parseJsoncObject(destinationText);
-	if (source === null || destination === null) {
-		return null;
-	}
-	const sourceSpans = membersByKey(source.members);
-	const destinationSpans = membersByKey(destination.members);
-	for (const [key, value] of Object.entries(source.value)) {
-		if (!Object.hasOwn(destination.value, key)) {
-			return false;
-		}
-		if (
-			key === MCP_KEY &&
-			mcpServersContained(sourceSpans.get(key), destinationSpans.get(key), projectName, omitMcpServers)
-		) {
-			continue;
-		}
-		const sourceMember = sourceSpans.get(key);
-		const effective =
-			key === MCP_KEY && sourceMember !== undefined
-				? parseJsoncObject(
-						`${MCP_WRAPPER_PREFIX}${effectiveMcpValueText(sourceText, sourceMember, projectName, omitMcpServers)}}`,
-					)
-				: null;
-		const expected =
-			key === MCP_KEY
-				? omitMcpServers.size === 0
-					? retargetMcpValue(value, projectName)
-					: effective?.value[MCP_KEY]
-				: key === INSTRUCTIONS_KEY && omitInstructions.size > 0
-					? filteredInstructionsValue(value, omitInstructions)
-					: value;
-		if (!jsoncEquals(destination.value[key], expected)) {
-			return false;
-		}
-	}
-	return true;
-}
-
 /** The edits that merge `mcp.servers` by name, or `null` when a side holds no servers object. */
 function mcpServerEdits(
 	sourceText: string,
@@ -218,55 +161,9 @@ function serversObject(span: JsoncMember | undefined): JsoncObject | null {
 	return membersByKey(mcpBody.members).get(SERVERS_KEY)?.members ?? null;
 }
 
-/** Return whether the destination `mcp.servers` holds every source server. */
-function mcpServersContained(
-	sourceSpan: JsoncMember | undefined,
-	destinationSpan: JsoncMember | undefined,
-	projectName: string,
-	omitMcpServers: ReadonlySet<string>,
-): boolean {
-	const sourceServers = serversObject(sourceSpan);
-	const destinationServers = serversObject(destinationSpan);
-	if (sourceServers === null || destinationServers === null) {
-		return false;
-	}
-	for (const [name, value] of Object.entries(sourceServers.value)) {
-		if (omitMcpServers.has(name)) {
-			continue;
-		}
-		if (!Object.hasOwn(destinationServers.value, name)) {
-			return false;
-		}
-		if (!jsoncEquals(destinationServers.value[name], retargetServerValue(name, value, projectName))) {
-			return false;
-		}
-	}
-	return true;
-}
-
 /** Return a source server value with its `--index` argument retargeted. */
 function retargetServerValue(name: string, value: JsoncValue, projectName: string): JsoncValue {
 	return name === QMD_SERVER_KEY ? retargetQmdServer(value, projectName) : value;
-}
-
-/** Return an `mcp` value whose `qmd` server index is retargeted. */
-function retargetMcpValue(value: JsoncValue, projectName: string): JsoncValue {
-	if (projectName === "" || !isMapping(value)) {
-		return value;
-	}
-	const servers = value[SERVERS_KEY];
-	if (!isMapping(servers)) {
-		return value;
-	}
-	const qmd = servers[QMD_SERVER_KEY];
-	if (qmd === undefined) {
-		return value;
-	}
-	const retargeted = retargetQmdServer(qmd, projectName);
-	if (retargeted === qmd) {
-		return value;
-	}
-	return { ...value, [SERVERS_KEY]: { ...servers, [QMD_SERVER_KEY]: retargeted } };
 }
 
 /** Return a server value with the argument following `--index` replaced. */

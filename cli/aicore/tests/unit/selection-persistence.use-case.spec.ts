@@ -94,6 +94,32 @@ describe("the unit selection of a sync run", () => {
 		expect(operations.check.execute).toHaveBeenCalledWith(expect.objectContaining({ units: ["development"] }));
 	});
 
+	test("units named more than once travel once each, in the order given", async () => {
+		const operations = makeOperations();
+		await operation({ operations, selections: makeSelections(makeSavedSelection()) }).execute({
+			target: DESTINATION_PATH,
+			editor: "opencode",
+			units: ["incident", "development", "incident"],
+		});
+
+		expect(operations.synchronize.execute).toHaveBeenCalledWith(
+			expect.objectContaining({ units: ["incident", "development"] }),
+		);
+	});
+
+	test("the baseline cannot be selected, because it always travels", async () => {
+		const operations = makeOperations();
+		const result = await operation({ operations, selections: makeSelections(makeSavedSelection()) }).execute({
+			target: DESTINATION_PATH,
+			editor: "opencode",
+			units: ["baseline"],
+		});
+
+		expect(result.ok ? "" : result.failure.message).toMatch(/"baseline" is not selectable/);
+		expect(result.ok ? "" : result.failure.message).toMatch(/development, incident/);
+		expect(operations.synchronize.execute).not.toHaveBeenCalled();
+	});
+
 	test("a unit the build does not offer is refused before either operation starts", async () => {
 		const operations = makeOperations();
 		const result = await operation({ operations, selections: makeSelections(makeSavedSelection()) }).execute({
@@ -104,6 +130,7 @@ describe("the unit selection of a sync run", () => {
 
 		expect(result.ok).toBe(false);
 		expect(result.ok ? "" : result.failure.message).toMatch(/unknown unit "operations"/);
+		expect(result.ok ? "" : result.failure.message).toMatch(/development, incident/);
 		expect(operations.synchronize.execute).not.toHaveBeenCalled();
 		expect(operations.check.execute).not.toHaveBeenCalled();
 	});

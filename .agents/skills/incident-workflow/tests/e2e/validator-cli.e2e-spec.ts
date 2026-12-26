@@ -129,6 +129,27 @@ describe("incident validator CLI modes", () => {
 		);
 	});
 
+	it("refuses a malformed command line on stderr with exit status 2", () => {
+		const refusals: ReadonlyArray<readonly [readonly string[], string]> = [
+			[[], "the following arguments are required: analysis_dir"],
+			[
+				["/fixture", "--step", "guess"],
+				"argument --step: invalid choice: 'guess' (choose from 'identify', 'investigate', 'synthesize')",
+			],
+			[["/fixture", "--scaffold", "--pre-close"], "argument --pre-close: not allowed with argument --scaffold"],
+			[["/fixture", "--s"], "ambiguous option: --s could match --step, --scaffold"],
+			[["/fixture", "--scaffold=x"], "argument --scaffold: ignored explicit argument 'x'"],
+		];
+
+		for (const [args, message] of refusals) {
+			const result = runValidator([...args]);
+
+			expect(result.status, message).toBe(2);
+			expect(result.stdout).toBe("");
+			expect(result.stderr).toContain(`validate_incident_workflow.ts: error: ${message}\n`);
+		}
+	});
+
 	it("reports warnings on stderr without changing the exit status", () => {
 		const fixture = createIncidentFixture();
 		writeFreshState(fixture.analysis, 2);

@@ -1,5 +1,6 @@
 /** Shared test data for the retirement check: task records and a fake source port. */
 
+import { mock } from "vitest-mock-extended";
 import type { RetirementSource } from "#scripts/retirement_check/domain/ports.ts";
 
 /** The completed-but-active finding this suite's sibling rule reports. */
@@ -50,6 +51,11 @@ export function makeTaskRecord(options: TaskRecordOptions = {}): string {
 	return lines.join("\n");
 }
 
+/** An active record that validation accepts: unfinished work and no Close entry. */
+export function makeOpenTaskRecord(): string {
+	return makeTaskRecord({ status: "active", closedOn: null, taskStatus: "open", closeEntry: false });
+}
+
 /** A record directory and the documents behind it. */
 export type TaskRecordFixture = {
 	readonly references: string[];
@@ -59,32 +65,21 @@ export type TaskRecordFixture = {
 /** The reference whose read fails when a source carries a read failure. */
 const FAILING_REFERENCE = "records/b.md";
 
-/** An in-memory retirement source that records the references it reads. */
-export class RetirementSourceFake implements RetirementSource {
-	segments(reference: string): string[] {
-		return reference.split("/").filter(Boolean);
-	}
-
-	readonly reads: string[] = [];
-	private readonly references: string[];
-	private readonly documents: Map<string, string>;
-	private readonly readFailure: Error | undefined;
-
-	constructor(references: string[], documents: Map<string, string>, readFailure?: Error) {
-		this.references = references;
-		this.documents = documents;
-		this.readFailure = readFailure;
-	}
-
-	discover(_target: string): string[] {
-		return [...this.references];
-	}
-
-	read(reference: string): string {
-		this.reads.push(reference);
-		if (reference === FAILING_REFERENCE && this.readFailure) throw this.readFailure;
-		const document = this.documents.get(reference);
+/** A mocked retirement source over in-memory documents. */
+export function makeRetirementSource(references: string[], documents: Map<string, string>, readFailure?: Error) {
+	const source = mock<RetirementSource>();
+	source.segments.mockImplementation((reference) => reference.split("/").filter(Boolean));
+	source.discover.mockImplementation(() => [...references]);
+	source.read.mockImplementation((reference) => {
+		if (reference === FAILING_REFERENCE && readFailure) throw readFailure;
+		const document = documents.get(reference);
 		if (document === undefined) throw new Error(`missing fixture: ${reference}`);
 		return document;
-	}
+	});
+	return source;
+}
+
+/** The references a mocked source was asked to read, in order. */
+export function readsOf(source: { read: { mock: { calls: string[][] } } }): string[] {
+	return source.read.mock.calls.map(([reference]) => reference!);
 }
