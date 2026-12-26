@@ -117,6 +117,21 @@ describe("refusing unsafe targets", () => {
 		);
 	});
 
+	// Source: requirement R11 of the core-synchronization feature.
+	test("a sync report that is a link or resolves outside the destination is refused", async () => {
+		const report = `${DESTINATION_ROOT}/.aicore/sync-report.md`;
+		const writing = mutate(write(report, "report"));
+		const linked = makeWriteTargetProbe({ observed: { [report]: { symbolicLink: true } } });
+		const escaping = makeWriteTargetProbe({ observed: { [report]: { resolvedPath: OUTSIDE } } });
+
+		expect((await refuse(writing, linked))?.message).toBe(
+			`invalid write target: sync report write target is a symbolic link: ${report}`,
+		);
+		expect((await refuse(writing, escaping))?.message).toBe(
+			`invalid write target: sync report write target escapes destination root: ${report}`,
+		);
+	});
+
 	test("a path resolving inside the source tree is refused", async () => {
 		const probe = makeWriteTargetProbe({
 			observed: { [BINDINGS_PATH]: { resolvedPath: `${SOURCE_ROOT}/.aicore/core.yaml` } },

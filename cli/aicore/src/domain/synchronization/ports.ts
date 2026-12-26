@@ -142,12 +142,13 @@ export type SyncReportWrite =
 
 export interface SyncReportWriter {
 	/**
-	 * Write the blocked run's report and return its path, or report why the
-	 * destination could not be written.
+	 * Write the blocked run's report at `path` and return that path, or report
+	 * why it could not be written. The write follows links, so the caller clears
+	 * the path through the write-target preflight first.
 	 *
 	 * A report is a diagnostic, never the run's safety guarantee: when the
 	 * destination refuses the write, the refusal is a value so the caller can
 	 * still state the collisions. Any other exception stays an exception.
 	 */
-	write(destinationRoot: string, report: string): Promise<SyncReportWrite>;
+	write(path: string, report: string): Promise<SyncReportWrite>;
 }

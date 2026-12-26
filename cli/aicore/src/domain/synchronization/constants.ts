@@ -54,6 +54,9 @@ export const CLEARANCE_FILENAME = "distribution-clearance.json";
  */
 export const COLLISION_LIST_THRESHOLD = 20;
 
+/** Where a blocked run's report lives, relative to the destination root. */
+export const SYNC_REPORT_PATH = ".aicore/sync-report.md";
+
 /** The OpenCode project configuration, relative to a source or destination root. */
 export const OPENCODE_CONFIGURATION_PATH = ".opencode/opencode.jsonc";
 
