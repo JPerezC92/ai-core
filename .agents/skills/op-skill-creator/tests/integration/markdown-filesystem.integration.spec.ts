@@ -74,3 +74,21 @@ describe("markdown discovery", () => {
 		expect(result.targets).toHaveLength(1);
 	});
 });
+
+describe("editor settings loading", () => {
+	// Bug: settings holding `code` and `message` strings were returned as a failure.
+	it("reads the declared entries when the settings also hold code and message strings", () => {
+		const root = temporaryRoot();
+		const entries = { "200b": { level: "none", description: "zero width space" } };
+		const settings = { code: "E100", message: "from the document", editor: { ambiguousCharacters: entries } };
+		const path = writeMarkdown(root, "settings.json", JSON.stringify(settings));
+
+		const loaded = new MarkdownFilesystem().loadEditorEntries(path, {
+			scope: "editor",
+			settingKey: "ambiguousCharacters",
+			overrides: [],
+		});
+
+		expect(loaded).toEqual({ "200b": { level: "none", description: "zero width space" } });
+	});
+});

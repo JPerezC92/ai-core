@@ -82,6 +82,16 @@ describe("policy loading", () => {
 		expect(isDomainError(loaded) ? loaded.message : "").toBe("policy JSON root must be an object");
 	});
 
+	// Bug: the document's own `code` and `message` text was returned as the diagnostic.
+	it("reports its own diagnostic for a policy holding code and message strings", () => {
+		const root = temporaryRoot();
+		const path = writePolicy(root, makePolicyDocument({ code: "E100", message: "from the document" }));
+		expect(new PolicyLoader().load(path)).toEqual({
+			code: "policy",
+			message: "policy root: unknown code, message",
+		});
+	});
+
 	it("rejects invalid JSON", () => {
 		const root = temporaryRoot();
 		const path = writeMarkdown(root, "policy.json", "{");

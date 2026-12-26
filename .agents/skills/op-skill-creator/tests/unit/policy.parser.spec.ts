@@ -58,6 +58,25 @@ describe("policy rejection", () => {
 		expect(rejected(makePolicyDocument({ extra: true })).message).toContain("policy root: unknown extra");
 	});
 
+	// Bug: a document's own `code` and `message` keys were read as a returned failure.
+	it.each([
+		["the root", { code: 1, message: 2 }, "policy root: missing "],
+		["the decoding object", makePolicyDocument({ decoding: { code: 1, message: 2 } }), "decoding: missing "],
+		[
+			"the invalid sequence",
+			makePolicyDocument({ decoding: { encoding: "utf-8", invalid_sequence: { code: 1, message: 2 } } }),
+			"decoding.invalid_sequence: missing ",
+		],
+		["a rule", makePolicyDocument({ rules: [{ code: 1, message: 2 }] }), "rules[0] must have exactly one of "],
+		[
+			"the editor projection",
+			makePolicyDocument({ editor_projection: { code: 1, message: 2 } }),
+			"editor_projection: missing ",
+		],
+	])("rejects %s holding code and message keys", (_name, document, diagnostic) => {
+		expect(rejected(document).message).toContain(diagnostic);
+	});
+
 	it("rejects an encoding other than utf-8", () => {
 		const document = makePolicyDocument();
 		(document.decoding as Record<string, unknown>).encoding = "utf-16";
