@@ -21,7 +21,11 @@ export function currentUtcDate(now: Date = new Date()): string {
 	return now.toISOString().slice(0, 10);
 }
 
-export function main(args: readonly string[], print: (line: string) => void = console.log): number {
+export function main(
+	args: readonly string[],
+	print: (line: string) => void = console.log,
+	printError: (line: string) => void = console.error,
+): number {
 	const positional: string[] = [];
 	let asOfDate = currentUtcDate();
 
@@ -30,7 +34,7 @@ export function main(args: readonly string[], print: (line: string) => void = co
 		if (argument === AS_OF_FLAG) {
 			const value = args[index + 1];
 			if (value === undefined) {
-				print(USAGE);
+				printError(USAGE);
 				return 2;
 			}
 			asOfDate = value;
@@ -38,19 +42,19 @@ export function main(args: readonly string[], print: (line: string) => void = co
 			continue;
 		}
 		if (argument.startsWith("--")) {
-			print(USAGE);
+			printError(USAGE);
 			return 2;
 		}
 		positional.push(argument);
 	}
 
 	if (positional.length !== 1) {
-		print(USAGE);
+		printError(USAGE);
 		return 2;
 	}
 
 	if (parseCalendarDate(asOfDate) === null) {
-		print(USAGE);
+		printError(USAGE);
 		return 2;
 	}
 
@@ -59,7 +63,7 @@ export function main(args: readonly string[], print: (line: string) => void = co
 	try {
 		for (const result of new CheckRetirements(new FilesystemRetirementSource()).execute(positional[0]!, asOfDate)) {
 			if (result instanceof NoTaskRecordsError) {
-				print(result.message);
+				printError(result.message);
 				return 1;
 			}
 			records += 1;
@@ -73,7 +77,7 @@ export function main(args: readonly string[], print: (line: string) => void = co
 			}
 		}
 	} catch (error) {
-		print(`retirement check failed: ${error instanceof Error ? error.message : String(error)}`);
+		printError(`retirement check failed: ${error instanceof Error ? error.message : String(error)}`);
 		return 1;
 	}
 

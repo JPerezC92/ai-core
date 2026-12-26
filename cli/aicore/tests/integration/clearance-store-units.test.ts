@@ -7,7 +7,7 @@
  * when reading from a real temporary file (contract T4, T18).
  */
 
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
@@ -118,5 +118,18 @@ describe("omit_mcp_servers in cleared records", () => {
 		const emptyEntry = await store.load(root);
 		expect(emptyEntry.entries).toBeNull();
 		expect(emptyEntry.reason).toMatch(/has an invalid omit_mcp_servers list/);
+	});
+});
+
+describe("an unreadable registry", () => {
+	// Source: the audit finding that a read error was reported as an invalid file with no cause.
+	test("reports the read failure as the reason", async () => {
+		// A directory in the file's place fails the read for every user, root included.
+		await mkdir(join(root, CLEARANCE_FILENAME));
+
+		const loaded = await store.load(root);
+
+		expect(loaded).toMatchObject({ entries: null, exists: true });
+		expect(loaded.reason).toMatch(/^cannot read clearance file: EISDIR/u);
 	});
 });

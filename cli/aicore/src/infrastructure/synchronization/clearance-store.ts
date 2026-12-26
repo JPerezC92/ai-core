@@ -27,13 +27,12 @@ export class JsonClearanceStore implements ClearanceStore {
 			text = await readFile(path, "utf8");
 		} catch (error) {
 			// Absence is drift and an unreadable file is malformed input; the domain
-			// decides which, from the two facts this adapter reports.
-			const code = (error as { code?: string }).code;
-			return {
-				entries: null,
-				exists: code !== "ENOENT" && code !== "ENOTDIR",
-				reason: null,
-			};
+			// decides which, from the facts this adapter reports.
+			const { code, message } = error as NodeJS.ErrnoException;
+			if (code === "ENOENT" || code === "ENOTDIR") {
+				return { entries: null, exists: false, reason: null };
+			}
+			return { entries: null, exists: true, reason: `cannot read clearance file: ${message}` };
 		}
 		const parsed = readJsonDocument(text);
 		if (parsed.kind === "duplicate-key") {

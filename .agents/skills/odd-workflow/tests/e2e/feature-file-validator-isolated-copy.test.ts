@@ -78,8 +78,8 @@ describe("validate_feature_file process in an isolated source-only copy", () => 
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(2);
-		expect(String(run.stdout)).toBe("usage: validate_feature_file.ts <file-or-directory>\n");
-		expect(String(run.stderr)).toBe("");
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe("usage: validate_feature_file.ts <file-or-directory>\n");
 	});
 
 	it("pins the status-derivation diagnostic and its exit status", () => {
@@ -91,10 +91,10 @@ describe("validate_feature_file process in an isolated source-only copy", () => 
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(1);
-		expect(String(run.stdout)).toBe(
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe(
 			`FAIL ${file}\n  - feature-file-status-derivation: declared status 'achieved' does not match the status derived from the ticks 'partial'\n`,
 		);
-		expect(String(run.stderr)).toBe("");
 	});
 
 	it("pins the double-quoted diagnostics for apostrophe-bearing values and their exit status", () => {
@@ -106,12 +106,12 @@ describe("validate_feature_file process in an isolated source-only copy", () => 
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(1);
-		expect(String(run.stdout)).toBe(
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe(
 			`FAIL ${file}\n` +
 				`  - feature-file-status: status must be one of 'achieved', 'partial' or 'not started'; found "achieved's"\n` +
 				`  - feature-file-requirement-mark: requirement 1 carries an unknown mark "owner's mark"; marks are 'upstream', 'upstream · local detail', 'upstream · narrowed', 'local' or 'local · conflicts'\n`,
 		);
-		expect(String(run.stderr)).toBe("");
 	});
 
 	it("pins the no-files output and its exit status for a template-only directory", () => {
@@ -124,7 +124,7 @@ describe("validate_feature_file process in an isolated source-only copy", () => 
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(1);
-		expect(String(run.stdout)).toBe("no feature files found\n");
-		expect(String(run.stderr)).toBe("");
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe("no feature files found\n");
 	});
 });

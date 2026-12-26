@@ -80,4 +80,13 @@ describe("diagnostic knowledge", () => {
 			}),
 		).toEqual(["KNOWLEDGE-5: P-001 Symptom cell has an invalid token: unclassified"]);
 	});
+
+	// Source: the audit finding that malformed rows were dropped without notice.
+	it("reports a declared row the matcher leaves out, with its defect", () => {
+		expect(
+			checkDiagnosticKnowledge({
+				localProblemRows: [{ id: "P-002", symptom: "S-05", defect: "invalid_team: bogus" }],
+			}),
+		).toEqual(["KNOWLEDGE-9: P-002 is malformed and is not matched (invalid_team: bogus)"]);
+	});
 });

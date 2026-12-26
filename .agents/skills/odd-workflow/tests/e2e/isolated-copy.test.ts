@@ -79,8 +79,8 @@ describe("validate_feature process in an isolated source-only copy", () => {
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(2);
-		expect(String(run.stdout)).toBe("usage: validate_feature.ts <file-or-directory>\n");
-		expect(String(run.stderr)).toBe("");
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe("usage: validate_feature.ts <file-or-directory>\n");
 	});
 
 	it("pins the invalid-document diagnostic and its exit status", () => {
@@ -92,18 +92,18 @@ describe("validate_feature process in an isolated source-only copy", () => {
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(1);
-		expect(String(run.stdout)).toBe(`FAIL ${file}\n  - title must not be the template placeholder\n`);
-		expect(String(run.stderr)).toBe("");
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe(`FAIL ${file}\n  - title must not be the template placeholder\n`);
 
 		writeFileSync(file, makeFeatureWithApostropheHeading(), "utf8");
 		const duplicatedHeading = runIsolatedNode(runtime, [file]);
 
 		expect(duplicatedHeading.error).toBeUndefined();
 		expect(duplicatedHeading.status).toBe(1);
-		expect(String(duplicatedHeading.stdout)).toBe(
+		expect(String(duplicatedHeading.stdout)).toBe("");
+		expect(String(duplicatedHeading.stderr)).toBe(
 			`FAIL ${file}\n  - heading '## Tasks' must appear exactly once; found 2\n`,
 		);
-		expect(String(duplicatedHeading.stderr)).toBe("");
 	});
 
 	it("pins the no-documents output and its exit status for a template-only directory", () => {
@@ -116,7 +116,7 @@ describe("validate_feature process in an isolated source-only copy", () => {
 
 		expect(run.error).toBeUndefined();
 		expect(run.status).toBe(1);
-		expect(String(run.stdout)).toBe("no feature documents found\n");
-		expect(String(run.stderr)).toBe("");
+		expect(String(run.stdout)).toBe("");
+		expect(String(run.stderr)).toBe("no feature documents found\n");
 	});
 });

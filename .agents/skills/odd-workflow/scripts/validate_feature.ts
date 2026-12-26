@@ -14,9 +14,13 @@ const hostPathComparisonPolicy: PathComparisonPolicy = {
 	caseSensitive: process.platform !== "win32",
 };
 
-export function main(args: readonly string[], print: (line: string) => void = console.log): number {
+export function main(
+	args: readonly string[],
+	print: (line: string) => void = console.log,
+	printError: (line: string) => void = console.error,
+): number {
 	if (args.length !== 1) {
-		print("usage: validate_feature.ts <file-or-directory>");
+		printError("usage: validate_feature.ts <file-or-directory>");
 		return 2;
 	}
 
@@ -25,12 +29,12 @@ export function main(args: readonly string[], print: (line: string) => void = co
 	const operation = new ValidateFeatures(new FilesystemFeatureSource(), hostPathComparisonPolicy);
 	for (const result of operation.execute(target)) {
 		if (result instanceof NoFeatureDocumentsError) {
-			print(result.message);
+			printError(result.message);
 			failed = true;
 		} else if (result instanceof InvalidFeatureError) {
 			failed = true;
-			print(`FAIL ${result.path}`);
-			for (const finding of result.findings) print(`  - ${finding}`);
+			printError(`FAIL ${result.path}`);
+			for (const finding of result.findings) printError(`  - ${finding}`);
 		} else {
 			print(`ok ${result.path}`);
 		}

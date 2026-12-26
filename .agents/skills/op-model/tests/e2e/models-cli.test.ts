@@ -119,6 +119,20 @@ describe("query selection", () => {
 	});
 });
 
+describe("skipped lines", () => {
+	// Source: the audit finding that unreadable catalog lines were discarded without notice.
+	it("warns on stderr and still lists the readable models", () => {
+		const result = runControlled(
+			[],
+			`not a selector\n${listingOf([create({ config: "a/b", id: "b", provider: "a", name: "b" })])}`,
+		);
+
+		expect(result.status).toBe(0);
+		expect(result.stdout).toBe("## a\n  a/b\n\n");
+		expect(result.stderr).toBe("WARN: skipped not a selector: not a provider/model selector\n");
+	});
+});
+
 describe("business outcomes", () => {
 	it("reports each outcome on stderr with exit 1 and no listing", () => {
 		const unmatched = runControlled(["zzzz-no-such-model-zzzz"], listingOf([create()]));

@@ -2,7 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 
-import type { Model, ModelSource } from "#scripts/op_model_lookup/domain/catalog.ts";
+import type { Model, ModelSource, ParseIssue } from "#scripts/op_model_lookup/domain/catalog.ts";
 import { ModelSourceFailure, parseRecords } from "#scripts/op_model_lookup/domain/catalog.ts";
 
 const NOT_FOUND = "ERROR: `opencode` not found on PATH. Cannot list models.";
@@ -18,15 +18,19 @@ export interface ModelSourceCommand {
 export class OpencodeModelSource implements ModelSource {
 	private readonly command: ModelSourceCommand;
 
-	constructor(command: ModelSourceCommand) {
+	private readonly report: (issue: ParseIssue) => void;
+
+	constructor(command: ModelSourceCommand, report: (issue: ParseIssue) => void) {
 		this.command = command;
+		this.report = report;
 	}
 
 	/**
 	 * Run the checked live command and return the valid parsed models.
 	 *
 	 * A missing executable, failed child execution, or timeout is raised as a
-	 * ModelSourceFailure; no fallback or partial output is ever returned.
+	 * ModelSourceFailure and no fallback is returned. Each skipped output line is
+	 * handed to the reporter, so a partial catalog is never silent.
 	 */
 	fetch(): readonly Model[] {
 		const result = spawnSync(this.command.executable, [...this.command.args], {
@@ -46,6 +50,8 @@ export class OpencodeModelSource implements ModelSource {
 				`ERROR: \`opencode models\` failed (exit ${String(result.status)}):\n${result.stderr ?? ""}`,
 			);
 		}
-		return parseRecords(result.stdout ?? "").models;
+		const { models, issues } = parseRecords(result.stdout ?? "");
+		for (const issue of issues) this.report(issue);
+		return models;
 	}
 }

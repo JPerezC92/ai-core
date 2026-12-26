@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -66,5 +66,13 @@ describe("FilesystemFeatureSource.discover", () => {
 
 		expect(new FilesystemFeatureSource().discover(`${file}${sep}`)).toEqual([file]);
 		expect(new FilesystemFeatureSource().discover(`${directory}${sep}${sep}a.md`)).toEqual([file]);
+	});
+
+	// Source: the audit finding that any stat failure was reported as "not a directory".
+	it.skipIf(process.platform === "win32")("surfaces a stat failure other than absence", () => {
+		const loop = join(makeDirectory(), "loop");
+		symlinkSync(loop, loop);
+
+		expect(() => new FilesystemFeatureSource().discover(loop)).toThrow(/ELOOP/u);
 	});
 });

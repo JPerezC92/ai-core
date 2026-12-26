@@ -32,7 +32,17 @@ describe("declared problem rows adapter", () => {
 
 		expect(new Filesystem().loadProblemRows(path)).toEqual([
 			{ id: "P-001", symptom: "S-05" },
-			{ id: "P-002", symptom: "S-05" },
+			{ id: "P-002", symptom: "S-05", defect: "invalid_team: bogus" },
+		]);
+	});
+
+	// Source: the audit finding that malformed rows were dropped without notice.
+	it("names why a row with the wrong column count is left out", () => {
+		const path = join(temporaryRoot(), "problems.md");
+		writeFileSync(path, makeRegister("| P-002 | 2026-01-01 | incident |"), "utf8");
+
+		expect(new Filesystem().loadProblemRows(path)).toEqual([
+			{ id: "P-002", symptom: "", defect: "invalid_column_count: 3 columns, expected 14" },
 		]);
 	});
 

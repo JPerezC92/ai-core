@@ -5,11 +5,11 @@
  * This is the runnable operation the incident workflow calls before a first
  * identification. It creates a missing register from its shipped template and
  * never rewrites one that exists; an existing malformed register is reported
- * and left untouched. Exit status: 0 created or kept with no defect, 1 a
- * reported defect, 2 usage.
+ * and left untouched. Exit status: 0 created or kept with no defect (or help),
+ * 1 a reported defect, 2 a usage error that writes nothing.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,16 +19,28 @@ import { readProblemRows } from "./incident_workflow_pkg/infrastructure/records.
 
 const SKILL_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
-function usage(): void {
-	console.error("usage: init_local_registers.ts <repo-root>");
+const USAGE = "usage: init_local_registers.ts <repo-root>";
+
+function usageError(reason: string): number {
+	console.error(reason);
+	console.error(USAGE);
+	return 2;
 }
 
 function main(argv: readonly string[]): number {
 	if (argv.includes("--help") || argv.includes("-h")) {
-		usage();
-		return 2;
+		console.log(USAGE);
+		return 0;
 	}
-	const repoRoot = argv.find((argument) => !argument.startsWith("-")) ?? ".";
+	const unknown = argv.find((argument) => argument.startsWith("-"));
+	if (unknown !== undefined) return usageError(`unknown option: ${unknown}`);
+	const [repoRoot, ...extra] = argv;
+	if (repoRoot === undefined) return usageError("missing <repo-root>");
+	if (extra.length > 0) return usageError(`unexpected argument: ${extra[0]!}`);
+	// A mistyped root would otherwise be created, registers and all.
+	if (!statSync(repoRoot, { throwIfNoEntry: false })?.isDirectory()) {
+		return usageError(`<repo-root> is not a directory: ${repoRoot}`);
+	}
 	/** Resolve a port path against the repo root unless it is already absolute. */
 	const resolve = (path: string): string => (isAbsolute(path) ? path : join(repoRoot, path));
 	const localSymptomsPath = "incidents/diagnostics/symptoms.md";

@@ -1,12 +1,13 @@
 import { InputError } from "#scripts/incident_workflow_pkg/domain/errors.ts";
 import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
-import type { ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
+import type { ProblemError, ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 import type {
 	AnalysisHeader,
 	ParsedRecord,
 	TicketIdentification,
 } from "#scripts/incident_workflow_pkg/domain/rules.ts";
+import { parseSymptomReferences } from "#scripts/incident_workflow_pkg/domain/symptom-id.ts";
 import { loadFrontMatter } from "./frontmatter.ts";
 
 /**
@@ -106,48 +107,58 @@ export function parseTicketRecord(content: string, source: string): ParsedRecord
 	}
 }
 
-export function parseProblemRegister(content: string): Problem[] {
-	const rows: Problem[] = [];
-	for (const line of content.split(/\r\n|\n|\r/)) {
-		const trimmed = line.trim();
-		if (!trimmed.startsWith("|")) continue;
-		const cells = trimmed
-			.replace(/^\|+|\|+$/g, "")
-			.split("|")
-			.map((cell) => cell.trim());
-		if (cells.length !== 14 || !/^P-\d+$/.test(cells[0] ?? "")) continue;
-		const [id, , team, symptom, , , , , , , , lifecycle, allowExact, status] = cells;
-		const fields: ProblemFields = {
-			id: id!,
-			team: team!,
-			symptom: symptom!,
-			lifecycle: lifecycle!,
-			allowExact: allowExact!,
-			status: status!,
-		};
-		const result = Problem.create(fields);
-		if (result instanceof Problem) rows.push(result);
+/** Width of a register row, in the column order the problem register model declares. */
+const PROBLEM_COLUMNS = 14;
+
+/** The cells of every line that declares a problem row, identified by its `P-NNN` cell. */
+function declaredProblemCells(content: string): string[][] {
+	return content
+		.split(/\r\n|\n|\r/)
+		.map((line) => line.trim())
+		.filter((line) => line.startsWith("|"))
+		.map((line) =>
+			line
+				.replace(/^\|+|\|+$/g, "")
+				.split("|")
+				.map((cell) => cell.trim()),
+		)
+		.filter((cells) => /^P-\d+$/.test(cells[0] ?? ""));
+}
+
+function buildProblem(cells: readonly string[]): Problem | ProblemError {
+	if (cells.length !== PROBLEM_COLUMNS) {
+		return { code: "invalid_column_count", message: `${cells.length} columns, expected ${PROBLEM_COLUMNS}` };
 	}
-	return rows;
+	const [id, , team, symptom, , , , , , , , lifecycle, allowExact, status] = cells;
+	const fields: ProblemFields = {
+		id: id!,
+		team: team!,
+		symptom: symptom!,
+		lifecycle: lifecycle!,
+		allowExact: allowExact!,
+		status: status!,
+	};
+	return Problem.create(fields);
+}
+
+export function parseProblemRegister(content: string): Problem[] {
+	return declaredProblemCells(content)
+		.map(buildProblem)
+		.filter((result) => result instanceof Problem);
 }
 
 /**
- * Read every declared problem row without validating its fields.
+ * Read every declared problem row, including the ones the matcher leaves out.
  *
  * A row that fails an invariant is still a row the register declares, so the
  * diagnostic-knowledge check reports it instead of losing it to a filter.
  */
 export function readProblemRows(content: string): ProblemRow[] {
-	const rows: ProblemRow[] = [];
-	for (const line of content.split(/\r\n|\n|\r/)) {
-		const trimmed = line.trim();
-		if (!trimmed.startsWith("|")) continue;
-		const cells = trimmed
-			.replace(/^\|+|\|+$/g, "")
-			.split("|")
-			.map((cell) => cell.trim());
-		if (!/^P-\d+$/.test(cells[0] ?? "")) continue;
-		rows.push({ id: cells[0] ?? "", symptom: cells[3] ?? "" });
-	}
-	return rows;
+	return declaredProblemCells(content).map((cells) => {
+		const row = { id: cells[0]!, symptom: cells[3] ?? "" };
+		const result = buildProblem(cells);
+		// An invalid symptom token is already reported, with the token, by the knowledge check.
+		if (result instanceof Problem || parseSymptomReferences(row.symptom).invalid.length > 0) return row;
+		return { ...row, defect: `${result.code}: ${result.message}` };
+	});
 }

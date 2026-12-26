@@ -16,9 +16,11 @@ function normalizeReference(reference: string): string {
 function isDirectory(target: string): boolean {
 	try {
 		return statSync(target).isDirectory();
-	} catch {
-		// Path.is_dir() reports false on stat errors; the subsequent read preserves the IO failure.
-		return false;
+	} catch (error) {
+		// An absent path is reported by the read that follows; any other stat failure is the cause itself.
+		const { code } = error as NodeJS.ErrnoException;
+		if (code === "ENOENT" || code === "ENOTDIR") return false;
+		throw error;
 	}
 }
 
