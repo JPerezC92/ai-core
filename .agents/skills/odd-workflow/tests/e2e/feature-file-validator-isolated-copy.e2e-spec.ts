@@ -8,6 +8,7 @@ import { makeApostropheFeatureFile, makeFeatureFile } from "#tests/support/featu
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const runtimeFiles = [
+	"scripts/validator_cli.ts",
 	"scripts/validate_feature_file.ts",
 	"scripts/markdown/fences.ts",
 	"scripts/feature_file_validation/domain/records.ts",
@@ -77,6 +78,16 @@ describe("validate_feature_file process in an isolated source-only copy", () => 
 		expect(readdirSync(runtime).sort()).toEqual(["package.json", "scripts"]);
 		expect(existsSync(join(runtime, "node_modules"))).toBe(false);
 		expect(existsSync(join(runtime, "cli", "aicore"))).toBe(false);
+	});
+
+	it("reports a missing input path on one error line and exits unsuccessfully", () => {
+		const { runtime } = createEnvironment();
+
+		const run = runIsolatedNode(runtime, ["missing.md"]);
+
+		expect(run.status).toBe(1);
+		expect(run.stdout).toBe("");
+		expect(run.stderr).toMatch(/^ENOENT: [^\r\n]*missing\.md[^\r\n]*\n$/u);
 	});
 
 	it("pins the usage error, its message and its exit status", () => {

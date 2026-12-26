@@ -6,8 +6,7 @@ import {
 	NoFeatureFileDocumentsError,
 } from "#scripts/feature_file_validation/domain/records.ts";
 import { FilesystemFeatureFileSource } from "#scripts/feature_file_validation/infrastructure/filesystem.ts";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { runValidator } from "#scripts/validator_cli.ts";
 
 export {
 	assessFeatureFile as assess_feature_file,
@@ -48,9 +47,4 @@ export function main(
 	return failed ? 1 : 0;
 }
 
-function isDirectExecution(): boolean {
-	const entry = process.argv[1];
-	return entry !== undefined && pathToFileURL(resolve(entry)).href === import.meta.url;
-}
-
-if (isDirectExecution()) process.exitCode = main(process.argv.slice(2));
+runValidator(import.meta.url, main);
