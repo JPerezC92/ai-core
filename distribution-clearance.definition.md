@@ -78,4 +78,4 @@ The format is framing, not interpretation: the engine prepends a fixed prefix an
 
 ## Validation
 
-A document is valid when `parseClearanceDocument` in `cli/aicore/src/domain/synchronization/clearance.ts` accepts it: schema exactly `2`; keys unique and safe relative paths; directory-root keys ending in `/`; every record declaring `unit` as `baseline`, `development` or `incident`; every declared editor named exactly once; no unknown field on the document or a record; no `..`, empty, backslash or absolute path component. A present document that fails any rule is refused as malformed input rather than partially used.
+A document is valid when `parseClearanceDocument` in `cli/aicore/src/infrastructure/adapters/clearance-document.ts` accepts it: schema exactly `2`; keys unique and safe relative paths; directory-root keys ending in `/`; every record declaring `unit` as `baseline`, `development` or `incident`; every declared editor named exactly once; no unknown field on the document or a record; no `..`, empty, backslash or absolute path component. A present document that fails any rule is refused as malformed input rather than partially used.

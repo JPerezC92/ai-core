@@ -36,4 +36,21 @@ describe("editor refusal", () => {
 		await expect(stat(join(created.destination, ".cursor", "agents"))).rejects.toThrow();
 		await expect(stat(join(created.destination, ".agents", "skills"))).rejects.toThrow();
 	});
+
+	// C14: the advanced command line's published diagnostic for an unknown editor.
+	test("an advanced command names the --editor argument it refuses", async () => {
+		const created = await createFixture();
+		fixture = created;
+
+		const result = await invoke(
+			["check", "--source", ".", "--destination", created.destination, "--bindings", "x", "--editor", "vim"],
+			created,
+		);
+
+		expect(result).toEqual({
+			status: 2,
+			stdout: "",
+			stderr: "argument --editor: unknown editor 'vim' (supported: opencode, cursor)\n",
+		});
+	});
 });

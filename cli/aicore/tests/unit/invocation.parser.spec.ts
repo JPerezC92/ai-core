@@ -7,7 +7,8 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { parseInvocation, resolveUnits } from "#domain/rules/invocation.ts";
+import { parseInvocation } from "#delivery/invocation.ts";
+import { resolveUnits } from "#domain/rules/selection.ts";
 
 describe("parseInvocation", () => {
 	beforeEach(() => {
@@ -46,19 +47,19 @@ describe("parseInvocation", () => {
 	test("sync rejects an unknown option", () => {
 		const parsed = parseInvocation(["sync", "--dest", "x"]);
 		expect(!parsed.ok).toBeTruthy();
-		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/unrecognized option "--dest"/);
+		expect(parsed.ok ? "" : parsed.message).toMatch(/unrecognized option "--dest"/);
 	});
 
 	test("sync rejects an option without a value", () => {
 		const parsed = parseInvocation(["sync", "--target"]);
 		expect(!parsed.ok).toBeTruthy();
-		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/requires a value/);
+		expect(parsed.ok ? "" : parsed.message).toMatch(/requires a value/);
 	});
 
 	test("sync rejects a repeated option", () => {
 		const parsed = parseInvocation(["sync", "--target", "a", "--target", "b"]);
 		expect(!parsed.ok).toBeTruthy();
-		expect(parsed.ok ? "" : parsed.failure.message).toMatch(/more than once/);
+		expect(parsed.ok ? "" : parsed.message).toMatch(/more than once/);
 	});
 
 	test("sync collects every --unit value and keeps repeats", () => {
@@ -124,7 +125,7 @@ describe("parseInvocation", () => {
 	test("an unknown command names the known commands", () => {
 		const parsed = parseInvocation(["deploy"]);
 		expect(!parsed.ok).toBeTruthy();
-		const message = parsed.ok ? "" : parsed.failure.message;
+		const message = parsed.ok ? "" : parsed.message;
 		expect(message).toMatch(/unknown command "deploy"/);
 		expect(message).toMatch(/check, apply, init/);
 	});

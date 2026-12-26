@@ -7,13 +7,8 @@
  * decides the operation. Nothing is written and nothing is interpreted.
  */
 
+import type { OwnershipProbe } from "#domain/ports/ownership-probe.ts";
 import { type ClassifiedPath, classifyPaths, lifecyclePaths } from "#domain/synchronization/lifecycle.ts";
-
-/** The collaborator this operation needs: existence, without content. */
-export type OwnershipProbe = {
-	readonly join: (root: string, path: string) => string;
-	readonly exists: (path: string) => Promise<boolean>;
-};
 
 /** What one run is classifying. */
 export type OwnershipRequest = {

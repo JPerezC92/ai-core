@@ -9,9 +9,8 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ADVANCED_COMMANDS, LOCAL_CONFIG_OVERRIDE_ENV_VAR, SUPPORTED_EDITORS } from "#domain/constants.ts";
-import { parseInvocation } from "#domain/rules/invocation.ts";
-import { SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
+import { LOCAL_CONFIG_OVERRIDE_ENV_VAR, SUPPORTED_EDITORS } from "#domain/constants.ts";
+import { ADVANCED_COMMANDS, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import type { OperatorSettings } from "#domain/settings.ts";
 import type {
 	BindingsStore,
@@ -24,12 +23,18 @@ import type {
 import { RunAdvancedCommand, type AdvancedCommandDependencies } from "#application/run-advanced-command.ts";
 import { SynchronizeDestination } from "#application/synchronize-destination.ts";
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
+import { ReadClearanceModes } from "#application/synchronization/clearance-modes.ts";
 import { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
+import { EnsureOpenCodeSecrets } from "#application/synchronization/ensure-open-code-secrets.ts";
+import { PlanOpenCodeSecrets } from "#application/synchronization/plan-open-code-secrets.ts";
 import { PlanDistribution } from "#application/synchronization/plan-distribution.ts";
 import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
 import { VerifyDestinations } from "#application/synchronization/verify-destinations.ts";
 import { toCommandArguments } from "#delivery/command-arguments.ts";
-import { EXIT_INVALID, EXIT_OK, exitStatusForFailure, renderReport, renderSync } from "#delivery/reporting.ts";
+import { EXIT_INVALID, EXIT_OK } from "#delivery/exit-status.ts";
+import { advancedFailureMessage, syncFailureMessage } from "#delivery/failure-messages.ts";
+import { parseInvocation } from "#delivery/invocation.ts";
+import { renderReport, renderSync } from "#delivery/reporting.ts";
 import { ConsoleStreamWriter, type StreamWriter } from "#delivery/stream-writer.ts";
 import {
 	reportFileSystemFailure,
@@ -144,6 +149,13 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 		layout,
 		ownership,
 	});
+	const clearanceModes = new ReadClearanceModes({ clearance: dependencies.clearance, layout });
+	const planSecrets = new PlanOpenCodeSecrets({
+		destinations: dependencies.destinations,
+		layout,
+		guard: dependencies.guard,
+	});
+	const ensureSecrets = new EnsureOpenCodeSecrets({ destinations: dependencies.destinations, layout });
 	const confirm = new ConfirmRetirements({
 		confirmer: new ConsoleRetirementConfirmer(process.stdin.isTTY === true, (line) => {
 			process.stderr.write(`${line}\n`);
@@ -151,7 +163,9 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 	});
 	const synchronize = new SynchronizeDistribution({
 		bindings: dependencies.bindings,
-		clearance: dependencies.clearance,
+		clearanceModes,
+		planSecrets,
+		ensureSecrets,
 		destinations: dependencies.destinations,
 		layout,
 		guard: dependencies.guard,
@@ -164,7 +178,7 @@ function createSynchronizationOperations(): AdvancedCommandDependencies {
 	});
 
 	return {
-		check: new VerifyDestinations(dependencies),
+		check: new VerifyDestinations({ bindings: dependencies.bindings, clearanceModes, layout }),
 		synchronize,
 	};
 }
@@ -184,8 +198,8 @@ export async function main(
 ): Promise<number> {
 	const parsed = parseInvocation(argv);
 	if (!parsed.ok) {
-		writer.writeStderr([parsed.failure.message]);
-		return exitStatusForFailure(parsed.failure);
+		writer.writeStderr([parsed.message]);
+		return EXIT_INVALID;
 	}
 
 	const invocation = parsed.value;
@@ -209,7 +223,11 @@ export async function main(
 			}
 
 			const outcome = await new RunAdvancedCommand(operations).execute(arguments_);
-			return writeReport(writer, reportOutcome(outcome));
+			if (!outcome.ok) {
+				writer.writeStderr([advancedFailureMessage(outcome.failure)]);
+				return EXIT_INVALID;
+			}
+			return writeReport(writer, reportOutcome(outcome.value));
 		}
 
 		const result = await new SynchronizeDestination({
@@ -224,8 +242,8 @@ export async function main(
 		});
 
 		if (!result.ok) {
-			writer.writeStderr([result.failure.message]);
-			return exitStatusForFailure(result.failure);
+			writer.writeStderr([syncFailureMessage(result.failure)]);
+			return EXIT_INVALID;
 		}
 
 		const rendered = renderSync(result.value);

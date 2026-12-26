@@ -4,13 +4,13 @@
  * The contract fixes both documents' *schema*, not their serialization, so this
  * adapter owns the small YAML subset they use: block mappings, block sequences,
  * sequences of mappings, plain and quoted scalars, and an empty flow sequence.
- * It reads that subset into plain data for the domain's schema rule and writes
- * the domain's records back out. It reads no other YAML and never guesses: an
+ * It reads that subset into plain data for the document mapping and writes
+ * persisted records back out. It reads no other YAML and never guesses: an
  * input outside the subset produces no value, and the domain then reports a
  * malformed document.
  */
 
-import type { BindingsRecord } from "#domain/synchronization/bindings.ts";
+import type { BindingsRecord } from "#infrastructure/adapters/bindings-document.ts";
 
 type Line = {
 	readonly indent: number;

@@ -19,11 +19,8 @@
 
 import type { AdvancedRequest } from "#application/run-advanced-command.ts";
 import type { SynchronizationRequest } from "#application/synchronization/requests.ts";
-import type { CommandName } from "#domain/synchronization/constants.ts";
+import { ADVANCED_COMMANDS, type CommandName } from "#domain/synchronization/constants.ts";
 import { isEditorProfile } from "#domain/synchronization/editor-profile.ts";
-
-/** The commands the advanced command line exposes, in its own order. */
-const COMMANDS: readonly CommandName[] = ["check", "apply", "init"];
 
 /** The options that carry a value. */
 const VALUE_FLAGS: readonly string[] = ["--source", "--destination", "--bindings", "--editor", "--unit"];
@@ -53,7 +50,7 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 			ok: false,
 			message:
 				`core-sync: error: invalid choice: '${command}' ` +
-				`(choose from ${COMMANDS.map((name) => `'${name}'`).join(", ")})`,
+				`(choose from ${ADVANCED_COMMANDS.map((name) => `'${name}'`).join(", ")})`,
 		};
 	}
 
@@ -156,7 +153,7 @@ export function toCommandArguments(command: string, arguments_: readonly string[
 
 /** Whether the named command is one the advanced command line exposes. */
 function isCommand(command: string): command is CommandName {
-	return (COMMANDS as readonly string[]).includes(command);
+	return (ADVANCED_COMMANDS as readonly string[]).includes(command);
 }
 
 /**

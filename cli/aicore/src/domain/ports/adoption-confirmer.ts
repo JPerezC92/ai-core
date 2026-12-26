@@ -1,5 +1,5 @@
 /**
- * Application port: ask before adopting existing files.
+ * Domain port: ask before adopting existing files.
  *
  * A run that would replace files already present at desired paths shows the
  * list — or the destination report that carries it — and waits for the user's
@@ -15,7 +15,7 @@ export type AdoptionRequest = {
 	readonly reportPath: string | null;
 };
 
-/** Asks one adoption question and returns the user's answer. */
-export type AdoptionConfirmer = {
+export interface AdoptionConfirmer {
+	/** Ask one adoption question and return the user's answer. */
 	confirm(request: AdoptionRequest): Promise<boolean>;
-};
+}

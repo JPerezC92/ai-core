@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { CLEARANCE_FILENAME } from "#domain/synchronization/constants.ts";
-import { parseClearanceDocument } from "#domain/synchronization/clearance.ts";
+import { parseClearanceDocument } from "#infrastructure/adapters/clearance-document.ts";
 import type { ClearanceLoad, ClearanceStore } from "#domain/synchronization/ports.ts";
 
 import { readJsonDocument } from "./json-document.ts";

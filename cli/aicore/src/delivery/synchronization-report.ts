@@ -7,6 +7,7 @@
  * `2`, so a caller never has to read the message to learn the class.
  */
 
+import { EXIT_DRIFT, EXIT_INVALID, EXIT_OK } from "#delivery/exit-status.ts";
 import type { OperationOutcome } from "#domain/synchronization/failures.ts";
 
 /** What one command reported, as an operator observes it. */
@@ -16,17 +17,13 @@ export type SynchronizationReport = {
 	readonly stderr: string;
 };
 
-const EXIT_CURRENT = 0;
-const EXIT_DRIFT = 1;
-const EXIT_MALFORMED = 2;
-
 /** Map a domain outcome onto the process-level result. */
 export function reportOutcome(outcome: OperationOutcome): SynchronizationReport {
 	if (outcome.ok) {
-		return { exitCode: EXIT_CURRENT, stdout: `${outcome.message}\n`, stderr: "" };
+		return { exitCode: EXIT_OK, stdout: `${outcome.message}\n`, stderr: "" };
 	}
 	return {
-		exitCode: outcome.failure.code === "drift" ? EXIT_DRIFT : EXIT_MALFORMED,
+		exitCode: outcome.failure.code === "drift" ? EXIT_DRIFT : EXIT_INVALID,
 		stdout: "",
 		stderr: `${outcome.failure.message}\n`,
 	};
@@ -34,7 +31,7 @@ export function reportOutcome(outcome: OperationOutcome): SynchronizationReport 
 
 /** Report a malformed command line, before any command started. */
 export function reportMalformed(reason: string): SynchronizationReport {
-	return { exitCode: EXIT_MALFORMED, stdout: "", stderr: `${reason}\n` };
+	return { exitCode: EXIT_INVALID, stdout: "", stderr: `${reason}\n` };
 }
 
 /**

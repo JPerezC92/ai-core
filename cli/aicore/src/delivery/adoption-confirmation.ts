@@ -8,7 +8,7 @@
 
 import { createInterface } from "node:readline/promises";
 
-import type { AdoptionConfirmer, AdoptionRequest } from "#application/synchronization/confirm-adoption.ts";
+import type { AdoptionConfirmer, AdoptionRequest } from "#domain/ports/adoption-confirmer.ts";
 
 export class ConsoleAdoptionConfirmer implements AdoptionConfirmer {
 	readonly #interactive: boolean;

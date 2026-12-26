@@ -9,8 +9,10 @@
 /** The two distribution modes a cleared source can resolve to. */
 export type BindingMode = "raw" | "merge";
 
-/** The three commands the engine performs. */
-export type CommandName = "check" | "apply" | "init";
+/** The three commands the engine performs, in the command line's own order. */
+export const ADVANCED_COMMANDS = ["check", "apply", "init"] as const;
+
+export type CommandName = (typeof ADVANCED_COMMANDS)[number];
 
 export const MODE_RAW: BindingMode = "raw";
 export const MODE_MERGE: BindingMode = "merge";
@@ -52,6 +54,9 @@ export const CLEARANCE_FILENAME = "distribution-clearance.json";
  */
 export const COLLISION_LIST_THRESHOLD = 20;
 
+/** The OpenCode project configuration, relative to a source or destination root. */
+export const OPENCODE_CONFIGURATION_PATH = ".opencode/opencode.jsonc";
+
 /**
  * The cleared sources a destination may never opt out of.
  *
@@ -64,6 +69,6 @@ export const COLLISION_LIST_THRESHOLD = 20;
  */
 export const PROTECTED_EXCLUSION_SOURCES: readonly string[] = [
 	"AGENTS.md",
-	".opencode/opencode.jsonc",
+	OPENCODE_CONFIGURATION_PATH,
 	".aicore/core/tooling/",
 ];

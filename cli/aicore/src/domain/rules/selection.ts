@@ -1,5 +1,5 @@
 /**
- * Domain rules: destination and editor selection.
+ * Domain rules: destination, editor and unit selection.
  *
  * Pure per scripts-shape P1. The rules deciding which destination and editor a
  * run will act on live here so a wrong guess is impossible by construction.
@@ -7,6 +7,7 @@
 
 import { SUPPORTED_EDITORS, type SupportedEditor } from "#domain/constants.ts";
 import { fail, succeed, type Result } from "#domain/failures.ts";
+import { BASELINE_UNIT, type DistributionUnit, SELECTABLE_UNITS } from "#domain/synchronization/constants.ts";
 import type { SavedSelection } from "#domain/ports/selection-store.ts";
 
 /**
@@ -38,14 +39,9 @@ export function resolveDestinationEditor(
 		return succeed(saved.editor);
 	}
 	const reason = destinationIsBound
-		? "no editor was supplied for this run; repeat the run with the editor this " +
-			"destination is enrolled for, or with --editor"
+		? "no editor was supplied for this run of an enrolled destination"
 		: "this destination has no recorded editor yet";
-	return fail(
-		"unknown-editor",
-		`cannot choose an editor: ${reason}. Pass --editor explicitly; ` +
-			"the CLI never infers an editor for a project.",
-	);
+	return fail({ code: "unknown-editor", destinationIsBound, message: `cannot choose an editor: ${reason}.` });
 }
 
 /**
@@ -65,11 +61,7 @@ export function resolveDestinationPath(
 	if (saved !== undefined) {
 		return succeed(saved.target);
 	}
-	return fail(
-		"unavailable-configuration",
-		"no destination selected. Run once with --target <destination-path>; " +
-			"later runs reuse the saved selection.",
-	);
+	return fail({ code: "unavailable-configuration", message: "no destination selected." });
 }
 
 /**
@@ -88,4 +80,58 @@ export function selectionToSave(
 		return undefined;
 	}
 	return { target: destination, editor };
+}
+
+/**
+ * Resolve the requested editor.
+ *
+ * A named editor the engine does not implement is refused by name; the CLI never
+ * substitutes one editor for a requested another.
+ */
+export function resolveEditor(requested: string): Result<SupportedEditor> {
+	if (isSupportedEditor(requested)) {
+		return succeed(requested);
+	}
+	return fail({
+		code: "unsupported-editor",
+		editor: requested,
+		message: `unknown editor "${requested}". Supported: ${SUPPORTED_EDITORS.join(", ")}.`,
+	});
+}
+
+/**
+ * Resolve the units an operator selected.
+ *
+ * An absent selection answers `undefined`, which leaves the destination's
+ * recorded choice in force. The baseline is the one unit a selection cannot
+ * make: it always travels, so naming it is refused rather than silently
+ * accepted. A repeated unit is one choice, not an error, because the option is
+ * repeatable and nothing about it is ambiguous.
+ */
+export function resolveUnits(requested: readonly string[]): Result<readonly DistributionUnit[] | undefined> {
+	if (requested.length === 0) {
+		return succeed(undefined);
+	}
+	const units: DistributionUnit[] = [];
+	for (const value of requested) {
+		if (value === BASELINE_UNIT) {
+			return fail({
+				code: "invalid-unit",
+				message:
+					`"${BASELINE_UNIT}" is not selectable; it always travels. ` +
+					`Selectable units: ${SELECTABLE_UNITS.join(", ")}.`,
+			});
+		}
+		const unit = SELECTABLE_UNITS.find((candidate) => candidate === value);
+		if (unit === undefined) {
+			return fail({
+				code: "invalid-unit",
+				message: `unknown unit "${value}". Selectable units: ${SELECTABLE_UNITS.join(", ")}.`,
+			});
+		}
+		if (!units.includes(unit)) {
+			units.push(unit);
+		}
+	}
+	return succeed(units);
 }

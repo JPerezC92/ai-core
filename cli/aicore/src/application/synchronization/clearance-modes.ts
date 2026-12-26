@@ -1,5 +1,6 @@
 /**
- * Reading the clearance registry into the path-to-mode map every command needs.
+ * Application operation: read the clearance registry into the path-to-mode map
+ * every command needs.
  *
  * The clearance gate runs before any bound-source payload read or destination
  * mutation, so all three commands share this one preparation step: load the
@@ -28,45 +29,49 @@ export type ClearanceModes = {
 	readonly reason: string | null;
 };
 
-/**
- * Load the registry, enumerate its directory roots, and expand its modes.
- *
- * The layout parameter is the read-only path inspection, so this step can be
- * shared with a command that must not hold a write capability; the engine's
- * wider layout satisfies it.
- */
-export async function readClearanceModes(
-	clearance: ClearanceStore,
-	layout: PathInspection,
-	sourceRoot: string,
-	editor: EditorProfile,
-): Promise<ClearanceModes> {
-	const loaded = await clearance.load(sourceRoot);
-	if (loaded.entries === null) {
+export type ReadClearanceModesDependencies = {
+	readonly clearance: ClearanceStore;
+	/** Read-only, so a command that must not write can share this operation. */
+	readonly layout: PathInspection;
+};
+
+export class ReadClearanceModes {
+	readonly #dependencies: ReadClearanceModesDependencies;
+
+	constructor(dependencies: ReadClearanceModesDependencies) {
+		this.#dependencies = dependencies;
+	}
+
+	/** Load the registry, enumerate its directory roots, and expand its modes. */
+	async execute(sourceRoot: string, editor: EditorProfile): Promise<ClearanceModes> {
+		const { clearance, layout } = this.#dependencies;
+		const loaded = await clearance.load(sourceRoot);
+		if (loaded.entries === null) {
+			return {
+				modes: new Map<string, BindingMode>(),
+				destinations: new Map<string, string>(),
+				formats: new Map<string, DeliveryFormat>(),
+				entries: null,
+				exists: loaded.exists,
+				reason: loaded.reason,
+			};
+		}
+		const enumerated = new Map<string, readonly string[]>();
+		for (const key of loaded.entries.keys()) {
+			if (key.endsWith("/")) {
+				enumerated.set(key, await layout.enumerateFilesUnder(layout.join(sourceRoot, key.slice(0, -1))));
+			}
+		}
+		const expansion = expandClearance(loaded.entries, enumerated, editor);
 		return {
-			modes: new Map<string, BindingMode>(),
-			destinations: new Map<string, string>(),
-			formats: new Map<string, DeliveryFormat>(),
-			entries: null,
+			modes: expansion.modes,
+			destinations: expansion.destinations,
+			formats: expansion.formats,
+			entries: loaded.entries,
 			exists: loaded.exists,
-			reason: loaded.reason,
+			reason: null,
 		};
 	}
-	const enumerated = new Map<string, readonly string[]>();
-	for (const key of loaded.entries.keys()) {
-		if (key.endsWith("/")) {
-			enumerated.set(key, await layout.enumerateFilesUnder(layout.join(sourceRoot, key.slice(0, -1))));
-		}
-	}
-	const expansion = expandClearance(loaded.entries, enumerated, editor);
-	return {
-		modes: expansion.modes,
-		destinations: expansion.destinations,
-		formats: expansion.formats,
-		entries: loaded.entries,
-		exists: loaded.exists,
-		reason: null,
-	};
 }
 
 /**

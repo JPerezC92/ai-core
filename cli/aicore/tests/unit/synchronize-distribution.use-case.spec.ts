@@ -11,7 +11,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 
 import { SynchronizeDistribution } from "#application/synchronize-distribution.ts";
-import type { AdoptionConfirmer, AdoptionRequest } from "#application/synchronization/confirm-adoption.ts";
+import { ReadClearanceModes } from "#application/synchronization/clearance-modes.ts";
+import { EnsureOpenCodeSecrets } from "#application/synchronization/ensure-open-code-secrets.ts";
+import { PlanOpenCodeSecrets } from "#application/synchronization/plan-open-code-secrets.ts";
+import type { AdoptionConfirmer, AdoptionRequest } from "#domain/ports/adoption-confirmer.ts";
 import type { ConfirmRetirements } from "#application/synchronization/confirm-retirements.ts";
 import type { DistributionPlan, PlanDistribution } from "#application/synchronization/plan-distribution.ts";
 import type { BindingEntry, BindingsDocument } from "#domain/synchronization/bindings.ts";
@@ -143,7 +146,9 @@ function build(harness: Harness = {}) {
 
 	const operation = new SynchronizeDistribution({
 		bindings,
-		clearance,
+		clearanceModes: new ReadClearanceModes({ clearance, layout }),
+		planSecrets: new PlanOpenCodeSecrets({ destinations, layout, guard }),
+		ensureSecrets: new EnsureOpenCodeSecrets({ destinations, layout }),
 		destinations,
 		layout,
 		guard,
