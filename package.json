@@ -26,7 +26,7 @@
     "test:cli:e2e": "pnpm --dir cli/aicore test:e2e",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:versions",
     "check:versions": "node scripts/check-dependency-drift.mjs",
-    "verify:full": "pnpm verify && pnpm -r test && pnpm test:cli:e2e"
+    "verify:full": "pnpm verify && node .agents/skills/odd-workflow/scripts/validate_feature_file.ts odd/features && pnpm -r test && pnpm test:cli:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

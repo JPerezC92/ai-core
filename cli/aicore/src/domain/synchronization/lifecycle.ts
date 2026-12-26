@@ -59,8 +59,3 @@ export function classifyPaths(states: readonly PathState[]): readonly Classified
 export function lifecyclePaths(managed: readonly string[], desired: readonly string[]): readonly string[] {
 	return [...new Set([...managed, ...desired])].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 }
-
-/** Whether any ownership collision exists among the classified paths. */
-export function blocksDistribution(classified: readonly ClassifiedPath[]): boolean {
-	return classified.some((entry) => entry.operation === "collision");
-}

@@ -1,5 +1,6 @@
 /** Shared test data for the durable feature-file validator: documents and a fake source port. */
 
+import { mock } from "vitest-mock-extended";
 import type { FeatureFileSource } from "#scripts/feature_file_validation/domain/ports.ts";
 
 /** A durable feature file that satisfies every anatomy rule. */
@@ -99,32 +100,21 @@ export function featureFileFailingFixture(): FeatureFileFixture {
 /** The reference whose read fails when a source carries a read failure. */
 const FAILING_REFERENCE = "features/z.md";
 
-/** An in-memory feature-file source that records the references it reads. */
-export class FeatureFileSourceFake implements FeatureFileSource {
-	segments(reference: string): string[] {
-		return reference.split("/").filter(Boolean);
-	}
-
-	readonly reads: string[] = [];
-	private readonly references: string[];
-	private readonly documents: Map<string, string>;
-	private readonly readFailure: Error | undefined;
-
-	constructor(references: string[], documents: Map<string, string>, readFailure?: Error) {
-		this.references = references;
-		this.documents = documents;
-		this.readFailure = readFailure;
-	}
-
-	discover(_target: string): string[] {
-		return [...this.references];
-	}
-
-	read(reference: string): string {
-		this.reads.push(reference);
-		if (reference === FAILING_REFERENCE && this.readFailure) throw this.readFailure;
-		const document = this.documents.get(reference);
+/** A mocked feature-file source over in-memory documents. */
+export function makeFeatureFileSource(references: string[], documents: Map<string, string>, readFailure?: Error) {
+	const source = mock<FeatureFileSource>();
+	source.segments.mockImplementation((reference) => reference.split("/").filter(Boolean));
+	source.discover.mockImplementation(() => [...references]);
+	source.read.mockImplementation((reference) => {
+		if (reference === FAILING_REFERENCE && readFailure) throw readFailure;
+		const document = documents.get(reference);
 		if (document === undefined) throw new Error(`missing fixture: ${reference}`);
 		return document;
-	}
+	});
+	return source;
+}
+
+/** The references a mocked source was asked to read, in order. */
+export function readsOf(source: { read: { mock: { calls: string[][] } } }): string[] {
+	return source.read.mock.calls.map(([reference]) => reference!);
 }

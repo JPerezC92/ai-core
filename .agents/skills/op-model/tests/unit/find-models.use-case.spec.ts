@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mock } from "vitest-mock-extended";
 
 import { FindModels } from "#scripts/op_model_lookup/application/find_models.ts";
 import type {
@@ -17,12 +18,12 @@ function asOutcome(value: LookupOutcome): NoModelsAvailable | NoMatchingModels {
 }
 
 function source(models: readonly Model[], failure?: Error): ModelSource {
-	return {
-		fetch: () => {
-			if (failure !== undefined) throw failure;
-			return models;
-		},
-	};
+	const port = mock<ModelSource>();
+	port.fetch.mockImplementation(() => {
+		if (failure !== undefined) throw failure;
+		return models;
+	});
+	return port;
 }
 
 /** Look up `query` against a source holding `models`. */

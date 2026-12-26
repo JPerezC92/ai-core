@@ -8,7 +8,8 @@ import {
 import type { FeatureFileValidationResult } from "#scripts/feature_file_validation/domain/records.ts";
 import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import {
-	FeatureFileSourceFake,
+	makeFeatureFileSource,
+	readsOf,
 	featureFileApostropheFixture,
 	featureFileCaseOrderFixture,
 	featureFileDirectoryFixture,
@@ -22,7 +23,7 @@ const caseInsensitivePolicy: PathComparisonPolicy = { caseSensitive: false };
 const SINGLE_REFERENCE = "features/a.md";
 
 function validateOne(text: string): FeatureFileValidationResult {
-	const source = new FeatureFileSourceFake([SINGLE_REFERENCE], new Map([[SINGLE_REFERENCE, text]]));
+	const source = makeFeatureFileSource([SINGLE_REFERENCE], new Map([[SINGLE_REFERENCE, text]]));
 	const [result] = [...new ValidateFeatureFiles(source, caseSensitivePolicy).execute("features")];
 	if (result === undefined) {
 		throw new Error("expected one validation result");
@@ -33,11 +34,11 @@ function validateOne(text: string): FeatureFileValidationResult {
 describe("ValidateFeatureFiles.execute", () => {
 	it("sorts candidates, skips the template, and returns the derived status", () => {
 		const fixture = featureFileDirectoryFixture();
-		const source = new FeatureFileSourceFake(fixture.references, fixture.documents);
+		const source = makeFeatureFileSource(fixture.references, fixture.documents);
 
 		const results = [...new ValidateFeatureFiles(source, caseSensitivePolicy).execute("features")];
 
-		expect(source.reads).toEqual(["features/a.md", "features/z.md"]);
+		expect(readsOf(source)).toEqual(["features/a.md", "features/z.md"]);
 		expect(results).toEqual([
 			new ValidFeatureFile("features/a.md", "partial"),
 			new ValidFeatureFile("features/z.md", "partial"),
@@ -46,9 +47,9 @@ describe("ValidateFeatureFiles.execute", () => {
 
 	it("returns typed no-files and invalid outcomes", () => {
 		const emptyFixture = featureFileTemplateOnlyFixture();
-		const empty = new FeatureFileSourceFake(emptyFixture.references, emptyFixture.documents);
+		const empty = makeFeatureFileSource(emptyFixture.references, emptyFixture.documents);
 		const invalidFixture = featureFileSingleFixture("achieved");
-		const invalid = new FeatureFileSourceFake(invalidFixture.references, invalidFixture.documents);
+		const invalid = makeFeatureFileSource(invalidFixture.references, invalidFixture.documents);
 
 		expect([...new ValidateFeatureFiles(empty, caseSensitivePolicy).execute("features")]).toEqual([
 			new NoFeatureFileDocumentsError(),
@@ -65,7 +66,7 @@ describe("ValidateFeatureFiles.execute", () => {
 
 	it("reports the double-quoted diagnostics for an apostrophe-bearing status and mark", () => {
 		const fixture = featureFileApostropheFixture();
-		const source = new FeatureFileSourceFake(fixture.references, fixture.documents);
+		const source = makeFeatureFileSource(fixture.references, fixture.documents);
 
 		const [rejected] = [...new ValidateFeatureFiles(source, caseSensitivePolicy).execute("features")];
 
@@ -82,7 +83,7 @@ describe("ValidateFeatureFiles.execute", () => {
 	it("yields earlier results before a later read exception", () => {
 		const failure = new Error("later feature file cannot be read");
 		const fixture = featureFileFailingFixture();
-		const source = new FeatureFileSourceFake(fixture.references, fixture.documents, failure);
+		const source = makeFeatureFileSource(fixture.references, fixture.documents, failure);
 		const iterator = new ValidateFeatureFiles(source, caseSensitivePolicy).execute("features");
 
 		expect(iterator.next().value).toEqual(new ValidFeatureFile("features/a.md", "partial"));
@@ -92,17 +93,17 @@ describe("ValidateFeatureFiles.execute", () => {
 	it("orders references by the injected path case-sensitivity policy", () => {
 		const fixture = featureFileCaseOrderFixture();
 
-		const insensitive = new FeatureFileSourceFake(fixture.references, fixture.documents);
+		const insensitive = makeFeatureFileSource(fixture.references, fixture.documents);
 		const insensitiveResults = [
 			...new ValidateFeatureFiles(insensitive, caseInsensitivePolicy).execute("features"),
 		];
 		expect(insensitiveResults).toHaveLength(2);
-		expect(insensitive.reads).toEqual(["features/a.md", "features/B.md"]);
+		expect(readsOf(insensitive)).toEqual(["features/a.md", "features/B.md"]);
 
-		const sensitive = new FeatureFileSourceFake(fixture.references, fixture.documents);
+		const sensitive = makeFeatureFileSource(fixture.references, fixture.documents);
 		const sensitiveResults = [...new ValidateFeatureFiles(sensitive, caseSensitivePolicy).execute("features")];
 		expect(sensitiveResults).toHaveLength(2);
-		expect(sensitive.reads).toEqual(["features/B.md", "features/a.md"]);
+		expect(readsOf(sensitive)).toEqual(["features/B.md", "features/a.md"]);
 	});
 });
 

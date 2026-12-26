@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateFeature } from "#scripts/feature_validation/domain/feature_document.ts";
-import { makeFeatureWithLog } from "#tests/support/feature-fixtures.ts";
+import { findingsFor, makeFeatureWithLog } from "#tests/support/feature-fixtures.ts";
 
 const CLOSED_WITH_GENUINE_CLOSE = ["- L1 — original request", "- L2 — Close: delivered"];
 const MISSING_CLOSE_FINDING = "closed feature needs a Log 'Close:' entry";
@@ -8,7 +7,7 @@ const ACTIVE_CLOSE_FINDING = "active feature has a Log 'Close:' entry; set Statu
 
 /** The unclosed-fence findings for a document. */
 function fenceFindings(text: string): string[] {
-	return validateFeature(text).filter((finding) => finding.startsWith("unclosed Markdown code fence"));
+	return findingsFor(text).filter((finding) => finding.startsWith("unclosed Markdown code fence"));
 }
 
 describe("validateFeature structural interpretation of fenced content", () => {
@@ -18,22 +17,22 @@ describe("validateFeature structural interpretation of fenced content", () => {
 		const text = makeFeatureWithLog({
 			log: ["- L1 — a", "", ...FENCED(["## Tasks", "## Log", "## Specs"]), "- L2 — b"],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("does not accept a fenced Status line as the record's status", () => {
 		const text = makeFeatureWithLog({ log: ["- L1 — a", "", ...FENCED(["> **Status:** closed"])] });
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("requires a genuine L1 entry when only a fenced one exists", () => {
 		const text = makeFeatureWithLog({ log: ["- L2 — a", "", ...FENCED(["- L1 — quoted"])] });
-		expect(validateFeature(text)).toContain("Log needs an L1 entry");
+		expect(findingsFor(text)).toContain("Log needs an L1 entry");
 	});
 
 	it("accepts a genuine L1 entry that follows a fenced example", () => {
 		const text = makeFeatureWithLog({ log: ["", ...FENCED(["- L1 — quoted"]), "- L1 — genuine"] });
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("does not accept a fenced Tasks entry as the record's task", () => {
@@ -41,27 +40,25 @@ describe("validateFeature structural interpretation of fenced content", () => {
 			"- T1 | S1 | route | open | commit: pending",
 			"```text\n- T1 | S1 | route | done | commit: abc1234\n```",
 		);
-		expect(validateFeature(text)).toContain(
-			"Tasks needs at least one '- T# | S# | ... | status | commit: ...' entry",
-		);
+		expect(findingsFor(text)).toContain("Tasks needs at least one '- T# | S# | ... | status | commit: ...' entry");
 	});
 
 	it("does not accept a fenced Specs entry as the record's spec", () => {
 		const text = makeFeatureWithLog({ log: ["- L1 — a"] });
 		const fenced = text.replace("- S1 — A requirement.", "```text\n- S1 — quoted\n```");
-		expect(validateFeature(fenced)).toContain("Specs needs at least one '- S# — ...' entry");
+		expect(findingsFor(fenced)).toContain("Specs needs at least one '- S# — ...' entry");
 	});
 
 	it("reports a status line that is not exactly the documented form", () => {
 		// The closure rules read the exact line, so a trailing space is reported rather than
 		// accepted as a status the record does not actually carry.
 		const text = makeFeatureWithLog({ log: ["- L1 — a"] }).replace("> **Status:** active", "> **Status:** active ");
-		expect(validateFeature(text)).toContain("Status must be active or closed");
+		expect(findingsFor(text)).toContain("Status must be active or closed");
 	});
 
 	it("does not accept a fenced Created placeholder as the template placeholder", () => {
 		const text = makeFeatureWithLog({ log: ["- L1 — a", "", ...FENCED(["> **Created:** date"])] });
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("does not accept a fenced user authorization as cancellation evidence", () => {
@@ -90,7 +87,7 @@ describe("validateFeature structural interpretation of fenced content", () => {
 			"```",
 			"",
 		].join("\n");
-		expect(validateFeature(text)).toContain(
+		expect(findingsFor(text)).toContain(
 			"cancelled feature needs a Log entry recording explicit user authorization for the cancellation",
 		);
 	});
@@ -119,7 +116,7 @@ describe("validateFeature structural interpretation of fenced content", () => {
 			"- L2 — Close: cancelled on that authorization",
 			"",
 		].join("\n");
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 });
 
@@ -143,7 +140,7 @@ describe("validateFeature fence authoring contract", () => {
 				"- L2 — b",
 			],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("reports a delimiter written after a list marker on the effective date", () => {
@@ -151,7 +148,7 @@ describe("validateFeature fence authoring contract", () => {
 			created: "2026-11-25",
 			log: ["- L1 — a", "- ```markdown", "- L2 — quoted", "- ```"],
 		});
-		expect(validateFeature(text).filter((finding) => finding.startsWith(CONTRACT)).length).toBe(2);
+		expect(findingsFor(text).filter((finding) => finding.startsWith(CONTRACT)).length).toBe(2);
 	});
 
 	it("rejects an indented delimiter in a record created on the effective date", () => {
@@ -159,7 +156,7 @@ describe("validateFeature fence authoring contract", () => {
 			created: "2026-11-25",
 			log: ["- L1 — a", "", "  ```text", "  inside", "  ```", "- L2 — b"],
 		});
-		expect(validateFeature(text).filter((finding) => finding.startsWith(CONTRACT)).length).toBe(2);
+		expect(findingsFor(text).filter((finding) => finding.startsWith(CONTRACT)).length).toBe(2);
 	});
 
 	it("rejects a quoted delimiter in a record created after the effective date", () => {
@@ -167,7 +164,7 @@ describe("validateFeature fence authoring contract", () => {
 			created: "2026-12-01",
 			log: ["- L1 — a", "", "> ```text", "> inside", "> ```"],
 		});
-		expect(validateFeature(text)).toContain(`${CONTRACT}: > \`\`\`text`);
+		expect(findingsFor(text)).toContain(`${CONTRACT}: > \`\`\`text`);
 	});
 
 	it("accepts a column-zero block in a record created after the effective date", () => {
@@ -175,7 +172,7 @@ describe("validateFeature fence authoring contract", () => {
 			created: "2026-11-25",
 			log: ["- L1 — a", "````text", "```", "  indented content", "````", "- L2 — b"],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("does not apply the contract to a record created before the effective date", () => {
@@ -183,7 +180,7 @@ describe("validateFeature fence authoring contract", () => {
 			created: "2026-11-24",
 			log: ["- L1 — a", "", "  ```text", "  inside", "  ```"],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("still detects malformed delimiters in a record that meets the contract", () => {
@@ -201,9 +198,7 @@ describe("validateFeature fence authoring contract", () => {
 
 describe("validateFeature fenced Close entries", () => {
 	it("accepts a closed record carrying a genuine Close entry", () => {
-		expect(validateFeature(makeFeatureWithLog({ status: "closed", log: CLOSED_WITH_GENUINE_CLOSE }))).toStrictEqual(
-			[],
-		);
+		expect(findingsFor(makeFeatureWithLog({ status: "closed", log: CLOSED_WITH_GENUINE_CLOSE }))).toStrictEqual([]);
 	});
 
 	it("reports a closed record whose only Close entry is inside a balanced fence", () => {
@@ -218,12 +213,12 @@ describe("validateFeature fenced Close entries", () => {
 				"```",
 			],
 		});
-		expect(validateFeature(text)).toStrictEqual([MISSING_CLOSE_FINDING]);
+		expect(findingsFor(text)).toStrictEqual([MISSING_CLOSE_FINDING]);
 	});
 
 	it("reports the active-record diagnostic for a genuine Close entry", () => {
 		expect(
-			validateFeature(makeFeatureWithLog({ log: ["- L1 — original request", "- L2 — Close: delivered"] })),
+			findingsFor(makeFeatureWithLog({ log: ["- L1 — original request", "- L2 — Close: delivered"] })),
 		).toStrictEqual([ACTIVE_CLOSE_FINDING]);
 	});
 
@@ -238,7 +233,7 @@ describe("validateFeature fenced Close entries", () => {
 				"```",
 			],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("finds the genuine Close entry that follows a balanced fence holding a Close entry", () => {
@@ -254,14 +249,14 @@ describe("validateFeature fenced Close entries", () => {
 				"- L4 — Close: delivered",
 			],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("reads a tilde-fenced Close entry as quoted content", () => {
 		const text = makeFeatureWithLog({
 			log: ["- L1 — original request", "- L2 — quoted:", "", "~~~text", "- L3 — Close: delivered", "~~~"],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 });
 
@@ -271,7 +266,7 @@ describe("validateFeature Log section extraction", () => {
 		// readable Log at all and a fenced Close entry cannot stand in for a genuine one.
 		const specsBeforeLog = ["```text", "## Log", "- L9 — Close: quoted", "```", ""];
 		const text = makeFeatureWithLog({ status: "closed", log: [], specsBeforeLog });
-		expect(validateFeature(text)).toContain(MISSING_CLOSE_FINDING);
+		expect(findingsFor(text)).toContain(MISSING_CLOSE_FINDING);
 	});
 
 	it("does not end the Log section at a required heading inside a fence", () => {
@@ -289,7 +284,7 @@ describe("validateFeature Log section extraction", () => {
 				"- L3 — Close: delivered",
 			],
 		});
-		expect(validateFeature(text)).not.toContain(MISSING_CLOSE_FINDING);
+		expect(findingsFor(text)).not.toContain(MISSING_CLOSE_FINDING);
 	});
 
 	it("reads a genuine Close entry that follows a fence which itself contains a heading", () => {
@@ -297,7 +292,7 @@ describe("validateFeature Log section extraction", () => {
 			status: "closed",
 			log: ["- L1 — original request", "```md", "## Specs", "## Tasks", "```", "- L2 — Close: delivered"],
 		});
-		expect(validateFeature(text)).not.toContain(MISSING_CLOSE_FINDING);
+		expect(findingsFor(text)).not.toContain(MISSING_CLOSE_FINDING);
 	});
 });
 
@@ -333,15 +328,13 @@ describe("validateFeature superseded obsolescence explanations", () => {
 
 	it("accepts a genuine Close entry explaining obsolescence", () => {
 		expect(
-			validateFeature(supersededWith(["- L1 — a", "- L2 — Close: delivered; the requirements are obsolete"])),
+			findingsFor(supersededWith(["- L1 — a", "- L2 — Close: delivered; the requirements are obsolete"])),
 		).toStrictEqual([]);
 	});
 
 	it("does not accept a fenced Close entry as the obsolescence explanation", () => {
 		expect(
-			validateFeature(
-				supersededWith(["- L1 — a", "- L2 — quoted:", "", "```text", "- L3 — Close: obsolete", "```"]),
-			),
+			findingsFor(supersededWith(["- L1 — a", "- L2 — quoted:", "", "```text", "- L3 — Close: obsolete", "```"])),
 		).toStrictEqual([SUPERSEDED_FINDING, MISSING_CLOSE_FINDING]);
 	});
 });
@@ -397,16 +390,16 @@ describe("validateFeature preserved contracts under fenced content", () => {
 		const text = makeFeatureWithLog({
 			log: ["- L1 — a", "", "```text", "- L2 — quoted, out of order in the quote", "```", "- L2 — b"],
 		});
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 
 	it("still rejects identifiers that descend outside fenced blocks", () => {
 		const text = makeFeatureWithLog({ log: ["- L2 — a", "- L1 — b"] });
-		expect(validateFeature(text)).toContain("first Log entry must be L1: L2");
+		expect(findingsFor(text)).toContain("first Log entry must be L1: L2");
 	});
 
 	it("still ignores placeholders inside fenced blocks", () => {
 		const text = makeFeatureWithLog({ log: ["- L1 — a", "", "```text", "<placeholder>", "```"] });
-		expect(validateFeature(text)).toStrictEqual([]);
+		expect(findingsFor(text)).toStrictEqual([]);
 	});
 });

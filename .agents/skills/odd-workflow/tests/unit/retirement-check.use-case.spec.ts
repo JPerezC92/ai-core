@@ -2,31 +2,25 @@ import { describe, expect, it } from "vitest";
 import { CheckRetirements } from "#scripts/retirement_check/application/check_retirements.ts";
 import { NoTaskRecordsError, RetirementReport } from "#scripts/retirement_check/domain/records.ts";
 import type { RetirementDecision } from "#scripts/retirement_check/domain/records.ts";
-import { evaluateRetirement } from "#scripts/retirement_check/domain/rules.ts";
-import { makeTaskRecord, RetirementSourceFake } from "#tests/support/retirement-fixtures.ts";
+import {
+	makeOpenTaskRecord,
+	makeRetirementSource,
+	makeTaskRecord,
+	readsOf,
+} from "#tests/support/retirement-fixtures.ts";
 
 const AS_OF = "2026-11-14";
 const REFERENCE = "records/a.md";
 
 /** Runs the retirement check over one record and returns the decision it reports. */
 function decisionFor(text: string, asOfDate: string): RetirementDecision {
-	const source = new RetirementSourceFake([REFERENCE], new Map([[REFERENCE, text]]));
+	const source = makeRetirementSource([REFERENCE], new Map([[REFERENCE, text]]));
 	const results = [...new CheckRetirements(source).execute("records", asOfDate)];
 	const [result] = results;
 	if (!(result instanceof RetirementReport)) {
 		throw new Error(`expected a retirement report, received ${result?.constructor.name ?? "no result"}`);
 	}
 	return result.decision;
-}
-
-/**
- * Runs the retention rule alone, without the validation prerequisite.
- *
- * The retention arithmetic and the metadata rules are properties of the domain rule, so they are
- * asserted here directly; the prerequisite that gates them is asserted through the application.
- */
-function domainDecisionFor(text: string, asOfDate: string): RetirementDecision {
-	return evaluateRetirement(text, asOfDate);
 }
 
 describe("CheckRetirements.execute fenced content", () => {
@@ -39,11 +33,8 @@ describe("CheckRetirements.execute fenced content", () => {
 	}
 
 	it("excludes an active record carrying quoted closed metadata", () => {
-		const text = withQuotedExample(makeTaskRecord({ status: "active", closedOn: null }), [
-			"> **Status:** closed",
-			"> **Closed:** 2026-01-01",
-		]);
-		expect(domainDecisionFor(text, AS_OF)).toStrictEqual({ kind: "excluded", reason: "status is not closed" });
+		const text = withQuotedExample(makeOpenTaskRecord(), ["> **Status:** closed", "> **Closed:** 2026-01-01"]);
+		expect(decisionFor(text, AS_OF)).toStrictEqual({ kind: "excluded", reason: "status is not closed" });
 	});
 
 	it("excludes a closed record whose only closure date is fenced", () => {
@@ -52,7 +43,10 @@ describe("CheckRetirements.execute fenced content", () => {
 			"- L1 — original request",
 			["- L1 — original request", "", "```text", "> **Closed:** 2026-01-01", "```"].join("\n"),
 		);
-		expect(domainDecisionFor(text, AS_OF)).toStrictEqual({ kind: "excluded", reason: "no recorded closure date" });
+		expect(decisionFor(text, AS_OF)).toStrictEqual({
+			kind: "excluded",
+			reason: "does not pass feature validation: closed feature needs a Closed date",
+		});
 	});
 
 	it("lets genuine closed metadata govern over a conflicting fenced example", () => {
@@ -81,9 +75,9 @@ describe("CheckRetirements.execute fenced content", () => {
 			"- L1 — original request",
 			["- L1 — original request", "", "```text", "quoted"].join("\n"),
 		);
-		expect(domainDecisionFor(text, "2026-12-31")).toStrictEqual({
+		expect(decisionFor(text, "2026-12-31")).toStrictEqual({
 			kind: "excluded",
-			reason: "unbalanced code fence",
+			reason: expect.stringContaining("unclosed Markdown code fence"),
 		});
 	});
 
@@ -98,12 +92,12 @@ describe("CheckRetirements.execute fenced content", () => {
 	it("ignores closed metadata quoted in an indented code block", () => {
 		// Column-zero header metadata is genuine; an indented copy is a quoted example, so an
 		// active record stays excluded even though its prose shows a closed header.
-		const record = makeTaskRecord({ status: "active", closedOn: null });
+		const record = makeOpenTaskRecord();
 		const text = record.replace(
 			"- L1 — original request",
 			["- L1 — original request", "", "    > **Status:** closed", "    > **Closed:** 2025-01-02"].join("\n"),
 		);
-		expect(domainDecisionFor(text, "2026-11-14")).toStrictEqual({
+		expect(decisionFor(text, "2026-11-14")).toStrictEqual({
 			kind: "excluded",
 			reason: "status is not closed",
 		});
@@ -115,9 +109,9 @@ describe("CheckRetirements.execute fenced content", () => {
 			"> **Status:** closed",
 			["> **Status:** closed", "> **Status:** active"].join("\n"),
 		);
-		expect(domainDecisionFor(text, AS_OF)).toStrictEqual({
+		expect(decisionFor(text, AS_OF)).toStrictEqual({
 			kind: "excluded",
-			reason: "ambiguous closure metadata",
+			reason: "does not pass feature validation: header must include exactly one Status line",
 		});
 	});
 
@@ -128,9 +122,9 @@ describe("CheckRetirements.execute fenced content", () => {
 			"> **Status:** closed",
 			"> **Status:** closed ",
 		);
-		expect(domainDecisionFor(text, "2026-12-31")).toStrictEqual({
+		expect(decisionFor(text, "2026-12-31")).toStrictEqual({
 			kind: "excluded",
-			reason: "status is not closed",
+			reason: "does not pass feature validation: Status must be active or closed",
 		});
 	});
 });
@@ -229,7 +223,7 @@ describe("CheckRetirements.execute", () => {
 
 	it("excludes a record whose closure date is not a calendar date", () => {
 		for (const closureDate of ["2026-13-01", "2026-11-31", "2026-02-30", "1 November 2026"]) {
-			expect(domainDecisionFor(makeTaskRecord({ closedOn: closureDate }), AS_OF)).toStrictEqual({
+			expect(decisionFor(makeTaskRecord({ closedOn: closureDate }), AS_OF)).toStrictEqual({
 				kind: "excluded",
 				reason: "closure date is not a calendar date",
 			});
@@ -237,7 +231,7 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("counts whole calendar days across a month boundary", () => {
-		expect(domainDecisionFor(makeTaskRecord({ closedOn: "2026-11-30" }), "2026-12-07")).toStrictEqual({
+		expect(decisionFor(makeTaskRecord({ closedOn: "2026-11-30" }), "2026-12-07")).toStrictEqual({
 			kind: "candidate",
 			closedOn: "2026-11-30",
 			ageDays: 7,
@@ -268,7 +262,7 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("reports a record at the seven-day boundary across a year change", () => {
-		expect(domainDecisionFor(makeTaskRecord({ closedOn: "2026-12-28" }), "2027-01-04")).toStrictEqual({
+		expect(decisionFor(makeTaskRecord({ closedOn: "2026-12-28" }), "2027-01-04")).toStrictEqual({
 			kind: "candidate",
 			closedOn: "2026-12-28",
 			ageDays: 7,
@@ -276,7 +270,7 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("reports a record at the seven-day boundary across a leap day", () => {
-		expect(domainDecisionFor(makeTaskRecord({ closedOn: "2028-02-24" }), "2028-03-02")).toStrictEqual({
+		expect(decisionFor(makeTaskRecord({ closedOn: "2028-02-24" }), "2028-03-02")).toStrictEqual({
 			kind: "candidate",
 			closedOn: "2028-02-24",
 			ageDays: 7,
@@ -284,16 +278,16 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("excludes a record whose status is not closed", () => {
-		expect(domainDecisionFor(makeTaskRecord({ status: "active", closedOn: null }), AS_OF)).toStrictEqual({
+		expect(decisionFor(makeOpenTaskRecord(), AS_OF)).toStrictEqual({
 			kind: "excluded",
 			reason: "status is not closed",
 		});
 	});
 
 	it("excludes a closed record with no recorded closure date", () => {
-		expect(domainDecisionFor(makeTaskRecord({ closedOn: null }), AS_OF)).toStrictEqual({
+		expect(decisionFor(makeTaskRecord({ closedOn: null }), AS_OF)).toStrictEqual({
 			kind: "excluded",
-			reason: "no recorded closure date",
+			reason: "does not pass feature validation: closed feature needs a Closed date",
 		});
 	});
 
@@ -319,7 +313,7 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("excludes every record when the report date is not a calendar date", () => {
-		const source = new RetirementSourceFake(
+		const source = makeRetirementSource(
 			["records/a.md", "records/b.md"],
 			new Map([
 				["records/a.md", makeTaskRecord()],
@@ -345,7 +339,7 @@ describe("CheckRetirements.execute", () => {
 
 	it("reports an unreadable record as an exclusion and continues with the rest", () => {
 		const failure = new Error("later record cannot be read");
-		const source = new RetirementSourceFake(
+		const source = makeRetirementSource(
 			["records/a.md", "records/b.md"],
 			new Map([["records/a.md", makeTaskRecord({ closedOn: "2026-11-01" })]]),
 			failure,
@@ -363,9 +357,9 @@ describe("CheckRetirements.execute", () => {
 	});
 
 	it("excludes the template and reports that no task records remain", () => {
-		const source = new RetirementSourceFake(["records/_template.md"], new Map());
+		const source = makeRetirementSource(["records/_template.md"], new Map());
 
 		expect([...new CheckRetirements(source).execute("records", AS_OF)]).toStrictEqual([new NoTaskRecordsError()]);
-		expect(source.reads).toStrictEqual([]);
+		expect(readsOf(source)).toStrictEqual([]);
 	});
 });

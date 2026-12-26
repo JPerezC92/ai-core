@@ -8,6 +8,7 @@ import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { AnalysisHeader } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
 import type { TicketIdentification } from "#scripts/incident_workflow_pkg/domain/identification.ts";
+import { STEP_FILES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
 
 /** A fully valid, fully filled state header; override one field per case. */
 export function makeHeader(overrides: Partial<AnalysisHeader> = {}): AnalysisHeader {
@@ -156,6 +157,12 @@ export function makeStepContents(overrides: Record<string, string> = {}): Record
 		"03-synthesize.md": step,
 		...overrides,
 	};
+}
+
+/** The working set holding at most the one file a named step writes. */
+export function makeStepFileSet(step: string, content?: string): Record<string, string> {
+	const filename = STEP_FILES[["identify", "investigate", "synthesize"].indexOf(step)];
+	return content === undefined || filename === undefined ? {} : { [filename]: content };
 }
 
 /** A parsed identification record; override one field per case. */
@@ -326,4 +333,41 @@ export function checkDiagnosticKnowledge(overrides: Partial<DiagnosticKnowledgeI
 			"",
 		].join("\n"),
 	);
+}
+
+/**
+ * A `state.md` document with every header field present, because the parser reports missing fields
+ * before it reads any value. Each entry is supplied as whole YAML lines so a nested mapping or
+ * list keeps its own shape.
+ */
+export function makeStateDocument(
+	phaseLines: string | readonly string[] = 'Phase: "synthesize"',
+	slaLine = 'SLA-due: "2099-01-01T00:00"',
+): string {
+	const phase = Array.isArray(phaseLines) ? phaseLines : [phaseLines];
+	return [
+		"---",
+		...phase,
+		slaLine,
+		'Updated: "2000-01-01T00:00"',
+		'Hypotheses-outstanding: "0/3"',
+		'Query-budget: "0/6"',
+		'identification_verdict: "no_match"',
+		'Same-query-reruns: "0/2"',
+		"---",
+		"",
+	].join("\n");
+}
+
+/** A ticket record whose frontmatter declares the given symptom identifiers. */
+export function makeTicketDocument(symptomIds: readonly string[]): string {
+	return [
+		"---",
+		"symptom_ids:",
+		...symptomIds.map((id) => `  - ${id}`),
+		"known_problem_ids: []",
+		'identification_verdict: "pending"',
+		"---",
+		"",
+	].join("\n");
 }

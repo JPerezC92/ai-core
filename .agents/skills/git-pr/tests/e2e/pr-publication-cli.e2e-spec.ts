@@ -434,4 +434,36 @@ describe("persisted capture encoding and CLI entry-point exit contracts", () => 
 		expect(invalid.stdout).toBe("");
 		expect(invalid.stderr).toContain("error:");
 	});
+
+	it.each([[["-h"]], [["render", "--help"]], [["check-local", "-h"]], [["verify", "--help"]]])(
+		"prints usage for %j with exit 0",
+		(args) => {
+			const help = runCli(args);
+
+			expect(help.status, help.stderr).toBe(0);
+			expect(help.stdout).toContain("usage:");
+		},
+	);
+
+	it.each([
+		[[], "required: command"],
+		[["unknown", "--input", "a.json"], "invalid choice: 'unknown'"],
+		[["render", "--input", "a.json"], "required: --output"],
+		[["render", "--input"], "argument --input: expected one argument"],
+		[["check-local", "--input", "a.json"], "required: --base"],
+		[["verify", "--input", "a.json"], "required: --persisted"],
+		[
+			["render", "--input", "a.json", "--output", "b.md", "--unknown", "value"],
+			"unrecognized arguments: --unknown value",
+		],
+		[["verify", "--input", "a.json", "--persisted", "-", "--pr", "0"], "positive integer"],
+		[["verify", "--input", "a.json", "--persisted", "-", "--pr", "-3"], "positive integer"],
+		[["verify", "--input", "a.json", "--persisted", "-", "--pr", "abc"], "positive integer"],
+	])("refuses %j on stderr with exit 2", (args, message) => {
+		const refused = runCli(args);
+
+		expect(refused.status).toBe(2);
+		expect(refused.stdout).toBe("");
+		expect(refused.stderr).toContain(message);
+	});
 });

@@ -1,18 +1,24 @@
-import { spawnSync } from "node:child_process";
+import type { spawnSync as spawnSyncType } from "node:child_process";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GitBoundaryError, GitReader } from "#scripts/pr_verification/infrastructure/git_reader.ts";
 import { createTruncatedNumstatPayload, createTruncatedStatusPayload } from "#tests/support/git-repository-fixtures.ts";
 
-vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
+// The reader imports `spawnSync` directly, so the double is installed at the module boundary.
+const spawnSync = await vi.hoisted(async () => {
+	const { mockFn } = await import("vitest-mock-extended");
+	return mockFn<typeof spawnSyncType>();
+});
+
+vi.mock("node:child_process", () => ({ spawnSync }));
 
 beforeEach(() => {
-	vi.clearAllMocks();
+	spawnSync.mockReset();
 });
 
 describe("the Git reader invocation and boundary failures", () => {
 	it("passes core.longpaths=true before every Git subcommand with shell disabled and optional locks off", () => {
-		vi.mocked(spawnSync).mockReturnValueOnce({
+		spawnSync.mockReturnValueOnce({
 			pid: 1,
 			output: [null, Buffer.from("content\n"), Buffer.alloc(0)],
 			stdout: Buffer.from("content\n"),
@@ -36,7 +42,7 @@ describe("the Git reader invocation and boundary failures", () => {
 	});
 
 	it("rejects a truncated name-status payload instead of returning a partial path", () => {
-		vi.mocked(spawnSync).mockReturnValueOnce({
+		spawnSync.mockReturnValueOnce({
 			pid: 1,
 			output: [null, Buffer.from(createTruncatedStatusPayload()), Buffer.alloc(0)],
 			stdout: Buffer.from(createTruncatedStatusPayload()),
@@ -49,7 +55,7 @@ describe("the Git reader invocation and boundary failures", () => {
 	});
 
 	it("rejects a truncated numstat payload instead of classifying a partial path", () => {
-		vi.mocked(spawnSync).mockReturnValue({
+		spawnSync.mockReturnValue({
 			pid: 1,
 			output: [null, Buffer.from(createTruncatedNumstatPayload()), Buffer.alloc(0)],
 			stdout: Buffer.from(createTruncatedNumstatPayload()),

@@ -1,40 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ValidateFeatures } from "#scripts/feature_validation/application/validate_features.ts";
 import { InvalidFeatureError, ValidFeature } from "#scripts/feature_validation/domain/records.ts";
-import type { FeatureValidationResult } from "#scripts/feature_validation/domain/records.ts";
 import { CLOSURE_CONSISTENCY_EFFECTIVE_FROM } from "#scripts/feature_validation/domain/feature_document.ts";
-import type { PathComparisonPolicy } from "#scripts/references/order.ts";
 import {
-	FeatureSourceFake,
+	CLOSURE_EVIDENCE_EFFECTIVE_FROM,
+	dayBefore,
+	findingsFor,
 	makeClosedFeatureWithUnfinishedTask,
 	makeCompletedFeature,
 	makeFeature,
+	resultsFor,
 } from "#tests/support/feature-fixtures.ts";
 import { COMPLETED_BUT_ACTIVE_FINDING } from "#tests/support/retirement-fixtures.ts";
 
 const EFFECTIVE_FROM = CLOSURE_CONSISTENCY_EFFECTIVE_FROM;
-const CLOSURE_EVIDENCE_EFFECTIVE_FROM = "2026-11-19";
 const REFERENCE = "features/a.md";
-const caseSensitivePolicy: PathComparisonPolicy = { caseSensitive: true };
-
-function dayBefore(isoDate: string): string {
-	const time = Date.UTC(Number(isoDate.slice(0, 4)), Number(isoDate.slice(5, 7)) - 1, Number(isoDate.slice(8, 10)));
-	return new Date(time - 86_400_000).toISOString().slice(0, 10);
-}
-
-/** Runs the feature validation over one document and returns the typed results it reports. */
-function resultsFor(text: string): FeatureValidationResult[] {
-	const source = new FeatureSourceFake([REFERENCE], new Map([[REFERENCE, text]]));
-	return [...new ValidateFeatures(source, caseSensitivePolicy).execute("features")];
-}
-
-/** The findings the feature validation reports for one document. */
-function findingsFor(text: string): readonly string[] {
-	const [result] = resultsFor(text);
-	if (result instanceof InvalidFeatureError) return result.findings;
-	if (result instanceof ValidFeature) return [];
-	throw new Error(`unexpected feature validation result: ${result?.constructor.name ?? "no result"}`);
-}
 
 describe("ValidateFeatures.execute closure consistency", () => {
 	it("reports an active record created on the effective date whose every task row is done", () => {

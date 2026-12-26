@@ -2,88 +2,68 @@
  * Unit: classifying a run's paths against the desired distribution.
  *
  * The probe observes existence only; the operation supplies the three facts to
- * the lifecycle table. Each case states one row's outcome plus the collision
- * aggregation the run blocks on.
+ * the lifecycle table. Each case states one row of that table, then the set of
+ * paths a run considers.
  */
 
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { PlanOwnership } from "#application/synchronization/plan-ownership.ts";
+import { makeOwnershipProbe, SYNCHRONIZATION_DESTINATION_ROOT as ROOT } from "#support/synchronization.factory.ts";
 
-const ROOT = "/destination";
-
-/** Build a classification over a fixed set of existing absolute paths. */
-function plan(input: { managed: readonly string[]; desired: readonly string[]; existing: readonly string[] }) {
-	const existing = new Set(input.existing);
-	const operation = new PlanOwnership({
-		probe: {
-			join: (root, path) => `${root}/${path}`,
-			exists: async (path) => existing.has(path),
-		},
+/** Classify over a tree holding exactly the named destination paths. */
+function classify(input: { managed?: readonly string[]; desired?: readonly string[]; existing?: readonly string[] }) {
+	const probe = makeOwnershipProbe((input.existing ?? []).map((path) => `${ROOT}/${path}`));
+	return new PlanOwnership({ probe }).execute({
+		destinationRoot: ROOT,
+		managed: input.managed ?? [],
+		desired: input.desired ?? [],
 	});
-	return operation.execute({ destinationRoot: ROOT, managed: input.managed, desired: input.desired });
 }
 
-describe("classifying a run's ownership", () => {
-	test("a managed desired path present on disk is updated and an absent one is created", async () => {
-		const classified = await plan({
-			managed: ["a.md", "b.md"],
-			desired: ["a.md", "b.md"],
-			existing: [`${ROOT}/a.md`],
-		});
-
-		expect(classified.map((entry) => [entry.path, entry.operation])).toEqual([
-			["a.md", "update"],
-			["b.md", "create"],
-		]);
+describe("the synchronization lifecycle", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
 	});
 
-	test("a managed path that left the distribution is deleted, and an absent one is left alone", async () => {
-		const classified = await plan({
-			managed: ["gone.md", "absent.md"],
-			desired: [],
-			existing: [`${ROOT}/gone.md`],
+	test.each([
+		{ row: "managed, desired and present", managed: true, desired: true, exists: true, operation: "update" },
+		{ row: "managed, desired and absent", managed: true, desired: true, exists: false, operation: "create" },
+		{ row: "managed, withdrawn and present", managed: true, desired: false, exists: true, operation: "delete" },
+		{ row: "managed, withdrawn and absent", managed: true, desired: false, exists: false, operation: "none" },
+		{ row: "unmanaged, desired and absent", managed: false, desired: true, exists: false, operation: "create" },
+		{ row: "unmanaged, desired and present", managed: false, desired: true, exists: true, operation: "collision" },
+	])("a path $row is classified $operation", async ({ managed, desired, exists, operation }) => {
+		const classified = await classify({
+			managed: managed ? ["a.md"] : [],
+			desired: desired ? ["a.md"] : [],
+			existing: exists ? ["a.md"] : [],
 		});
 
-		expect(classified.map((entry) => [entry.path, entry.operation])).toEqual([
-			["absent.md", "none"],
-			["gone.md", "delete"],
-		]);
+		expect(classified).toEqual([{ path: "a.md", managed, desired, exists, operation }]);
+	});
+});
+
+describe("the paths a run considers", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
 	});
 
-	test("a desired path the inventory does not own and that exists is a collision", async () => {
-		const classified = await plan({
-			managed: [],
-			desired: ["occupied.md", "free.md"],
-			existing: [`${ROOT}/occupied.md`],
-		});
+	test("the union of both inventories is classified once per path, in sorted order", async () => {
+		const classified = await classify({ managed: ["b.md", "a.md"], desired: ["c.md", "a.md"] });
 
-		expect(classified).toEqual([
-			{ path: "free.md", managed: false, desired: true, exists: false, operation: "create" },
-			{ path: "occupied.md", managed: false, desired: true, exists: true, operation: "collision" },
-		]);
+		expect(classified.map((entry) => entry.path)).toEqual(["a.md", "b.md", "c.md"]);
 	});
 
 	test("a path in neither inventory is never probed into the run", async () => {
-		const classified = await plan({ managed: [], desired: [], existing: [] });
-
-		expect(classified).toEqual([]);
+		expect(await classify({ existing: ["stray.md"] })).toEqual([]);
 	});
 
 	test("the probe joins every path against the destination root", async () => {
-		const probed: string[] = [];
-		const operation = new PlanOwnership({
-			probe: {
-				join: (root, path) => `${root}/${path}`,
-				exists: async (path) => {
-					probed.push(path);
-					return false;
-				},
-			},
-		});
+		const probe = makeOwnershipProbe();
 
-		await operation.execute({ destinationRoot: ROOT, managed: [], desired: ["deep/path.md"] });
+		await new PlanOwnership({ probe }).execute({ destinationRoot: ROOT, managed: [], desired: ["deep/path.md"] });
 
-		expect(probed).toEqual([`${ROOT}/deep/path.md`]);
+		expect(probe.exists.mock.calls).toEqual([[`${ROOT}/deep/path.md`]]);
 	});
 });

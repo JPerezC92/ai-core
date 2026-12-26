@@ -1,6 +1,10 @@
 /** Shared test data for the feature-document validator: documents and a fake source port. */
 
+import { mock } from "vitest-mock-extended";
+import { ValidateFeatures } from "#scripts/feature_validation/application/validate_features.ts";
 import type { FeatureSource } from "#scripts/feature_validation/domain/ports.ts";
+import { InvalidFeatureError, ValidFeature } from "#scripts/feature_validation/domain/records.ts";
+import type { FeatureValidationResult } from "#scripts/feature_validation/domain/records.ts";
 
 /** A feature document that satisfies every anatomy rule. */
 export function makeFeature(title = "Sample feature"): string {
@@ -126,34 +130,23 @@ export function featureFailingFixture(): FeatureFixture {
 /** The reference whose read fails when a source carries a read failure. */
 const FAILING_REFERENCE = "features/z.md";
 
-/** An in-memory feature source that records the references it reads. */
-export class FeatureSourceFake implements FeatureSource {
-	segments(reference: string): string[] {
-		return reference.split("/").filter(Boolean);
-	}
-
-	readonly reads: string[] = [];
-	private readonly references: string[];
-	private readonly documents: Map<string, string>;
-	private readonly readFailure: Error | undefined;
-
-	constructor(references: string[], documents: Map<string, string>, readFailure?: Error) {
-		this.references = references;
-		this.documents = documents;
-		this.readFailure = readFailure;
-	}
-
-	discover(_target: string): string[] {
-		return [...this.references];
-	}
-
-	read(reference: string): string {
-		this.reads.push(reference);
-		if (reference === FAILING_REFERENCE && this.readFailure) throw this.readFailure;
-		const document = this.documents.get(reference);
+/** A mocked feature source over in-memory documents. */
+export function makeFeatureSource(references: string[], documents: Map<string, string>, readFailure?: Error) {
+	const source = mock<FeatureSource>();
+	source.segments.mockImplementation((reference) => reference.split("/").filter(Boolean));
+	source.discover.mockImplementation(() => [...references]);
+	source.read.mockImplementation((reference) => {
+		if (reference === FAILING_REFERENCE && readFailure) throw readFailure;
+		const document = documents.get(reference);
 		if (document === undefined) throw new Error(`missing fixture: ${reference}`);
 		return document;
-	}
+	});
+	return source;
+}
+
+/** The references a mocked source was asked to read, in order. */
+export function readsOf(source: { read: { mock: { calls: string[][] } } }): string[] {
+	return source.read.mock.calls.map(([reference]) => reference!);
 }
 
 /**
@@ -292,4 +285,94 @@ export function makeFeatureWithLog(options: {
 		"- L2 — Close: delivered",
 		"",
 	].join("\n");
+}
+
+export interface ClosedRecordOptions {
+	readonly closed: string;
+	readonly disposition?: string;
+	readonly supersededBy?: string;
+	readonly taskStatus?: "done" | "in progress";
+	readonly authorization?: string;
+}
+
+/** A minimal closed record, parameterised only by the closure-disposition inputs under test. */
+export function makeClosedRecord(options: ClosedRecordOptions): string {
+	const header = ["> **Status:** closed", `> **Closed:** ${options.closed}`];
+	if (options.disposition !== undefined) header.push(`> **Disposition:** ${options.disposition}`);
+	if (options.supersededBy !== undefined) header.push(`> **Superseded-by:** ${options.supersededBy}`);
+	header.push("> **Owner:** Cipher (Lead Orchestrator)", "> **Created:** 2026-10-01");
+	const task =
+		options.taskStatus === "done"
+			? "- T1 | S1 | route | done | commit: 0123456"
+			: "- T1 | S1 | route | in progress | commit: pending";
+	const authorization = options.authorization ?? "No authorization recorded.";
+	return [
+		"# Sample feature",
+		"",
+		...header,
+		"",
+		"## Specs",
+		"",
+		"- S1 — A requirement.",
+		"",
+		"## Tasks",
+		"",
+		task,
+		"",
+		"## Log",
+		"",
+		"- L1 — original request",
+		`- L2 — Close: ${options.closed} — ${authorization}`,
+		"",
+	].join("\n");
+}
+
+/** A minimal active record whose second Log entry carries the supplied identifier. */
+export function makeRecordWithIdentifier(identifier: string): string {
+	return [
+		"# Sample feature",
+		"",
+		"> **Status:** active",
+		"> **Owner:** Cipher (Lead Orchestrator)",
+		"> **Created:** 2026-10-01",
+		"",
+		"## Specs",
+		"",
+		"- S1 — A requirement.",
+		"",
+		"## Tasks",
+		"",
+		"- T1 | S1 | route | open | commit: pending",
+		"",
+		"## Log",
+		"",
+		"- L1 — original request",
+		`- L${identifier} — a later entry`,
+		"",
+	].join("\n");
+}
+
+/** Records created on or after this date fall under the closure-evidence rules. */
+export const CLOSURE_EVIDENCE_EFFECTIVE_FROM = "2026-11-19";
+
+/** The calendar day before an ISO date, for the last record a dated rule must leave alone. */
+export function dayBefore(isoDate: string): string {
+	const time = Date.UTC(Number(isoDate.slice(0, 4)), Number(isoDate.slice(5, 7)) - 1, Number(isoDate.slice(8, 10)));
+	return new Date(time - 86_400_000).toISOString().slice(0, 10);
+}
+
+const SINGLE_REFERENCE = "features/a.md";
+
+/** Every result `ValidateFeatures` reports for a directory holding one document. */
+export function resultsFor(text: string): FeatureValidationResult[] {
+	const source = makeFeatureSource([SINGLE_REFERENCE], new Map([[SINGLE_REFERENCE, text]]));
+	return [...new ValidateFeatures(source, { caseSensitive: true }).execute("features")];
+}
+
+/** The findings `ValidateFeatures` reports for one document. */
+export function findingsFor(text: string): readonly string[] {
+	const [result] = resultsFor(text);
+	if (result instanceof InvalidFeatureError) return result.findings;
+	if (result instanceof ValidFeature) return [];
+	throw new Error(`unexpected feature validation result: ${result?.constructor.name ?? "no result"}`);
 }

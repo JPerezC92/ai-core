@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { ValidateStep } from "#scripts/incident_workflow_pkg/application/validate_step.ts";
-import { STEP_FILES } from "#scripts/incident_workflow_pkg/domain/step-documents.ts";
-import { makeHeader, makeStepContent } from "#tests/support/incident-validator-fixtures.ts";
+import { makeHeader, makeStepContent, makeStepFileSet } from "#tests/support/incident-validator-fixtures.ts";
 
 const ANALYSIS = "/fixture/analysis";
 const CLOCK = () => new Date(2026, 0, 1, 0, 0, 0, 0);
 
 function check(step: string, content?: string) {
-	const files: Record<string, string> = {};
-	const filename = STEP_FILES[["identify", "investigate", "synthesize"].indexOf(step)];
-	if (content !== undefined && filename !== undefined) files[filename] = content;
-	return new ValidateStep(CLOCK).execute(makeHeader(), files, step, ANALYSIS);
+	return new ValidateStep(CLOCK).execute(makeHeader(), makeStepFileSet(step, content), step, ANALYSIS);
 }
 
 describe("step validation", () => {

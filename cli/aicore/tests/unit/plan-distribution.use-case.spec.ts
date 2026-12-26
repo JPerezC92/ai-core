@@ -55,6 +55,43 @@ async function planWith(harness: Harness) {
 	return { plan, ownership };
 }
 
+const MCP_SOURCE = {
+	mcp: {
+		servers: {
+			"shared-tool": { command: ["npx", "shared-tool"] },
+			"source-only": { command: ["node", "local.mjs"] },
+		},
+	},
+};
+
+const CONFIG = ".opencode/opencode.jsonc";
+
+/** The configuration an update of the merge-mode entry writes. */
+async function mergedWith(input: {
+	readonly source: object;
+	readonly destination: object;
+	readonly omitInstructions?: readonly string[];
+	readonly omitMcpServers?: readonly string[];
+}): Promise<unknown> {
+	const { plan } = await planWith({
+		managed: [CONFIG],
+		desired: [
+			{
+				source: CONFIG,
+				destination: CONFIG,
+				mode: "merge",
+				omitInstructions: input.omitInstructions ?? [],
+				omitMcpServers: input.omitMcpServers ?? [],
+			},
+		],
+		classified: [{ path: CONFIG, managed: true, desired: true, exists: true, operation: "update" }],
+		sources: { [`${SOURCE_ROOT}/${CONFIG}`]: JSON.stringify(input.source) },
+		destinationTexts: { [`${DESTINATION_ROOT}/${CONFIG}`]: JSON.stringify(input.destination) },
+	});
+	const write = plan.kind === "planned" ? plan.writes[0] : undefined;
+	return write?.kind === "text" ? JSON.parse(write.content) : plan;
+}
+
 describe("planning a distribution", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -201,6 +238,46 @@ describe("planning a distribution", () => {
 		if (write?.kind !== "text") return;
 		expect(JSON.parse(write.content)).toEqual({
 			instructions: [".aicore/core/knowledge/agent-contract.md"],
+		});
+	});
+
+	test("a merge into an existing configuration drops the omitted instruction and keeps destination-only keys", async () => {
+		const merged = await mergedWith({
+			source: { instructions: ["a.md", "b.md", "c.md"], theme: "dark" },
+			destination: { instructions: ["local.md"], destinationOnly: true },
+			omitInstructions: ["b.md"],
+		});
+
+		expect(merged).toEqual({ instructions: ["a.md", "c.md"], destinationOnly: true, theme: "dark" });
+	});
+
+	test("a destination without mcp receives the source servers minus the omitted names", async () => {
+		const merged = await mergedWith({ source: MCP_SOURCE, destination: {}, omitMcpServers: ["source-only"] });
+
+		expect(merged).toEqual({ mcp: { servers: { "shared-tool": { command: ["npx", "shared-tool"] } } } });
+	});
+
+	test("an existing servers object skips omitted source servers and keeps destination-only servers", async () => {
+		const merged = await mergedWith({
+			source: MCP_SOURCE,
+			destination: {
+				mcp: {
+					servers: {
+						"shared-tool": { command: ["npx", "old"] },
+						"destination-only": { command: ["custom"] },
+					},
+				},
+			},
+			omitMcpServers: ["source-only"],
+		});
+
+		expect(merged).toEqual({
+			mcp: {
+				servers: {
+					"shared-tool": { command: ["npx", "shared-tool"] },
+					"destination-only": { command: ["custom"] },
+				},
+			},
 		});
 	});
 

@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 // The entry point's own rendered output, exit statuses and argument diagnostics are
-// proven once, by the spawned source-only copy in tests/e2e/isolated-copy.test.ts, and
+// proven once, by the spawned source-only copy in tests/e2e/isolated-copy.e2e-spec.ts, and
 // the findings the validator reports are proven by the use case at tests/unit. What
 // remains here is the behaviour the entry point alone owns: the output it has already
 // printed stays printed when a later read fails.
