@@ -1,30 +1,12 @@
 /** Read feature candidates and strict UTF-8 contents from the local filesystem. */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, normalize, parse, sep } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { TextDecoder } from "node:util";
 import { isMarkdownName } from "#scripts/references/order.ts";
+import { isDirectory, normalizeReference } from "#scripts/references/filesystem.ts";
 import { pathSegments } from "#scripts/references/segments.ts";
 import type { FeatureSource } from "#scripts/feature_validation/domain/ports.ts";
-
-function normalizeReference(reference: string): string {
-	const normalized = normalize(reference);
-	const root = parse(normalized).root;
-	if (!root && normalized === ".") return normalized;
-	if (normalized === root) return normalized;
-	return normalized.replace(new RegExp(`${sep.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}{1,}$`, "u"), "");
-}
-
-function isDirectory(target: string): boolean {
-	try {
-		return statSync(target).isDirectory();
-	} catch (error) {
-		// An absent path is reported by the read that follows; any other stat failure is the cause itself.
-		const { code } = error as NodeJS.ErrnoException;
-		if (code === "ENOENT" || code === "ENOTDIR") return false;
-		throw error;
-	}
-}
 
 export class FilesystemFeatureSource implements FeatureSource {
 	segments(reference: string): string[] {
