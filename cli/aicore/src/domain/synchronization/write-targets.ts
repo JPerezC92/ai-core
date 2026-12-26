@@ -46,11 +46,6 @@ export function writeTargetKind(owner: MutationOwner): WriteTargetKind {
 	return OWNER_KINDS[owner];
 }
 
-/** Whether a kind names a path the destination's own content lives in. */
-function isDestinationContent(kind: WriteTargetKind): boolean {
-	return kind === "destination payload" || kind === "secret" || kind === "directory";
-}
-
 /** A filesystem object's device/inode identity. */
 export type FileIdentity = {
 	readonly device: bigint;
@@ -176,7 +171,7 @@ export function refuseWriteTargets(facts: WriteTargetFacts): SynchronizationFail
 		if (isWithin(target.resolvedPath, facts.sourceRoot)) {
 			return refuse(`${target.kind} write target resolves inside source tree: ${target.path}`);
 		}
-		if (isDestinationContent(target.kind) && !isWithin(target.resolvedPath, facts.destinationRoot)) {
+		if (!isWithin(target.resolvedPath, facts.destinationRoot)) {
 			return refuse(`${target.kind} write target escapes destination root: ${target.path}`);
 		}
 		if (target.identity !== null) {

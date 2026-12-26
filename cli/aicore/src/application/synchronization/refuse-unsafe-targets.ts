@@ -6,8 +6,6 @@
  * refused as malformed input.
  */
 
-import type { BindingsDocument } from "#domain/synchronization/bindings.ts";
-import type { BindingMode, CommandName } from "#domain/synchronization/constants.ts";
 import { type SynchronizationFailure, invalid } from "#domain/synchronization/failures.ts";
 import type {
 	PlannedMutation,
@@ -15,28 +13,26 @@ import type {
 	WriteTargetCandidate,
 	WriteTargetProbe,
 } from "#domain/synchronization/ports.ts";
-import type { PathInspection } from "#domain/ports/path-inspection.ts";
 import { refuseReadTargets, refuseWriteTargets, writeTargetKind } from "#domain/synchronization/write-targets.ts";
 
-/** Everything the write-target preflight needs to know about a command. */
-export type WriteTargetRequest = {
-	readonly command: CommandName;
+/** The roots one run reads from and writes to. */
+export type PreflightRoots = {
 	readonly sourceRoot: string;
 	readonly destinationRoot: string;
-	readonly bindingsPath: string;
-	readonly document: BindingsDocument;
-	readonly modes: ReadonlyMap<string, BindingMode>;
-	/** The preflight phase: the reads to validate, or the mutations to validate. */
-	readonly phase?: "read" | "mutations";
-	/** The paths whose contents are read, validated before they are read. */
-	readonly readPaths?: readonly PlannedRead[];
-	/** The effective mutations, validated before the first mutation happens. */
-	readonly mutations?: readonly PlannedMutation[];
 };
+
+/**
+ * What one preflight phase judges: the paths whose contents are read, before
+ * they are read, or the effective mutations, before the first one happens.
+ */
+export type WriteTargetRequest = PreflightRoots &
+	(
+		| { readonly phase: "read"; readonly readPaths: readonly PlannedRead[] }
+		| { readonly phase: "mutations"; readonly mutations: readonly PlannedMutation[] }
+	);
 
 export type RefuseUnsafeTargetsDependencies = {
 	readonly probe: WriteTargetProbe;
-	readonly layout: Pick<PathInspection, "join">;
 };
 
 export class RefuseUnsafeTargets {
@@ -52,7 +48,7 @@ export class RefuseUnsafeTargets {
 		const observed = await this.#dependencies.probe.observe({
 			sourceRoot: request.sourceRoot,
 			destinationRoot: request.destinationRoot,
-			targets: this.#candidates(request),
+			targets: candidates(request),
 			sourceIdentities: !reading,
 		});
 		if (!observed.ok) {
@@ -68,27 +64,15 @@ export class RefuseUnsafeTargets {
 		}
 		return refuseWriteTargets(facts);
 	}
+}
 
-	#candidates(request: WriteTargetRequest): readonly WriteTargetCandidate[] {
-		if (request.phase === "read") {
-			return (request.readPaths ?? []).map((read) => ({ kind: writeTargetKind(read.owner), path: read.path }));
-		}
-		if (request.phase === "mutations") {
-			return (request.mutations ?? []).map((mutation) => ({
-				kind: writeTargetKind(mutation.owner),
-				path: mutation.path,
-				directoryTarget: mutation.kind === "directory-create",
-			}));
-		}
-		if (request.command === "check") {
-			return [];
-		}
-		const payload = request.document.bindings.flatMap((entry) =>
-			entry.destinations.map((destination) => ({
-				kind: "destination payload" as const,
-				path: this.#dependencies.layout.join(request.destinationRoot, destination),
-			})),
-		);
-		return [...payload, { kind: "bindings", path: request.bindingsPath }];
+function candidates(request: WriteTargetRequest): readonly WriteTargetCandidate[] {
+	if (request.phase === "read") {
+		return request.readPaths.map((read) => ({ kind: writeTargetKind(read.owner), path: read.path }));
 	}
+	return request.mutations.map((mutation) => ({
+		kind: writeTargetKind(mutation.owner),
+		path: mutation.path,
+		directoryTarget: mutation.kind === "directory-create",
+	}));
 }
