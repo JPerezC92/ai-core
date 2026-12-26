@@ -21,6 +21,13 @@ function isFilesystemError(error: unknown): error is Error & { code: unknown } {
 	return error instanceof Error && "code" in error && "syscall" in error;
 }
 
+/** Report a failed read as one coded line; any other error is a defect and keeps propagating. */
+function reportReadFailure(code: string, error: unknown): number {
+	if (!isFilesystemError(error)) throw error;
+	console.error(`${code}: ${error.message}`);
+	return 1;
+}
+
 function writeFindings(findings: { readonly violations: readonly string[]; readonly warnings: string[] }): boolean {
 	for (const warning of findings.warnings) console.error(`WARN: ${warning}`);
 	for (const violation of findings.violations) console.error(violation);
@@ -48,15 +55,19 @@ export function runValidator(args: ValidatorArguments, operations: ValidatorOper
 		try {
 			checked = operations.checkPreClose.execute(args.analysisDir, registerPaths);
 		} catch (error) {
-			if (!isFilesystemError(error)) throw error;
-			console.error(`PRE-CLOSE-IO: ${error.message}`);
-			return 1;
+			return reportReadFailure("PRE-CLOSE-IO", error);
 		}
 		return finishTicket(checked, checked.ticketFileName);
 	}
 
 	if (args.mode.kind === "close-out") {
-		const { outcome, ticketFileName } = operations.checkCloseOut.execute(args.analysisDir, registerPaths);
+		let checked;
+		try {
+			checked = operations.checkCloseOut.execute(args.analysisDir, registerPaths);
+		} catch (error) {
+			return reportReadFailure("CLOSE-IO", error);
+		}
+		const { outcome, ticketFileName } = checked;
 		if (outcome.kind === "skipped") {
 			console.error(`CLOSE-SKIPPED: ${outcome.reason} at ${args.analysisDir}`);
 			return 2;
@@ -68,9 +79,7 @@ export function runValidator(args: ValidatorArguments, operations: ValidatorOper
 	try {
 		header = operations.readStateHeader.execute(join(args.analysisDir, STATE_FILE));
 	} catch (error) {
-		if (!isFilesystemError(error)) throw error;
-		console.error(`HEADER-ERROR: ${error.message}`);
-		return 1;
+		return reportReadFailure("HEADER-ERROR", error);
 	}
 	if ("error" in header) {
 		console.error(`HEADER-ERROR: ${header.error}`);

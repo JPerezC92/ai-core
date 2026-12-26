@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -106,6 +106,29 @@ describe("incident validator CLI modes", () => {
 		expect(result.status).toBe(2);
 		expect(result.stdout).toBe("");
 		expect(result.stderr).toBe(`CLOSE-SKIPPED: ticket_<id>.md not found at ${empty}\n`);
+	});
+
+	// Source: the finding that --close-out ended in a stack trace where --pre-close printed one line.
+	// A link to itself is unreadable for every user; a removed read permission is not for root.
+	it.each([
+		["ticket record", "ticket/ticket_999999.md"],
+		["problem register", "incidents/diagnostics/problems.md"],
+		["symptom register", "incidents/diagnostics/symptoms.md"],
+		["cited image", "ticket/screenshots/response-1/01_source_entity.png"],
+	])("reports an unreadable %s at close-out as one line", (_subject, path) => {
+		const fixture = createIncidentFixture();
+		rmSync(fixture.analysis, { recursive: true });
+		rmSync(join(fixture.ticket, "response-draft.md"));
+		const unreadable = join(fixture.root, path);
+		rmSync(unreadable);
+		symlinkSync(basename(unreadable), unreadable);
+
+		const result = runValidator([fixture.ticket, "--close-out", "--repo-root", fixture.root]);
+
+		expect(result.status).toBe(1);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toMatch(/^CLOSE-IO: ELOOP: [^\n]+\n$/);
+		expect(result.stderr).toContain(basename(unreadable));
 	});
 
 	it("prints usage for --help and -h with exit status 0", () => {
