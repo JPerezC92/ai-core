@@ -1,4 +1,5 @@
 import type { AnalysisHeader, ParsedRecord } from "./analysis-header.ts";
+import type { CitationLocation } from "./citations.ts";
 import type { TicketIdentification } from "./identification.ts";
 import type { Problem } from "./problem.ts";
 
@@ -35,11 +36,25 @@ export interface IncidentFiles {
 	loadStepFiles(analysisDir: string): Record<string, string>;
 	/** Each file a complete working analysis requires, and whether the directory holds it. */
 	listAnalysisFiles(analysisDir: string): { readonly name: string; readonly present: boolean }[];
-	loadCloseOutSnapshot(ticketDir: string): CloseOutSnapshot;
 	/** The incident rows the register declares; an absent register declares none. */
 	loadProblemRegister(path: string): Problem[];
 	/** The declared rows of the register, or `null` when the register is absent. */
 	loadProblemRows(path: string): ProblemRow[] | null;
+}
+
+/**
+ * What one ticket folder holds. Every path is relative to that folder and
+ * `/`-separated; the empty path is the folder itself.
+ */
+export interface TicketFiles {
+	readText(ticketDir: string, path: string): string;
+	isFile(ticketDir: string, path: string): boolean;
+	isDirectory(ticketDir: string, path: string): boolean;
+	/** The names a folder holds directly; an absent folder holds none. */
+	listEntries(ticketDir: string, path: string): string[];
+	/** The files a folder holds at any depth; an absent folder holds none. */
+	listFilesUnder(ticketDir: string, path: string): string[];
+	locateCitation(ticketDir: string, citation: string): CitationLocation;
 }
 
 /** Decoding of the documents a ticket holds; `source` names the document in a refusal. */

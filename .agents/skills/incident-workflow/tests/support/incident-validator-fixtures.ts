@@ -1,9 +1,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { mock } from "vitest-mock-extended";
 
+import type { DiagnosticRegisterPaths } from "#scripts/incident_workflow_pkg/application/check_diagnostic_registers.ts";
 import { ValidateDiagnosticKnowledge } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
 import type { DiagnosticKnowledgeInput } from "#scripts/incident_workflow_pkg/application/validate_diagnostic_knowledge.ts";
-import type { CloseOutSnapshot, ProblemRow } from "#scripts/incident_workflow_pkg/domain/ports.ts";
+import type { CitationLocation } from "#scripts/incident_workflow_pkg/domain/citations.ts";
+import type { CloseOutSnapshot, ProblemRow, TicketFiles } from "#scripts/incident_workflow_pkg/domain/ports.ts";
 import { Problem } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { ProblemFields } from "#scripts/incident_workflow_pkg/domain/problem.ts";
 import type { AnalysisHeader } from "#scripts/incident_workflow_pkg/domain/analysis-header.ts";
@@ -371,3 +374,43 @@ export function makeTicketDocument(symptomIds: readonly string[]): string {
 		"",
 	].join("\n");
 }
+
+/** The ticket folder every doubled ticket-set case reads. */
+export const TICKET_DIR = "incidents/2026-01-01 #42";
+
+/**
+ * A doubled ticket folder: `contents` maps each file it holds to its text, and
+ * `locations` says where a citation leads when that differs from its spelling.
+ */
+export function makeTicketFiles(
+	contents: Readonly<Record<string, string>>,
+	locations: Readonly<Record<string, CitationLocation>> = {},
+) {
+	const paths = Object.keys(contents);
+	const files = mock<TicketFiles>();
+	files.isFile.mockImplementation((_ticketDir, path) => Object.hasOwn(contents, path));
+	files.isDirectory.mockImplementation((_ticketDir, path) => paths.some((held) => held.startsWith(`${path}/`)));
+	files.readText.mockImplementation((_ticketDir, path) => contents[path]!);
+	files.listEntries.mockImplementation((_ticketDir, path) => {
+		const prefix = path === "" ? "" : `${path}/`;
+		const held = paths.filter((name) => name.startsWith(prefix));
+		return [...new Set(held.map((name) => name.slice(prefix.length).split("/")[0]!))];
+	});
+	files.listFilesUnder.mockImplementation((_ticketDir, path) => paths.filter((held) => held.startsWith(`${path}/`)));
+	files.locateCitation.mockImplementation(
+		(_ticketDir, citation) => locations[citation] ?? { kind: "relative", fromTicket: citation },
+	);
+	return files;
+}
+
+/** A ticket record whose body cites the given paths, one entry each. */
+export function makeCitingTicket(...citations: readonly string[]): string {
+	return [makeTicketDocument([]), ...citations.map((path) => `- **path:** ${path}`), ""].join("\n");
+}
+
+/** Where the registers of a destination live. */
+export const REGISTER_PATHS: DiagnosticRegisterPaths = {
+	baselineSymptomsPath: ".aicore/core/knowledge/diagnostics/symptoms.md",
+	localSymptomsPath: "incidents/diagnostics/symptoms.md",
+	localProblemsPath: "incidents/diagnostics/problems.md",
+};
