@@ -30,6 +30,8 @@ When the assignee depends on the affected application rather than on the failure
 
 Maintain this project's actual routing rows and organizational bindings in the project's own routing document: teams, ticket fields, allowed values and IDs, tools, execution owners, and approval requirements. Use the sole matrix template below. Do not copy full diagnoses into routing rows; reference the diagnostic owner and current-ticket evidence needed to establish the condition.
 
+The project routing document holds the routing rows, organizational bindings, and required local mappings, and references this contract for the matrix templates, synthesis and execution preflight, and routing knowledge maintenance instead of restating them.
+
 Copy the following template for this project's routing rows. Angle-bracket placeholders are illustrative instructions, not live routes, field mappings, or execution evidence.
 
 ```markdown

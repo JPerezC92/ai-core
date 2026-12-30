@@ -10,6 +10,10 @@ Reusable diagnostic queries and identification packs belong in destination-owned
 
 A symptom match does not by itself establish root cause. A new problem record requires a verified observable failure signature supported by sufficient evidence; its cause may remain undetermined, and admission establishes neither root-cause confirmation nor exact identification. A semantically equivalent pattern enriches or links to the existing record instead of filing a second one. Applying a fix requires user approval. `incident-workflow` governs formal incident identification, admission and close-out; `.aicore/core/knowledge/diagnostics/problems.md` owns the register model.
 
+## Legacy pattern registers
+
+A legacy pattern register is historical evidence and backfill material only, never a second diagnostic register, matching source, or replacement for `symptoms.md` or `problems.md`. When retiring one, migrate each durable `case:` pointer to the problem register, each canonical diagnosis to the destination's symptom catalog, and routing or organizational metadata to its destination-owned record. Delete the file after migrating its data; keep no pointer or parallel register. `incident-workflow` governs the transition.
+
 ## Query pack content contract
 
 A pack preserves the evidence-reproduction procedure for one published signature. It is not a general troubleshooting procedure for unrelated problems.
